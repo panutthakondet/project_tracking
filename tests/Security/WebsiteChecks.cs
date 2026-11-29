@@ -61,6 +61,17 @@ public static class WebsiteChecks
             selected=await db.SecurityWebsiteTargets.SingleAsync(x=>x.Section==section);
             selected.Enabled=false;await db.SaveChangesAsync();
         }
+        foreach (var target in await db.SecurityWebsiteTargets.Where(x => x.Section != "WebInfo").ToListAsync())
+        {
+            target.Enabled = true;
+            target.RequiresLogin = false;
+        }
+        var publicMember = await db.SecurityWebsiteTargets.SingleAsync(x => x.Section == "WebMember");
+        publicMember.TargetUrl = "https://member.example.com/";
+        await db.SaveChangesAsync();
+        var publicIds = await service.QueueWebsiteAsync(version.Id, "Passive", Guid.NewGuid().ToString(), 1, default);
+        Check(publicIds.Count == 3 && !await db.SecurityScanRows.AnyAsync(x => publicIds.Contains(x.Id) && x.RequiresLogin),
+            "enabled Website sections can queue without Login when Login is turned off");
         Check(SecurityValues.Kinds.SequenceEqual(new[]{"Website","Android","iOS"})&&SecurityValues.Category("WebAdmin")=="Website","three primary categories retain legacy website history");
     }
 }

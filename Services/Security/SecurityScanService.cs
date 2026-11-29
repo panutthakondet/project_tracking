@@ -106,7 +106,7 @@ public class SecurityScanService(AppDbContext db,SecurityStorage storage,IConfig
         if(targets.Count==0)throw new InvalidOperationException("เปิดใช้งานและบันทึกอย่างน้อยหนึ่งส่วนของ Website ก่อนสแกน");
         foreach(var target in targets){
             if(!SecurityValues.WebsiteSections.Contains(target.Section))throw new InvalidOperationException("ประเภทส่วนเว็บไซต์ไม่ถูกต้อง");
-            if(target.Section!="WebInfo"&&(!target.RequiresLogin||!SecurityLoginStore.IsManaged(target.AuthProfile)))throw new InvalidOperationException($"กรุณาบันทึก Login สำหรับ {SecurityValues.SectionLabel(target.Section)} ก่อนสแกน");
+            if(target.Section!="WebInfo"&&target.RequiresLogin&&!SecurityLoginStore.IsManaged(target.AuthProfile))throw new InvalidOperationException($"กรุณาบันทึก Login สำหรับ {SecurityValues.SectionLabel(target.Section)} ก่อนสแกน");
             if (target.RequiresLogin && SecurityLoginStore.IsManaged(target.AuthProfile))
             {
                 if (loginStore == null) throw new InvalidOperationException("ระบบอ่านการตั้งค่า Login ไม่พร้อมใช้งาน");
