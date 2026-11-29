@@ -280,8 +280,8 @@ public class SecurityScansController(AppDbContext db,SecurityStorage storage,Sec
             if (!SecurityValues.IsMobile(system.Kind))
             {
                 var ids = await scans.QueueWebsiteAsync(versionId, mode, requestKey, UserId, ct, workflow);
-                TempData["QueueSuccess"] = $"เพิ่ม Website เข้าคิวแล้ว {ids.Count} ส่วน ดูผลรวมได้ในประวัติรอบสแกน";
-                return Redirect(Url.Action(nameof(Index), new { projectId = system.ProjectId, workflow }) + "#security-history");
+                TempData["QueueSuccess"] = $"เพิ่ม Website เข้าคิวแล้ว {ids.Count} ส่วน";
+                return RedirectToAction(nameof(Scan), new { id = ids.Min() });
             }
 
             var id = await scans.QueueAsync(versionId, mode, requestKey, UserId, ct, workflow: workflow);
