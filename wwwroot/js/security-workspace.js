@@ -1,6 +1,17 @@
 (function(){
     'use strict';
     const root=document.querySelector('.security-workspace');if(!root)return;
+    root.querySelectorAll('[data-password-toggle]').forEach(button => {
+        const input = document.getElementById(button.getAttribute('aria-controls'));
+        if (!input) return;
+
+        button.hidden = false;
+        button.addEventListener('click', () => {
+            const revealed = input.type === 'password';
+            input.type = revealed ? 'text' : 'password';
+            button.setAttribute('aria-pressed', String(revealed));
+        });
+    });
     root.querySelectorAll('.security-section-nav a').forEach(link=>link.addEventListener('click',()=>{
         const target=root.querySelector(link.getAttribute('href'));
         if(target&&target.tagName==='DETAILS')target.open=true;

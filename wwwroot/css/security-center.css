@@ -181,6 +181,11 @@ html body main.route-controller-securityscans.route-action-index .security-works
 .security-website-part > summary { display: flex; justify-content: space-between; gap: 10px; }
 .security-website-part > summary span { font-size: .8rem; font-weight: 400; }
 .security-website-form { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.security-password-field { display: grid; gap: 6px; }
+.security-password-input { display: flex; gap: 6px; align-items: stretch; }
+.security-password-input button { flex: 0 0 44px; align-self: stretch; padding: 0; }
+.security-password-slash { display: none; }
+.security-password-input button[aria-pressed="true"] .security-password-slash { display: inline; }
 .security-website-actions {
     display: flex;
     flex-wrap: wrap;

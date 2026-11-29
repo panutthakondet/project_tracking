@@ -24,7 +24,19 @@
         @if(t.Section=="WebAdmin"){<div class="security-inline"><button type="button" class="btn btn-outline-primary btn-sm" data-admin-form-preset>ใช้ตัวอย่าง Form Admin</button></div>}
         <label class="security-website-wide">เส้นทางรับข้อมูล Login (Form หรือ API)<input name="loginPath" class="form-control" value="@SecurityValues.WebsitePath(login?.LoginUrl)" maxlength="2000" placeholder="เช่น /adminlogon หรือ /api/member/auth/login" /></label>
         <label>Username<input name="username" class="form-control" value="@login?.Username" maxlength="255" autocomplete="off" /></label>
-        <label>Password<input name="password" data-website-password-saved="@((login?.HasPassword==true).ToString().ToLowerInvariant())" type="password" class="form-control" maxlength="2000" autocomplete="new-password" placeholder="@(login?.HasPassword==true?"เว้นว่างเพื่อใช้รหัสเดิม":"รหัสผ่านบัญชีทดสอบ")" /></label>
+        <div class="security-password-field">
+            <label for="@(saveFormId)-password">Password</label>
+            <div class="security-password-input">
+                <input id="@(saveFormId)-password" name="password" data-website-password-saved="@((login?.HasPassword==true).ToString().ToLowerInvariant())" type="password" class="form-control" maxlength="2000" autocomplete="new-password" placeholder="@(login?.HasPassword==true?"เว้นว่างเพื่อใช้รหัสเดิม":"รหัสผ่านบัญชีทดสอบ")" />
+                <button type="button" class="btn btn-outline-secondary" data-password-toggle aria-controls="@(saveFormId)-password" aria-label="แสดงรหัสผ่าน" aria-pressed="false" hidden>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" />
+                        <circle cx="12" cy="12" r="2.5" />
+                        <path class="security-password-slash" d="M4 4l16 16" />
+                    </svg>
+                </button>
+            </div>
+        </div>
         <label data-website-login-kind="Form JsonCookie">ข้อความยืนยันหลัง Login<input name="loggedInRegex" class="form-control" value="@login?.LoggedInRegex" maxlength="500" placeholder="ข้อความเฉพาะหน้าหลัง Login เช่น ออกจากระบบ" /></label>
         <label data-website-login-kind="JsonBearer">ชื่อฟิลด์ Token (JSON)<input name="tokenPath" class="form-control" value="@(login?.TokenPath??"token")" maxlength="120" /></label>
         <label class="security-website-wide">เส้นทางเริ่มตรวจหลัง Login<input name="scanStartPath" class="form-control" value="@SecurityValues.WebsitePath(login?.ScanStartUrl)" maxlength="2000" placeholder="เช่น /member/ หรือ /admin/ หลังเข้าสู่ระบบ" /></label>
