@@ -275,13 +275,24 @@ public class SecurityScansController(AppDbContext db,SecurityStorage storage,Sec
     public async Task<IActionResult> Queue(long versionId,string mode,string requestKey,CancellationToken ct,string workflow="Formal")
     {
         var version=await db.SecurityVersionRows.FindAsync([versionId],ct);if(version==null)return NotFound();var system=await db.SecuritySystemRows.FindAsync([version.SystemId],ct);if(system==null||await AllowedProject(system.ProjectId,ct)==null)return NotFound();
-        try{
-            if(!SecurityValues.IsMobile(system.Kind)){
-                var ids=await scans.QueueWebsiteAsync(versionId,mode,requestKey,UserId,ct,workflow);
-                TempData["Success"]=$"เพิ่ม Website เข้าคิวแล้ว {ids.Count} ส่วน ตรวจผลแต่ละส่วนได้ในประวัติรอบสแกน";
-                return Redirect(Url.Action(nameof(Index),new{projectId=system.ProjectId,workflow})+"#security-history");
+        try
+        {
+            if (!SecurityValues.IsMobile(system.Kind))
+            {
+                var ids = await scans.QueueWebsiteAsync(versionId, mode, requestKey, UserId, ct, workflow);
+                TempData["QueueSuccess"] = $"เพิ่ม Website เข้าคิวแล้ว {ids.Count} ส่วน ดูผลรวมได้ในประวัติรอบสแกน";
+                return Redirect(Url.Action(nameof(Index), new { projectId = system.ProjectId, workflow }) + "#security-history");
             }
-            var id=await scans.QueueAsync(versionId,mode,requestKey,UserId,ct,workflow:workflow);return RedirectToAction(nameof(Scan),new{id});}catch(InvalidOperationException e){TempData["Error"]=e.Message;return RedirectToAction(nameof(Index),new{projectId=system.ProjectId,workflow=SelectedWorkflow});}
+
+            var id = await scans.QueueAsync(versionId, mode, requestKey, UserId, ct, workflow: workflow);
+            TempData["QueueSuccess"] = $"นำรอบสแกน #{id} เข้าคิวแล้ว";
+            return RedirectToAction(nameof(Scan), new { id });
+        }
+        catch (InvalidOperationException e)
+        {
+            TempData["QueueError"] = e.Message;
+            return RedirectToAction(nameof(Index), new { projectId = system.ProjectId, workflow = SelectedWorkflow });
+        }
     }
     public async Task<IActionResult> Scan(long id,long? baselineId,CancellationToken ct,int page=1)
     {

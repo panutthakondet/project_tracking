@@ -14,6 +14,7 @@
             <a class="btn btn-outline-light" asp-controller="Projects" asp-action="Index" asp-route-projectId="@Model.Project.ProjectId">กลับโครงการ</a>
         </div>
     </header>
+    @await Html.PartialAsync("_QueueNotification")
     @if(TempData["Success"] is string success){<div class="alert alert-success" role="status">@success</div>}
     @if(TempData["Error"] is string error){<div class="alert alert-danger" role="alert">@error</div>}
     <nav class="security-section-nav" aria-label="ส่วนต่าง ๆ ของศูนย์สแกน"><a href="#security-overview">ภาพรวม</a><a href="#security-systems">ระบบและเวอร์ชัน</a><a href="#security-history">ประวัติสแกน</a></nav>

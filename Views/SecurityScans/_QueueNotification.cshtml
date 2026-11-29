@@ -1,0 +1,24 @@
+@{
+    var error = TempData["QueueError"] as string;
+    var message = error ?? TempData["QueueSuccess"] as string;
+}
+@if (!string.IsNullOrWhiteSpace(message))
+{
+    <div id="security-queue-notification" class="alert @(error == null ? "alert-success" : "alert-danger")"
+         role="@(error == null ? "status" : "alert")" data-icon="@(error == null ? "success" : "error")">@message</div>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const notice = document.getElementById('security-queue-notification');
+            if (!notice || !window.ProjectTrackingSwal) return;
+
+            const icon = notice.dataset.icon;
+            window.ProjectTrackingSwal.fire({
+                icon,
+                title: icon === 'success' ? 'นำเข้าคิวสแกนแล้ว' : 'นำเข้าคิวสแกนไม่สำเร็จ',
+                text: notice.textContent.trim(),
+                confirmButtonText: 'ตกลง'
+            });
+            notice.hidden = true;
+        });
+    </script>
+}
