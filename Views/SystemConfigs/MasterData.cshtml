@@ -521,6 +521,13 @@
                         </div>
                         <button class="master-config-button" type="submit">＋ เพิ่มสหกรณ์</button>
                     </form>
+                    @if (Model.Cooperatives.Count > 0)
+                    {
+                        <div class="master-config-field mb-3">
+                            <label for="cooperativeSearch">ค้นหาสหกรณ์</label>
+                            <input id="cooperativeSearch" class="master-config-input" type="search" placeholder="ชื่อหรือรหัสสหกรณ์" />
+                        </div>
+                    }
                     <div class="master-config-list">
                         @if (Model.Cooperatives.Count == 0)
                         {
@@ -528,7 +535,8 @@
                         }
                         @foreach (var item in Model.Cooperatives)
                         {
-                            <form asp-action="SaveCooperative" method="post" class="master-config-row cooperative">
+                            <form asp-action="SaveCooperative" method="post" class="master-config-row cooperative"
+                                  data-coop-id="@item.CoopId" data-coop-name="@item.CoopName">
                                 <input type="hidden" name="coopId" value="@item.CoopId" />
                                 <div class="master-config-field">
                                     <label for="coopName-@item.CoopId">ชื่อสหกรณ์ · #@item.CoopId</label>
@@ -537,6 +545,7 @@
                                 <button class="master-config-button" type="submit">บันทึกชื่อ</button>
                             </form>
                         }
+                        <p id="cooperativeSearchEmpty" role="status" hidden>ไม่พบสหกรณ์ที่ตรงกับคำค้นหา</p>
                     </div>
                 }
                 else if (isAnnouncements)
@@ -790,3 +799,29 @@
         </div>
     </section>
 </div>
+
+@if (isCooperatives)
+{
+    <script>
+        (() => {
+            const search = document.getElementById('cooperativeSearch');
+            if (!search) return;
+
+            const rows = [...document.querySelectorAll('[data-coop-id]')];
+            const empty = document.getElementById('cooperativeSearchEmpty');
+            const filter = () => {
+                const query = search.value.trim().toLocaleLowerCase('th');
+                let matches = 0;
+                for (const row of rows) {
+                    const visible = row.dataset.coopName.toLocaleLowerCase('th').includes(query)
+                        || ('#' + row.dataset.coopId).includes(query);
+                    row.classList.toggle('d-none', !visible);
+                    if (visible) matches++;
+                }
+                empty.hidden = matches !== 0;
+            };
+            search.addEventListener('input', filter);
+            filter();
+        })();
+    </script>
+}
