@@ -158,11 +158,19 @@ html body main.route-controller-securityscans.route-action-index .security-works
     color: #17212b;
 }
 
-.security-history-delete { display: inline-block; margin: 4px 0 4px 6px; }
+.security-history > .security-history-table {
+    width: auto;
+    max-width: calc(100% - 40px);
+    overflow-x: auto;
+}
+.security-history-table .table th { white-space: normal; }
+.security-history-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.security-history-actions .btn { white-space: nowrap; }
+.security-history-delete { margin: 0; }
 
 .security-workspace .security-system[data-system-kind="WebAdmin"] { --security-card-tone: var(--pt-chart-warning, #c77710); }
 
-.security-history-types { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.security-history-types { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 20px; }
 .security-history-type {
     display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px;
     border: 1px solid var(--pt-border, #c2ccd8); border-radius: 8px;
