@@ -30,6 +30,7 @@ namespace ProjectTracking.ViewModels
 
     public class SystemConfigMasterDataViewModel
     {
+        public List<ProjectTracking.Models.CntMCoop> Cooperatives { get; set; } = new();
         public string ActiveSection { get; set; } = "positions";
         public List<EmployeePositionConfigViewModel> Positions { get; set; } = new();
         public List<ProjectDepartmentConfigViewModel> Departments { get; set; } = new();

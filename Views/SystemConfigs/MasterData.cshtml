@@ -1,12 +1,13 @@
 @using Microsoft.AspNetCore.Http
 @model ProjectTracking.ViewModels.SystemConfigMasterDataViewModel
 @{
+    var isCooperatives = Model.ActiveSection == "cooperatives";
     var isDepartments = Model.ActiveSection == "departments";
     var isEmployeeDocumentTypes = Model.ActiveSection == "employee-document-types";
     var isProjectDocumentTypes = Model.ActiveSection == "project-document-types";
     var isAnnouncements = Model.ActiveSection == "announcements";
     var isDocumentTypes = isEmployeeDocumentTypes || isProjectDocumentTypes;
-    var pageTitle = isAnnouncements
+    var pageTitle = isCooperatives ? "จัดการสหกรณ์" : isAnnouncements
         ? "จัดการประกาศ"
         : isDepartments
         ? "จัดการฝ่าย"
@@ -15,7 +16,7 @@
             : isProjectDocumentTypes
                 ? "ประเภทเอกสารโครงการ"
                 : "จัดการตำแหน่ง";
-    var activeCount = isAnnouncements
+    var activeCount = isCooperatives ? Model.Cooperatives.Count : isAnnouncements
         ? Model.Announcements.Count
         : isDepartments
         ? Model.Departments.Count
@@ -271,6 +272,14 @@
         white-space: nowrap;
     }
 
+    .master-config-create.cooperative,
+    .master-config-row.cooperative { grid-template-columns: minmax(0, 1fr) auto; }
+
+    @@container (max-width: 420px) {
+        .master-config-create.cooperative,
+        .master-config-row.cooperative { grid-template-columns: minmax(0, 1fr); }
+    }
+
     .master-config-list { display: grid; gap: 9px; }
 
     .master-config-row {
@@ -452,7 +461,7 @@
                 </a>
 
                 <div class="master-config-nav-label">ข้อมูลบุคลากร</div>
-                <a class="master-config-nav-link @(!isDepartments && !isDocumentTypes && !isAnnouncements ? "is-active" : "")" asp-action="MasterData" asp-route-type="positions">
+                <a class="master-config-nav-link @(Model.ActiveSection == "positions" ? "is-active" : "")" asp-action="MasterData" asp-route-type="positions">
                     <span class="master-config-nav-icon"><img src="/images/menu-icons/employees.svg" alt="" /></span>
                     <span class="master-config-nav-copy"><strong>จัดการตำแหน่ง</strong><small>@Model.Positions.Count ตำแหน่ง</small></span>
                     <span class="master-config-nav-arrow">›</span>
@@ -460,6 +469,12 @@
                 <a class="master-config-nav-link @(isDepartments ? "is-active" : "")" asp-action="MasterData" asp-route-type="departments">
                     <span class="master-config-nav-icon"><img src="/images/menu-icons/projects.svg" alt="" /></span>
                     <span class="master-config-nav-copy"><strong>จัดการฝ่าย</strong><small>@Model.Departments.Count ฝ่าย</small></span>
+                    <span class="master-config-nav-arrow">›</span>
+                </a>
+
+                <a class="master-config-nav-link @(isCooperatives ? "is-active" : "")" asp-action="MasterData" asp-route-type="cooperatives">
+                    <span class="master-config-nav-icon"><img src="/images/menu-icons/projects.svg" alt="" /></span>
+                    <span class="master-config-nav-copy"><strong>จัดการสหกรณ์</strong></span>
                     <span class="master-config-nav-arrow">›</span>
                 </a>
 
@@ -481,7 +496,7 @@
             <div class="master-config-heading">
                 <div>
                     <span>ข้อมูลกลาง</span>
-                    <h2>@(isAnnouncements ? "ประกาศ" : isDepartments ? "ฝ่าย" : isEmployeeDocumentTypes ? "ประเภทเอกสารพนักงาน" : isProjectDocumentTypes ? "ประเภทเอกสารโครงการ" : "ตำแหน่ง")</h2>
+                    <h2>@(isCooperatives ? "สหกรณ์" : isAnnouncements ? "ประกาศ" : isDepartments ? "ฝ่าย" : isEmployeeDocumentTypes ? "ประเภทเอกสารพนักงาน" : isProjectDocumentTypes ? "ประเภทเอกสารโครงการ" : "ตำแหน่ง")</h2>
                 </div>
                 <strong>@activeCount</strong>
             </div>
@@ -496,7 +511,35 @@
                     <div class="master-config-alert error">@TempData["Error"]</div>
                 }
 
-                @if (isAnnouncements)
+                @if (isCooperatives)
+                {
+                    <form asp-action="SaveCooperative" method="post" class="master-config-create cooperative">
+                        <input type="hidden" name="coopId" value="0" />
+                        <div class="master-config-field">
+                            <label for="newCoopName">ชื่อสหกรณ์</label>
+                            <input id="newCoopName" class="master-config-input" name="coopName" maxlength="255" required />
+                        </div>
+                        <button class="master-config-button" type="submit">＋ เพิ่มสหกรณ์</button>
+                    </form>
+                    <div class="master-config-list">
+                        @if (Model.Cooperatives.Count == 0)
+                        {
+                            <p>ยังไม่มีข้อมูลสหกรณ์</p>
+                        }
+                        @foreach (var item in Model.Cooperatives)
+                        {
+                            <form asp-action="SaveCooperative" method="post" class="master-config-row cooperative">
+                                <input type="hidden" name="coopId" value="@item.CoopId" />
+                                <div class="master-config-field">
+                                    <label for="coopName-@item.CoopId">ชื่อสหกรณ์ · #@item.CoopId</label>
+                                    <input id="coopName-@item.CoopId" class="master-config-input" name="coopName" value="@item.CoopName" maxlength="255" required />
+                                </div>
+                                <button class="master-config-button" type="submit">บันทึกชื่อ</button>
+                            </form>
+                        }
+                    </div>
+                }
+                else if (isAnnouncements)
                 {
                     <form asp-action="SaveAnnouncement" method="post" class="announcement-editor">
                         @Html.AntiForgeryToken()

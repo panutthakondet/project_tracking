@@ -131,6 +131,7 @@ namespace ProjectTracking.Controllers
         {
             var activeSection = (type ?? "").Trim().ToLowerInvariant() switch
             {
+                "cooperatives" => "cooperatives",
                 "departments" => "departments",
                 "employee-document-types" => "employee-document-types",
                 "project-document-types" => "project-document-types",
@@ -150,6 +151,10 @@ namespace ProjectTracking.Controllers
             var model = new SystemConfigMasterDataViewModel
             {
                 ActiveSection = activeSection,
+                Cooperatives = activeSection == "cooperatives"
+                    ? await _context.CntMCoops.AsNoTracking().OrderBy(x => x.CoopName)
+                        .ThenBy(x => x.CoopId).ToListAsync(cancellationToken)
+                    : new(),
                 Positions = await _context.EmployeePositions
                     .AsNoTracking()
                     .OrderBy(x => x.SortOrder)
@@ -229,6 +234,44 @@ namespace ProjectTracking.Controllers
             };
 
             return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [RequireMenu("SystemConfigs.Index")]
+        public async Task<IActionResult> SaveCooperative(
+            int coopId, string? coopName, CancellationToken cancellationToken)
+        {
+            coopName = (coopName ?? "").Trim();
+            if (!ModelState.IsValid || coopId < 0 || coopName.Length is 0 or > 255)
+            {
+                TempData["Error"] = "กรุณาระบุชื่อสหกรณ์ไม่เกิน 255 ตัวอักษร";
+                return RedirectToMasterData("cooperatives");
+            }
+
+            if (await _context.CntMCoops.AnyAsync(
+                x => x.CoopId != coopId && x.CoopName == coopName, cancellationToken))
+            {
+                TempData["Error"] = "มีชื่อสหกรณ์นี้อยู่แล้ว";
+                return RedirectToMasterData("cooperatives");
+            }
+
+            if (coopId == 0)
+            {
+                _context.CntMCoops.Add(new CntMCoop { CoopName = coopName });
+            }
+            else
+            {
+                var cooperative = await _context.CntMCoops.FindAsync([coopId], cancellationToken);
+                if (cooperative == null)
+                    return NotFound();
+
+                cooperative.CoopName = coopName;
+            }
+
+            await _context.SaveChangesAsync(cancellationToken);
+            TempData["Success"] = coopId == 0 ? "เพิ่มสหกรณ์แล้ว" : "บันทึกชื่อสหกรณ์แล้ว";
+            return RedirectToMasterData("cooperatives");
         }
 
         [HttpPost]
