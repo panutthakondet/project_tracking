@@ -2202,6 +2202,22 @@ static async Task EnsureSystemUpdateAnnouncementSchemaAsync(IServiceProvider ser
                 FOREIGN KEY (`department_id`) REFERENCES `project_departments` (`department_id`) ON DELETE RESTRICT
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+            CREATE TABLE IF NOT EXISTS `system_update_reads` (
+              `read_id` int NOT NULL AUTO_INCREMENT,
+              `update_id` int NOT NULL,
+              `user_id` int NOT NULL,
+              `read_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+              PRIMARY KEY (`read_id`),
+              UNIQUE KEY `uq_system_update_reads_update_user` (`update_id`, `user_id`),
+              KEY `idx_system_update_reads_user` (`user_id`),
+              CONSTRAINT `fk_system_update_reads_announcement`
+                FOREIGN KEY (`update_id`) REFERENCES `system_update_announcements` (`update_id`)
+                ON DELETE CASCADE,
+              CONSTRAINT `fk_system_update_reads_user`
+                FOREIGN KEY (`user_id`) REFERENCES `login_user` (`user_id`)
+                ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
             CREATE TABLE IF NOT EXISTS `system_update_displays` (
               `display_id` int NOT NULL AUTO_INCREMENT,
               `update_id` int NOT NULL,

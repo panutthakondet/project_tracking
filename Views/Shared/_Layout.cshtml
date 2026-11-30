@@ -1,4 +1,6 @@
 ﻿@using Microsoft.EntityFrameworkCore
+@using Microsoft.Extensions.Logging
+@inject ILoggerFactory LayoutLoggerFactory
 @inject ProjectTracking.Data.AppDbContext LayoutDb
 @inject ProjectTracking.Services.UserThemeService LayoutThemeService
 <!DOCTYPE html>
@@ -1973,9 +1975,11 @@ body:has(.v2-shell-requirement-board) *::-webkit-scrollbar-thumb:hover{
                 await LayoutDb.SaveChangesAsync();
             }
         }
-        catch
+        catch (Exception ex)
         {
-            systemUpdateAnnouncements = new List<ProjectTracking.Models.SystemUpdateAnnouncement>();
+            LayoutLoggerFactory.CreateLogger("SystemUpdateAnnouncements")
+                .LogError(ex, "Failed to load or record the display of a system announcement.");
+            systemUpdateAnnouncements.Clear();
         }
 
         if (showLoginFollowupPopup && systemUpdateAnnouncements.Count == 0)
