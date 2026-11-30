@@ -296,10 +296,21 @@ html body main .security-center .security-website-part[data-section]>summary{bor
     -webkit-text-fill-color: var(--pt-local-text);
 }
 
-.security-severity-critical { --security-risk-color: #c52236; }
-.security-severity-high { --security-risk-color: #b8470b; }
-.security-severity-medium { --security-risk-color: #8a6200; }
-.security-severity-low { --security-risk-color: #1769ac; }
-.security-severity-info { --security-risk-color: #526175; }
+:is(.security-severity-critical, .security-risk-summary > [data-severity="critical"]) { --security-risk-color: #c52236; }
+:is(.security-severity-high, .security-risk-summary > [data-severity="high"]) { --security-risk-color: #b8470b; }
+:is(.security-severity-medium, .security-risk-summary > [data-severity="medium"]) { --security-risk-color: #8a6200; }
+:is(.security-severity-low, .security-risk-summary > [data-severity="low"]) { --security-risk-color: #1769ac; }
+:is(.security-severity-info, .security-risk-summary > [data-severity="info"]) { --security-risk-color: #526175; }
+
+.security-center .security-risk-summary > [data-severity] {
+    border-top-color: var(--security-risk-color);
+    background: color-mix(in srgb, var(--security-risk-color) 9%, var(--pt-surface, #fff));
+}
+
+.security-center .security-risk-summary strong {
+    --pt-local-text: var(--security-risk-color);
+    color: var(--pt-local-text);
+    -webkit-text-fill-color: var(--pt-local-text);
+}
 
 .security-finding-locations, .security-finding-entry h2 { overflow-wrap: anywhere; }

@@ -25,7 +25,18 @@
 </section>
 @if(Model.HasResults){
 @if(Model.Scan.Status!="Completed"){<div class="alert alert-warning">ผลรวมยังไม่ครบทุกส่วน กรุณาตรวจสถานะด้านบน รายการด้านล่างรวมเฉพาะส่วนที่สแกนสำเร็จ</div>}
-<div class="security-summary">@foreach(var severity in new[]{"Critical","High","Medium","Low","Info"}){<div><strong>@(Model.SeverityCounts.TryGetValue(severity,out var count)?count:Model.Observations.Count(x=>x.Severity==severity))</strong> @severity</div>}</div>
+<div class="security-summary security-risk-summary">
+    @foreach (var severity in new[] { "Critical", "High", "Medium", "Low", "Info" })
+    {
+        var count = Model.SeverityCounts.TryGetValue(severity, out var total)
+            ? total
+            : Model.Observations.Count(x => x.Severity == severity);
+        <div data-severity="@severity.ToLowerInvariant()">
+            <strong>@count</strong>
+            @severity
+        </div>
+    }
+</div>
 @if(Model.Scan.Status=="Completed"){
 <section class="security-card"><h2>เปรียบเทียบรอบตรวจ</h2>
 @if(Model.Baselines.Count==0){<p role="status">ยังไม่มีรอบสแกนสำเร็จอื่นที่เทียบได้ ต้องเป็นระบบ ส่วนเว็บไซต์ เป้าหมาย เครื่องมือ โหมด สภาพแวดล้อม และรูปแบบการทำงานเดียวกัน</p>}else{<form method="get" class="security-inline"><input type="hidden" name="id" value="@Model.Scan.Id" /><select class="form-select" name="baselineId" aria-label="รอบก่อนหน้า"><option value="">เลือกรอบที่เครื่องมือ โหมด เป้าหมาย และสภาพแวดล้อมเดียวกัน</option>@foreach(var scan in Model.Baselines){<option value="@scan.Id" selected="@(Model.BaselineId==scan.Id)">#@scan.Id · @SecurityDisplayDate.Utc(scan.CreatedAt)</option>}</select><button type="submit" class="btn btn-outline-primary">เปรียบเทียบ</button></form>}
