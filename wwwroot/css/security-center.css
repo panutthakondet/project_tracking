@@ -227,9 +227,9 @@ html body main .security-center .security-workflow-button:hover{border-color:var
 @media(max-width:520px){html body main .security-center .security-workflow-button{flex:1 1 140px;padding:10px;font-size:13px}}
 
 /* Distinguish Website areas while retaining the active theme's surface and text. */
-.security-website-part[data-section="WebInfo"]{--website-area-color:var(--pt-chart-primary,#2996f3)}
-.security-website-part[data-section="WebMember"]{--website-area-color:var(--pt-chart-teal,#14b8a6)}
-.security-website-part[data-section="WebAdmin"]{--website-area-color:var(--pt-chart-purple,#9655ff)}
+:is(.security-website-part,.security-finding-origin)[data-section="WebInfo"]{--website-area-color:var(--pt-chart-primary,#2996f3)}
+:is(.security-website-part,.security-finding-origin)[data-section="WebMember"]{--website-area-color:var(--pt-chart-teal,#14b8a6)}
+:is(.security-website-part,.security-finding-origin)[data-section="WebAdmin"]{--website-area-color:var(--pt-chart-purple,#9655ff)}
 html body main .security-center .security-website-part[data-section]{border-color:color-mix(in srgb,var(--website-area-color) 45%,var(--pt-border,#c2ccd8));border-left:4px solid var(--website-area-color);background:color-mix(in srgb,var(--website-area-color) 7%,var(--pt-surface,#fff));color:var(--pt-surface-contrast,#17212b)}
 html body main .security-center .security-website-part[data-section]>summary{border-radius:6px;background:color-mix(in srgb,var(--website-area-color) 10%,var(--pt-surface,#fff));padding:12px;align-items:center}
 
@@ -242,7 +242,7 @@ html body main .security-center .security-website-part[data-section]>summary{bor
 .security-assignment-summary time{display:inline-block;font-variant-numeric:tabular-nums}
 @media(max-width:720px){.security-assignment-summary{margin:12px 14px;padding:12px;gap:10px}.security-assignment-summary>div{width:100%}}
 
-.security-center .security-finding .security-finding-origin{font-size:18px;font-weight:600;line-height:1.5;color:var(--pt-surface-contrast-muted,#47515c);margin:10px 0}
+.security-center .security-finding .security-finding-origin{font-size:18px;font-weight:600;line-height:1.5;color:var(--pt-surface-contrast-muted,#47515c);color:color-mix(in srgb,var(--website-area-color,var(--pt-surface-contrast-muted,#47515c)) 68%,var(--pt-surface-contrast,#10233f));margin:10px 0}
 
 /* Keep edit and delete controls together without stretching their labels. */
 .security-management-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:10px;padding:12px 16px}

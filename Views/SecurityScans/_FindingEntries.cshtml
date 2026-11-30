@@ -14,7 +14,11 @@
      ("PASS",_)=>"PASS", ("REJECT",_)=>"REJECT", (_,"FIXED")=>"FIXED", ("FAIL",_)=>"FAIL", (_,"WIP")=>"WIP", _=>"OPEN"
  };
  <section class="security-card security-finding security-finding-entry @(linkedIssue!=null?"is-issue-linked":"")" data-issue-state="@(linkedIssue!=null?issueState:null)"><header class="security-card-head"><h2>@if(page.CanCreateIssue && !grouped){<input type="checkbox" name="observationIds" form="securityIssueBatch" value="@item.Id" aria-label="เลือก @item.Title ที่ @item.Location" />} @if(!grouped){<span class="security-finding-number">@(findingNumber).</span>} <span class="security-severity security-severity-@item.Severity.ToLowerInvariant()">@item.Severity</span> @(grouped ? item.Location : item.Title)</h2><div class="security-finding-state"><span>@SecurityValues.StatusLabel(reviewStatus)</span>@if(linkedIssue!=null){<small>Issue: @linkedIssue.IssueStatus · Dev: @linkedIssue.DevStatus</small>}@if(link!=null){<a class="btn btn-outline-primary btn-sm security-open-issue" asp-controller="ProjectIssues" asp-action="DevDetails" asp-route-id="@link.IssueId">เปิด Issue</a>}</div></header>
- @if(!grouped && page.Run?.IsWebsiteBatch==true){<p class="security-finding-origin">@SecurityValues.SectionLabel(page.Run.Section(item.ScanId))</p>}
+ @if (!grouped && page.Run?.IsWebsiteBatch == true)
+ {
+     var websiteSection = page.Run.Section(item.ScanId);
+     <p class="security-finding-origin" data-section="@websiteSection">@SecurityValues.SectionLabel(websiteSection)</p>
+ }
  @if (!grouped)
  {
      <p><code>@item.RuleId</code> · CWE @item.Cwe</p>

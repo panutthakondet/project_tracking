@@ -57,7 +57,8 @@
         </header>
         @if (Model.Run?.IsWebsiteBatch == true)
         {
-            <p class="security-finding-origin">@SecurityValues.SectionLabel(Model.Run.Section(first.ScanId))</p>
+            var websiteSection = Model.Run.Section(first.ScanId);
+            <p class="security-finding-origin" data-section="@websiteSection">@SecurityValues.SectionLabel(websiteSection)</p>
         }
         <p><code>@first.RuleId</code> · CWE @first.Cwe</p>
         @if (locations.Count > 0)
