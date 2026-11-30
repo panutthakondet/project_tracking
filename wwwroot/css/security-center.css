@@ -287,8 +287,8 @@ html body main .security-center .security-website-part[data-section]>summary{bor
 
 /* Larger finding selection target and risk label. */
 .security-center .security-finding>.security-card-head h2 input[type=checkbox]{width:24px;height:24px;min-width:24px;margin:0 10px 0 0;vertical-align:middle;cursor:pointer;accent-color:var(--pt-accent,#0f766e)}
-.security-center .security-finding>.security-card-head h2 .security-severity{font-size:inherit;line-height:inherit;gap:8px;vertical-align:baseline}
-.security-center .security-finding>.security-card-head h2 .security-severity::before{font-size:12px}
+.security-center .security-finding>.security-card-head h2 .security-severity{display:inline;font-size:inherit;font-weight:inherit;line-height:inherit;vertical-align:baseline;white-space:nowrap}
+.security-center .security-finding>.security-card-head h2 .security-severity::before{font-size:.65em;margin-inline-end:8px}
 
 .security-center .security-finding .security-severity {
     --pt-local-text: var(--security-risk-color, var(--pt-surface-contrast, #17212b));
