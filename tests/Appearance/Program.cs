@@ -13,7 +13,7 @@ db.ThemePresets.Add(new ThemePreset{ThemeId=1,ThemeKey="test",ThemeName="Test",I
 var service=new UserThemeService(db);
 var saved = await service.SaveAppearanceAsync(1, new AppearancePostViewModel
 {
-    ThemeId = 1, DinoColorHex = "#FFFFFF", DinoFoodColorHex = "#45D6C6", FontScale = 1.05m
+    ThemeId = 1, FontScale = 1.05m
 });
 db.ChangeTracker.Clear();
 var appearance = await service.GetAppearanceAsync(1);

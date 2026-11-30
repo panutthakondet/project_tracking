@@ -11,9 +11,6 @@ namespace ProjectTracking.Services
     public class UserThemeService
     {
         public const string DefaultThemeKey = "projecttracking-default";
-        private const string DefaultDinoName = "Dino";
-        private const string DefaultDinoColorHex = "#FFFFFF";
-        private const string DefaultDinoFoodColorHex = "#45D6C6";
         private readonly AppDbContext _context;
 
         public UserThemeService(AppDbContext context)
@@ -44,11 +41,7 @@ namespace ProjectTracking.Services
             var chartPanel = NormalizeHexOrDefault(preference?.CustomChartPanelHex, selectedPreset.ChartPanelHex);
             var menuPanel = NormalizeHexOrDefault(preference?.CustomMenuPanelHex, NormalizeHexOrDefault(preference?.CustomChartPanelHex, selectedPreset.MenuPanelHex));
             var fontScale = ClampFontScale(preference?.FontScale ?? 1.00m);
-            var profileBallEnabled = preference?.ProfileBallEnabled ?? false;
-            var dinoName = NormalizeDinoName(preference?.DinoName);
-            var dinoColor = NormalizeHexOrDefault(preference?.DinoColorHex, DefaultDinoColorHex);
-            var dinoFoodColor = NormalizeHexOrDefault(preference?.DinoFoodColorHex, DefaultDinoFoodColorHex);
-            var resolved = ResolveTheme(selectedPreset, useCustom, accent, sidebar, profilePanel, bodyBg, chartPanel, menuPanel, fontScale, profileBallEnabled, dinoColor, dinoFoodColor);
+            var resolved = ResolveTheme(selectedPreset, useCustom, accent, sidebar, profilePanel, bodyBg, chartPanel, menuPanel, fontScale);
 
             return new AppearanceViewModel
             {
@@ -62,10 +55,6 @@ namespace ProjectTracking.Services
                 CustomChartPanelHex = chartPanel,
                 CustomMenuPanelHex = menuPanel,
                 FontScale = fontScale,
-                ProfileBallEnabled = profileBallEnabled,
-                DinoName = dinoName,
-                DinoColorHex = dinoColor,
-                DinoFoodColorHex = dinoFoodColor,
                 EffectiveTheme = resolved
             };
         }
@@ -84,9 +73,6 @@ namespace ProjectTracking.Services
             var bodyBg = NormalizeHexOrDefault(model.CustomBodyBgHex, selectedPreset.BodyBgHex);
             var chartPanel = NormalizeHexOrDefault(model.CustomChartPanelHex, selectedPreset.ChartPanelHex);
             var menuPanel = NormalizeHexOrDefault(model.CustomMenuPanelHex, selectedPreset.MenuPanelHex);
-            var dinoName = NormalizeDinoName(model.DinoName);
-            var dinoColor = NormalizeHexOrDefault(model.DinoColorHex, DefaultDinoColorHex);
-            var dinoFoodColor = NormalizeHexOrDefault(model.DinoFoodColorHex, DefaultDinoFoodColorHex);
 
             if (model.UseCustom)
             {
@@ -100,9 +86,6 @@ namespace ProjectTracking.Services
                     return (false, "ค่าสีต้องอยู่ในรูปแบบ #RRGGBB");
                 }
             }
-
-            if (!IsHexColor(model.DinoColorHex) || !IsHexColor(model.DinoFoodColorHex))
-                return (false, "ค่าสีไดโนเสาร์และสีอาหารต้องอยู่ในรูปแบบ #RRGGBB");
 
             var fontScale = ClampFontScale(model.FontScale);
             var preference = await _context.UserThemePreferences
@@ -123,10 +106,6 @@ namespace ProjectTracking.Services
             preference.CustomChartPanelHex = model.UseCustom ? chartPanel : null;
             preference.CustomMenuPanelHex = model.UseCustom ? menuPanel : null;
             preference.FontScale = fontScale;
-            preference.ProfileBallEnabled = model.ProfileBallEnabled;
-            preference.DinoName = dinoName;
-            preference.DinoColorHex = dinoColor;
-            preference.DinoFoodColorHex = dinoFoodColor;
             preference.UpdatedAt = DateTime.Now;
 
             await _context.SaveChangesAsync(cancellationToken);
@@ -153,14 +132,14 @@ namespace ProjectTracking.Services
                 var defaultPreset = PickDefaultPreset(presets);
 
                 if (userId == null)
-                    return ResolveTheme(defaultPreset, false, defaultPreset.AccentHex, defaultPreset.SidebarHex, defaultPreset.ProfilePanelHex, defaultPreset.BodyBgHex, defaultPreset.ChartPanelHex, defaultPreset.MenuPanelHex, 1.00m, false, DefaultDinoColorHex, DefaultDinoFoodColorHex);
+                    return ResolveTheme(defaultPreset, false, defaultPreset.AccentHex, defaultPreset.SidebarHex, defaultPreset.ProfilePanelHex, defaultPreset.BodyBgHex, defaultPreset.ChartPanelHex, defaultPreset.MenuPanelHex, 1.00m);
 
                 var preference = await _context.UserThemePreferences
                     .AsNoTracking()
                     .FirstOrDefaultAsync(x => x.UserId == userId.Value, cancellationToken);
 
                 if (preference == null)
-                    return ResolveTheme(defaultPreset, false, defaultPreset.AccentHex, defaultPreset.SidebarHex, defaultPreset.ProfilePanelHex, defaultPreset.BodyBgHex, defaultPreset.ChartPanelHex, defaultPreset.MenuPanelHex, 1.00m, false, DefaultDinoColorHex, DefaultDinoFoodColorHex);
+                    return ResolveTheme(defaultPreset, false, defaultPreset.AccentHex, defaultPreset.SidebarHex, defaultPreset.ProfilePanelHex, defaultPreset.BodyBgHex, defaultPreset.ChartPanelHex, defaultPreset.MenuPanelHex, 1.00m);
 
                 var preset = presets.FirstOrDefault(x => x.ThemeId == preference.ThemeId) ?? defaultPreset;
                 var accent = NormalizeHexOrDefault(preference.CustomAccentHex, preset.AccentHex);
@@ -169,15 +148,13 @@ namespace ProjectTracking.Services
                 var bodyBg = NormalizeHexOrDefault(preference.CustomBodyBgHex, preset.BodyBgHex);
                 var chartPanel = NormalizeHexOrDefault(preference.CustomChartPanelHex, preset.ChartPanelHex);
                 var menuPanel = NormalizeHexOrDefault(preference.CustomMenuPanelHex, NormalizeHexOrDefault(preference.CustomChartPanelHex, preset.MenuPanelHex));
-                var dinoColor = NormalizeHexOrDefault(preference.DinoColorHex, DefaultDinoColorHex);
-                var dinoFoodColor = NormalizeHexOrDefault(preference.DinoFoodColorHex, DefaultDinoFoodColorHex);
-                var resolved = ResolveTheme(preset, preference.UseCustom, accent, sidebar, profilePanel, bodyBg, chartPanel, menuPanel, preference.FontScale, preference.ProfileBallEnabled, dinoColor, dinoFoodColor);
+                var resolved = ResolveTheme(preset, preference.UseCustom, accent, sidebar, profilePanel, bodyBg, chartPanel, menuPanel, preference.FontScale);
                 return resolved;
             }
             catch
             {
                 var fallback = CreateFallbackPreset();
-                return ResolveTheme(fallback, false, fallback.AccentHex, fallback.SidebarHex, fallback.ProfilePanelHex, fallback.BodyBgHex, fallback.ChartPanelHex, fallback.MenuPanelHex, 1.00m, false, DefaultDinoColorHex, DefaultDinoFoodColorHex);
+                return ResolveTheme(fallback, false, fallback.AccentHex, fallback.SidebarHex, fallback.ProfilePanelHex, fallback.BodyBgHex, fallback.ChartPanelHex, fallback.MenuPanelHex, 1.00m);
             }
         }
 
@@ -251,10 +228,7 @@ namespace ProjectTracking.Services
             string customBodyBgHex,
             string customChartPanelHex,
             string customMenuPanelHex,
-            decimal fontScale,
-            bool profileBallEnabled = false,
-            string? dinoColorHex = null,
-            string? dinoFoodColorHex = null)
+            decimal fontScale)
         {
             var accent = useCustom ? customAccentHex : NormalizeHexOrDefault(preset.AccentHex, "#1F4889");
             var sidebar = useCustom ? customSidebarHex : NormalizeHexOrDefault(preset.SidebarHex, "#081c42");
@@ -267,8 +241,6 @@ namespace ProjectTracking.Services
             var profilePanelContrast = GetReadableContrast(profilePanel);
             var chartPanelContrast = GetReadableContrast(chartPanel);
             var menuPanelContrast = GetReadableContrast(menuPanel);
-            var dinoColor = NormalizeHexOrDefault(dinoColorHex, DefaultDinoColorHex);
-            var dinoFoodColor = NormalizeHexOrDefault(dinoFoodColorHex, DefaultDinoFoodColorHex);
 
             return new ResolvedThemeViewModel
             {
@@ -292,10 +264,6 @@ namespace ProjectTracking.Services
                 MenuPanelDeepHex = ShiftHex(menuPanel, -0.18),
                 MenuPanelContrastHex = menuPanelContrast,
                 MenuPanelContrastMutedRgba = ToRgba(menuPanelContrast, .76),
-                ProfileBallEnabled = profileBallEnabled,
-                DinoColorHex = dinoColor,
-                DinoFoodColorHex = dinoFoodColor,
-                DinoFoodColorSoftRgba = ToRgba(dinoFoodColor, .24),
                 SurfaceHex = NormalizeHexOrDefault(preset.SurfaceHex, "#ffffff"),
                 TextHex = NormalizeHexOrDefault(preset.TextHex, "#0f172a"),
                 MutedHex = NormalizeHexOrDefault(preset.MutedHex, "#64748b"),
@@ -428,24 +396,11 @@ namespace ProjectTracking.Services
             AppendVar(sb, "--pt-chart-muted", "#64748B");
             AppendVar(sb, "--pt-menu-accent", theme.AccentHex);
             AppendVar(sb, "--pt-menu-accent-dark", theme.AccentDarkHex);
-            AppendVar(sb, "--pt-dino-color", theme.DinoColorHex);
-            AppendVar(sb, "--pt-dino-food-color", theme.DinoFoodColorHex);
-            AppendVar(sb, "--pt-dino-food-soft", theme.DinoFoodColorSoftRgba);
             AppendVar(sb, "--pt-user-font-scale", scale);
             sb.AppendLine("}");
             sb.AppendLine("html { font-size: calc(14px * var(--pt-user-font-scale)); }");
             sb.AppendLine("@media (min-width: 768px) { html { font-size: calc(16px * var(--pt-user-font-scale)); } }");
             sb.AppendLine("body { background: var(--pt-body-bg) !important; color: var(--pt-body-contrast) !important; }");
-            if (theme.ProfileBallEnabled)
-            {
-                sb.AppendLine(".dashboard-view .dashboard-dino-runner { display: flex !important; }");
-                sb.AppendLine(".dashboard-view .dashboard-dino-feed-zone { display: block !important; }");
-                sb.AppendLine("@media (max-width: 980px) { .dashboard-view :is(.dashboard-dino-runner, .dashboard-dino-feed-zone, .dashboard-dino-food) { display: none !important; } }");
-            }
-            else
-            {
-                sb.AppendLine(".dashboard-view :is(.dashboard-dino-runner, .dashboard-dino-feed-zone, .dashboard-dino-food) { display: none !important; }");
-            }
             sb.AppendLine(@"
 body:not(.pt-standalone-report) .v2-page,
 body:not(.pt-standalone-report) main:not(.route-controller-home):not(.route-controller-meetingroom):not(.route-controller-requirementboard) {
@@ -3065,15 +3020,6 @@ html body main.route-controller-requirementboard :is(
             if (value < 0.90m) return 0.90m;
             if (value > 1.15m) return 1.15m;
             return decimal.Round(value, 2);
-        }
-
-        private static string NormalizeDinoName(string? value)
-        {
-            var name = (value ?? "").Trim();
-            if (string.IsNullOrWhiteSpace(name))
-                return DefaultDinoName;
-
-            return name.Length <= 24 ? name : name[..24];
         }
 
         private static string NormalizeHexOrDefault(string? value, string fallback)

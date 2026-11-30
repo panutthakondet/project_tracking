@@ -276,26 +276,6 @@
         opacity: .58;
     }
 
-    .dino-color-controls {
-        margin-top: 14px;
-    }
-
-    .dino-name-input {
-        min-height: 52px;
-        padding: 8px 12px;
-        border: 1px solid #dbe4ef;
-        border-radius: 8px;
-        color: #10233f;
-        background: #f8fbff;
-        font-weight: 800;
-        outline: none;
-    }
-
-    .dino-name-input:focus {
-        border-color: var(--pt-accent);
-        box-shadow: 0 0 0 4px var(--pt-accent-soft);
-    }
-
     .font-scale-row {
         display: grid;
         grid-template-columns: 1fr 60px;
@@ -313,78 +293,6 @@
         color: #10233f;
         font-weight: 900;
         text-align: right;
-    }
-
-    .motion-option {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        min-height: 66px;
-        padding: 14px 16px;
-        border: 1px solid #dbe4ef;
-        border-radius: 8px;
-        background: #f8fbff;
-    }
-
-    .motion-option strong {
-        display: block;
-        color: #10233f;
-        font-size: .96rem;
-        font-weight: 900;
-        line-height: 1.25;
-    }
-
-    .motion-option small {
-        display: block;
-        margin-top: 4px;
-        color: #64748b;
-        font-weight: 500;
-        line-height: 1.35;
-    }
-
-    .motion-switch {
-        position: relative;
-        flex: 0 0 58px;
-        width: 58px;
-        height: 32px;
-    }
-
-    .motion-switch input {
-        position: absolute;
-        opacity: 0;
-        pointer-events: none;
-    }
-
-    .motion-switch span {
-        position: absolute;
-        inset: 0;
-        border-radius: 999px;
-        background: #cbd5e1;
-        box-shadow: inset 0 1px 2px rgba(15, 23, 42, .18);
-        cursor: pointer;
-        transition: background .18s ease;
-    }
-
-    .motion-switch span::after {
-        content: "";
-        position: absolute;
-        left: 4px;
-        top: 4px;
-        width: 24px;
-        height: 24px;
-        border-radius: 50%;
-        background: #fff;
-        box-shadow: 0 5px 12px rgba(15, 23, 42, .18);
-        transition: transform .18s ease;
-    }
-
-    .motion-switch input:checked + span {
-        background: linear-gradient(135deg, var(--pt-accent), var(--pt-accent-dark));
-    }
-
-    .motion-switch input:checked + span::after {
-        transform: translateX(26px);
     }
 
     .appearance-actions {
@@ -510,77 +418,6 @@
         margin-top: 2px;
     }
 
-    .preview-dino-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        min-height: 32px;
-        padding: 7px 10px;
-        border: 1px solid rgba(15, 35, 64, .10);
-        border-radius: 8px;
-        background: color-mix(in srgb, var(--preview-chart-panel, #041F4E) 8%, #fff);
-    }
-
-    .preview-dino-name {
-        max-width: 82px;
-        padding: 2px 7px;
-        border: 1px solid rgba(15, 35, 64, .16);
-        border-radius: 999px;
-        color: #10233f;
-        background: #fff;
-        font-size: .7rem;
-        font-weight: 900;
-        line-height: 1.2;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-
-    .preview-dino {
-        position: relative;
-        width: 42px;
-        height: 22px;
-        color: var(--preview-dino-color, #fff);
-        image-rendering: pixelated;
-    }
-
-    .preview-dino::before,
-    .preview-dino::after {
-        content: "";
-        position: absolute;
-        display: block;
-        background: currentColor;
-    }
-
-    .preview-dino::before {
-        left: 7px;
-        bottom: 4px;
-        width: 24px;
-        height: 12px;
-        box-shadow:
-            16px -8px 0 -2px currentColor,
-            23px -7px 0 -4px currentColor,
-            -8px 3px 0 -2px currentColor,
-            6px 10px 0 -4px currentColor,
-            17px 10px 0 -4px currentColor;
-    }
-
-    .preview-dino::after {
-        left: 30px;
-        top: 4px;
-        width: 3px;
-        height: 3px;
-        background: var(--preview-chart-panel-deep, #031940);
-    }
-
-    .preview-food {
-        width: 38px;
-        height: 10px;
-        border-radius: 999px;
-        background: linear-gradient(90deg, var(--preview-dino-food-color, #45D6C6), color-mix(in srgb, var(--preview-dino-food-color, #45D6C6) 55%, #fff));
-    }
-
     .preview-chart-panel {
         display: grid;
         grid-template-columns: 54px minmax(0, 1fr);
@@ -690,14 +527,12 @@
     #appearancePage .appearance-preview__head h2,
     #appearancePage .theme-name,
     #appearancePage .custom-toggle,
-    #appearancePage .font-scale-value,
-    #appearancePage .motion-option strong {
+    #appearancePage .font-scale-value {
         color: #10233f !important;
         -webkit-text-fill-color: #10233f !important;
     }
 
-    #appearancePage .appearance-section__head p,
-    #appearancePage .motion-option small {
+    #appearancePage .appearance-section__head p {
         color: #64748b !important;
         -webkit-text-fill-color: #64748b !important;
     }
@@ -712,9 +547,7 @@
         -webkit-text-fill-color: #334155 !important;
     }
 
-    #appearancePage .color-input input[type="text"],
-    #appearancePage .dino-name-input,
-    #appearancePage .preview-dino-name {
+    #appearancePage .color-input input[type="text"] {
         color: #10233f !important;
         -webkit-text-fill-color: #10233f !important;
     }
@@ -891,42 +724,6 @@
                         <span class="font-scale-value" id="FontScaleValue">@fontScale</span>
                     </div>
 
-                    <div class="appearance-section__head" style="margin-top:18px;">
-                        <h2>Motion</h2>
-                    </div>
-                    <label class="motion-option" for="ProfileBallEnabled">
-                        <span>
-                            <strong>Dashboard Dino</strong>
-                            <small>ให้ไดโนเสาร์ pixel ตัวเดียวเดินบนขอบการ์ด ดับเบิลคลิกบนขอบการ์ดเพื่อวางขาไก่ แล้วไดโนเสาร์จะเดินไปกินเอง</small>
-                        </span>
-                        <span class="motion-switch">
-                            <input type="checkbox" id="ProfileBallEnabled" name="ProfileBallEnabled" value="true" @(Model.ProfileBallEnabled ? "checked" : "") />
-                            <span></span>
-                        </span>
-                    </label>
-                    <input type="hidden" name="ProfileBallEnabled" value="false" />
-
-                    <div class="appearance-controls dino-color-controls">
-                        <div class="appearance-field">
-                            <label for="DinoName">Dino Name</label>
-                            <input class="dino-name-input" type="text" id="DinoName" name="DinoName" value="@Model.DinoName" maxlength="24" autocomplete="off" />
-                        </div>
-                        <div class="appearance-field">
-                            <label for="DinoColorHex">Dino Color</label>
-                            <div class="color-input" data-color-wrap>
-                                <input type="color" id="DinoColor" value="@Model.DinoColorHex" />
-                                <input type="text" id="DinoColorHex" name="DinoColorHex" value="@Model.DinoColorHex" maxlength="7" />
-                            </div>
-                        </div>
-                        <div class="appearance-field">
-                            <label for="DinoFoodColorHex">Food Color</label>
-                            <div class="color-input" data-color-wrap>
-                                <input type="color" id="DinoFoodColor" value="@Model.DinoFoodColorHex" />
-                                <input type="text" id="DinoFoodColorHex" name="DinoFoodColorHex" value="@Model.DinoFoodColorHex" maxlength="7" />
-                            </div>
-                        </div>
-                    </div>
-
                     <div class="appearance-actions">
                         <button type="submit" class="btn btn-primary appearance-save">Save Theme</button>
                     </div>
@@ -934,7 +731,7 @@
             </div>
 
             <aside class="appearance-preview" id="appearancePreview"
-                   style="--preview-accent:@Model.EffectiveTheme.AccentHex; --preview-accent-dark:@Model.EffectiveTheme.AccentDarkHex; --preview-sidebar:@Model.EffectiveTheme.SidebarHex; --preview-sidebar-deep:@Model.EffectiveTheme.SidebarDeepHex; --preview-profile-panel:@Model.EffectiveTheme.ProfilePanelHex; --preview-profile-panel-deep:@Model.EffectiveTheme.ProfilePanelDeepHex; --preview-body:@Model.EffectiveTheme.BodyBgHex; --preview-chart-panel:@Model.EffectiveTheme.ChartPanelHex; --preview-chart-panel-deep:@Model.EffectiveTheme.ChartPanelDeepHex; --preview-chart-ink:@Model.EffectiveTheme.ChartPanelContrastHex; --preview-menu-panel:@Model.EffectiveTheme.MenuPanelHex; --preview-menu-panel-deep:@Model.EffectiveTheme.MenuPanelDeepHex; --preview-dino-color:@Model.EffectiveTheme.DinoColorHex; --preview-dino-food-color:@Model.EffectiveTheme.DinoFoodColorHex;">
+                   style="--preview-accent:@Model.EffectiveTheme.AccentHex; --preview-accent-dark:@Model.EffectiveTheme.AccentDarkHex; --preview-sidebar:@Model.EffectiveTheme.SidebarHex; --preview-sidebar-deep:@Model.EffectiveTheme.SidebarDeepHex; --preview-profile-panel:@Model.EffectiveTheme.ProfilePanelHex; --preview-profile-panel-deep:@Model.EffectiveTheme.ProfilePanelDeepHex; --preview-body:@Model.EffectiveTheme.BodyBgHex; --preview-chart-panel:@Model.EffectiveTheme.ChartPanelHex; --preview-chart-panel-deep:@Model.EffectiveTheme.ChartPanelDeepHex; --preview-chart-ink:@Model.EffectiveTheme.ChartPanelContrastHex; --preview-menu-panel:@Model.EffectiveTheme.MenuPanelHex; --preview-menu-panel-deep:@Model.EffectiveTheme.MenuPanelDeepHex;">
                 <div class="appearance-preview__head">
                     <h2>Preview</h2>
                 </div>
@@ -968,11 +765,6 @@
                                     <div class="preview-button"></div>
                                     <div class="preview-button is-muted"></div>
                                 </div>
-                                <div class="preview-dino-row" aria-hidden="true">
-                                    <span class="preview-dino-name" id="previewDinoName">@Model.DinoName</span>
-                                    <span class="preview-dino"></span>
-                                    <span class="preview-food"></span>
-                                </div>
                             </div>
                         </div>
                     </div>
@@ -992,8 +784,6 @@
     const fontScale = document.getElementById('FontScale');
     const fontScaleValue = document.getElementById('FontScaleValue');
     const preview = document.getElementById('appearancePreview');
-    const dinoNameInput = document.getElementById('DinoName');
-    const previewDinoName = document.getElementById('previewDinoName');
     const colorPairs = [
         ['CustomAccentColor', 'CustomAccentHex', true],
         ['CustomSidebarColor', 'CustomSidebarHex', true],
@@ -1001,8 +791,6 @@
         ['CustomBodyBgColor', 'CustomBodyBgHex', true],
         ['CustomChartPanelColor', 'CustomChartPanelHex', true],
         ['CustomMenuPanelColor', 'CustomMenuPanelHex', true],
-        ['DinoColor', 'DinoColorHex', false],
-        ['DinoFoodColor', 'DinoFoodColorHex', false]
     ].map(([colorId, textId, customOnly]) => ({
         color: document.getElementById(colorId),
         text: document.getElementById(textId),
@@ -1080,19 +868,9 @@
         };
     }
 
-    function currentDinoTheme() {
-        const dinoName = (dinoNameInput?.value || '').trim() || 'Dino';
-        return {
-            dinoName: dinoName.length <= 24 ? dinoName : dinoName.slice(0, 24),
-            dinoColor: normalizeHex(document.getElementById('DinoColorHex')?.value, '#FFFFFF'),
-            dinoFoodColor: normalizeHex(document.getElementById('DinoFoodColorHex')?.value, '#45D6C6')
-        };
-    }
-
     function currentTheme() {
         const preset = selectedPresetTheme();
-        const dinoTheme = currentDinoTheme();
-        if (!customToggle.checked) return { ...preset, ...dinoTheme };
+        if (!customToggle.checked) return preset;
 
         const accent = normalizeHex(document.getElementById('CustomAccentHex').value, preset.accent);
         const sidebar = normalizeHex(document.getElementById('CustomSidebarHex').value, preset.sidebar);
@@ -1118,7 +896,6 @@
             menuPanelDeep: shiftHex(menuPanel, -0.18),
             menuPanelContrast: contrast(menuPanel),
             contrast: contrast(accent),
-            ...dinoTheme
         };
     }
 
@@ -1186,9 +963,6 @@
         root.setProperty('--pt-menu-panel-row-hover-bg', shiftHex(theme.menuPanel, 0.04));
         root.setProperty('--pt-menu-panel-contrast', theme.menuPanelContrast);
         root.setProperty('--pt-menu-panel-contrast-muted', rgba(theme.menuPanelContrast, .76));
-        root.setProperty('--pt-dino-color', theme.dinoColor);
-        root.setProperty('--pt-dino-food-color', theme.dinoFoodColor);
-        root.setProperty('--pt-dino-food-soft', rgba(theme.dinoFoodColor, .24));
         root.setProperty('--pt-user-font-scale', fontScale.value);
 
         if (preview) {
@@ -1204,9 +978,6 @@
             preview.style.setProperty('--preview-chart-ink', theme.chartPanelContrast);
             preview.style.setProperty('--preview-menu-panel', theme.menuPanel);
             preview.style.setProperty('--preview-menu-panel-deep', theme.menuPanelDeep);
-            preview.style.setProperty('--preview-dino-color', theme.dinoColor);
-            preview.style.setProperty('--preview-dino-food-color', theme.dinoFoodColor);
-            if (previewDinoName) previewDinoName.textContent = theme.dinoName;
         }
 
         if (fontScaleValue) fontScaleValue.textContent = Number(fontScale.value).toFixed(2);
@@ -1284,7 +1055,6 @@
 
     customToggle.addEventListener('change', syncCustomState);
     fontScale.addEventListener('input', applyTheme);
-    dinoNameInput?.addEventListener('input', applyTheme);
     syncCustomState();
 })();
 </script>
