@@ -319,10 +319,16 @@
         }
 
         .system-update-list {
+            min-height: 0;
             padding: 22px;
             overflow: auto;
             display: grid;
             gap: 14px;
+        }
+
+        .system-update-list:focus-visible {
+            outline: 2px solid currentColor;
+            outline-offset: -2px;
         }
 
         .system-update-item {
@@ -1927,7 +1933,6 @@ body:has(.v2-shell-requirement-board) *::-webkit-scrollbar-thumb:hover{
                         && display.DisplayCount >= update.MaxDisplaysPerDay))
                 .OrderByDescending(update => update.StartDate)
                 .ThenByDescending(update => update.UpdateId)
-                .Take(5)
                 .ToListAsync();
 
             if (systemUpdateAnnouncements.Count > 0)
@@ -2564,11 +2569,10 @@ body:has(.v2-shell-requirement-board) *::-webkit-scrollbar-thumb:hover{
         <div class="system-update-dialog">
             <div class="system-update-head">
                 <div class="system-update-eyebrow">ProjectTracking Update</div>
-                <h2 id="systemUpdateTitle">มีอะไรใหม่</h2>
-                <p>ประกาศจากระบบสำหรับคุณ กดรับทราบเพื่อปิดประกาศในครั้งนี้</p>
+                <h2 id="systemUpdateTitle">ประกาศจากระบบ (@systemUpdateAnnouncements.Count รายการ)</h2>
             </div>
 
-            <div class="system-update-list">
+            <div class="system-update-list" role="region" aria-label="รายการประกาศจากระบบ" tabindex="0">
                 @foreach (var update in systemUpdateAnnouncements)
                 {
                     var detailLines = (update.Details ?? "")
@@ -2610,7 +2614,7 @@ body:has(.v2-shell-requirement-board) *::-webkit-scrollbar-thumb:hover{
                     <input type="hidden" name="updateIds" value="@update.UpdateId" />
                 }
                 <input type="hidden" name="returnUrl" value="@currentReturnUrl" />
-                <button type="submit" class="system-update-ack">รับทราบแล้ว</button>
+                <button type="submit" class="system-update-ack">รับทราบทั้งหมด</button>
             </form>
         </div>
     </div>
