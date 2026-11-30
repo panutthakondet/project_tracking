@@ -290,17 +290,17 @@ html body main .security-center .security-website-part[data-section]>summary{bor
 .security-center .security-finding>.security-card-head h2 .security-severity{display:inline;font-size:inherit;font-weight:inherit;line-height:inherit;vertical-align:baseline;white-space:nowrap}
 .security-center .security-finding>.security-card-head h2 .security-severity::before{font-size:.65em;margin-inline-end:8px}
 
-.security-center .security-finding .security-severity {
-    --pt-local-text: var(--security-risk-color, var(--pt-surface-contrast, #17212b));
-    color: var(--pt-local-text);
-    -webkit-text-fill-color: var(--pt-local-text);
+.security-center .security-finding > .security-card-head[data-severity] {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--security-risk-color, transparent) 15%, var(--pt-surface, #fff));
 }
 
-:is(.security-severity-critical, .security-risk-summary > [data-severity="critical"]) { --security-risk-color: #c52236; }
-:is(.security-severity-high, .security-risk-summary > [data-severity="high"]) { --security-risk-color: #b8470b; }
-:is(.security-severity-medium, .security-risk-summary > [data-severity="medium"]) { --security-risk-color: #8a6200; }
-:is(.security-severity-low, .security-risk-summary > [data-severity="low"]) { --security-risk-color: #1769ac; }
-:is(.security-severity-info, .security-risk-summary > [data-severity="info"]) { --security-risk-color: #526175; }
+:is(.security-risk-summary > div, .security-finding > .security-card-head)[data-severity="critical"] { --security-risk-color: #c52236; }
+:is(.security-risk-summary > div, .security-finding > .security-card-head)[data-severity="high"] { --security-risk-color: #b8470b; }
+:is(.security-risk-summary > div, .security-finding > .security-card-head)[data-severity="medium"] { --security-risk-color: #8a6200; }
+:is(.security-risk-summary > div, .security-finding > .security-card-head)[data-severity="low"] { --security-risk-color: #1769ac; }
+:is(.security-risk-summary > div, .security-finding > .security-card-head)[data-severity="info"] { --security-risk-color: #526175; }
 
 .security-center .security-risk-summary > [data-severity] {
     border-top-color: var(--security-risk-color);

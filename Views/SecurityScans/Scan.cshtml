@@ -63,7 +63,7 @@
     <article class="@(grouped ? "security-card security-finding" : null)">
     @if (grouped)
     {
-        <header class="security-card-head">
+        <header class="security-card-head" data-severity="@first.Severity.ToLowerInvariant()">
             <h2>@if(Model.CanCreateIssue){<input type="checkbox" name="observationIds" form="securityIssueBatch" value="@first.Id" aria-label="เลือก @first.Title" />} <span class="security-finding-number">@(findingNumber).</span> <span class="security-severity security-severity-@first.Severity.ToLowerInvariant()">@first.Severity</span> @first.Title</h2>
         </header>
         @if (Model.Run?.IsWebsiteBatch == true)
