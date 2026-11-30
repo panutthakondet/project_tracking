@@ -101,6 +101,20 @@ namespace ProjectTracking.Data
         public DbSet<AttendanceHoliday> AttendanceHolidays { get; set; }
         public DbSet<SystemConfig> SystemConfigs { get; set; }
         public DbSet<SystemUpdateAnnouncement> SystemUpdateAnnouncements { get; set; }
+        public IQueryable<SystemUpdateAnnouncement> ActiveAnnouncementsForUser(int userId, DateTime today)
+        {
+            var departments = Employees
+                .Where(employee => employee.LoginUserId == userId)
+                .Select(employee => employee.DepartmentId);
+
+            return SystemUpdateAnnouncements.AsNoTracking()
+                .Where(announcement => announcement.IsActive
+                    && announcement.StartDate <= today
+                    && (announcement.EndDate == null || announcement.EndDate >= today)
+                    && (!announcement.Departments.Any()
+                        || announcement.Departments.Any(target => target.DepartmentId == departments.FirstOrDefault())));
+        }
+
         public DbSet<SystemUpdateRead> SystemUpdateReads { get; set; }
         public DbSet<SystemUpdateAnnouncementDepartment> SystemUpdateAnnouncementDepartments { get; set; }
         public DbSet<SystemUpdateDisplay> SystemUpdateDisplays { get; set; }

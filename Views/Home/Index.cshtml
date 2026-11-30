@@ -216,6 +216,19 @@
 
 <div class="dashboard-view is-loading">
     <section class="dashboard-global-searchbar" aria-label="เครื่องมือ Dashboard">
+        @if (dashboard.HasAnnouncements)
+        {
+            <a class="dashboard-announcement-sign" asp-controller="SystemUpdates" asp-action="Board">
+                <svg class="dashboard-announcement-megaphone" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 10v4a1 1 0 0 0 1 1h4l8 4V5L9 9H5a1 1 0 0 0-1 1Z" />
+                    <path d="m7 15 1.5 5H11l-1.5-5M20 9l2-1M20 15l2 1" />
+                </svg>
+                <span>ป้ายประกาศ</span>
+                <svg class="dashboard-announcement-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m9 6 6 6-6 6" />
+                </svg>
+            </a>
+        }
         @if (!string.IsNullOrWhiteSpace(aliasTickerText))
         {
             <div class="dashboard-alias-ticker" title="@aliasTickerText" aria-label="ฉายาพนักงาน">
@@ -1278,6 +1291,65 @@
     justify-content:flex-end;
     gap:10px;
     margin:2px 0 18px;
+}
+
+.dashboard-announcement-sign {
+    display:inline-flex;
+    flex:0 0 auto;
+    align-items:center;
+    gap:10px;
+    margin-inline-end:auto;
+    padding:10px 14px;
+    border:1px solid var(--pt-border, #a8ceca);
+    border-inline-start:4px solid var(--pt-accent, #0f766e);
+    border-radius:10px;
+    background:var(--pt-surface, #fff);
+    color:var(--pt-surface-contrast, #10233f);
+    font-size:15px;
+    font-weight:700;
+    text-decoration:none;
+    white-space:nowrap;
+}
+
+.dashboard-announcement-sign:hover,
+.dashboard-announcement-sign:focus-visible {
+    color:var(--pt-surface-contrast, #10233f);
+    border-color:var(--pt-border-strong, #a8ceca);
+    border-inline-start-color:var(--pt-accent, #0f766e);
+    box-shadow:0 4px 12px var(--pt-accent-soft, rgba(15, 118, 110, .16));
+}
+
+.dashboard-announcement-sign svg {
+    width:20px;
+    height:20px;
+    fill:none;
+    stroke:currentColor;
+    stroke-width:1.7;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+}
+
+.dashboard-announcement-sign .dashboard-announcement-megaphone {
+    flex:none;
+    width:28px;
+    height:28px;
+    color:var(--pt-surface-contrast, #10233f);
+    animation:dashboard-announcement-pulse 3s ease-in-out infinite;
+}
+
+@@keyframes dashboard-announcement-pulse {
+    0%, 55%, 100% { transform:scale(1); }
+    20% { transform:scale(1.12) rotate(-8deg); opacity:.65; }
+    35% { transform:scale(1.04) rotate(5deg); opacity:1; }
+}
+
+@@media (prefers-reduced-motion: reduce) {
+    .dashboard-announcement-sign .dashboard-announcement-megaphone { animation:none; }
+}
+
+.dashboard-announcement-sign .dashboard-announcement-arrow {
+    width:16px;
+    height:16px;
 }
 
 .dashboard-dino-feed-zone {

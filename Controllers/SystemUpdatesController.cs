@@ -17,6 +17,21 @@ namespace ProjectTracking.Controllers
         }
 
         [HttpGet]
+        public async Task<IActionResult> Board(CancellationToken cancellationToken)
+        {
+            var userId = HttpContext.Session.GetInt32("UserId");
+            if (userId == null) return RedirectToAction("Login", "Auth");
+
+            var today = DateTime.UtcNow.AddHours(7).Date;
+            var announcements = await _context.ActiveAnnouncementsForUser(userId.Value, today)
+                .OrderByDescending(x => x.StartDate)
+                .ThenByDescending(x => x.UpdateId)
+                .ToListAsync(cancellationToken);
+
+            return View(announcements);
+        }
+
+        [HttpGet]
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public async Task<IActionResult> AnnouncementImage(int id, CancellationToken cancellationToken)
         {

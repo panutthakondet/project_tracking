@@ -298,6 +298,10 @@ namespace ProjectTracking.Controllers
             ViewBag.ActiveMemberCount = dashboard.ActiveMemberCount;
             ViewBag.OverdueTaskCount = dashboard.OverdueTaskCount;
 
+            dashboard.HasAnnouncements = themeUserId.HasValue
+                && await _context.ActiveAnnouncementsForUser(themeUserId.Value, today)
+                    .AnyAsync(HttpContext.RequestAborted);
+
             return View(dashboard);
         }
 

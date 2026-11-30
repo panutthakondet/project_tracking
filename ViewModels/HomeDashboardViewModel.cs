@@ -4,6 +4,8 @@ namespace ProjectTracking.ViewModels
     {
         public string Username { get; set; } = "ผู้ใช้งาน";
 
+        public bool HasAnnouncements { get; set; }
+
         public int TotalProjectCount { get; set; }
         public int MeetingsTodayCount { get; set; }
         public int OpenIssueCount { get; set; }

@@ -1907,7 +1907,7 @@ body:has(.v2-shell-requirement-board) *::-webkit-scrollbar-thumb:hover{
     var loginFollowups = new List<ProjectTracking.Models.ProjectFollowup>();
     var loginFollowupOwnerName = "";
 
-    if (userId != null)
+    if (userId != null && !(controller == "SystemUpdates" && action == "Board"))
     {
         try
         {
@@ -2585,45 +2585,7 @@ body:has(.v2-shell-requirement-board) *::-webkit-scrollbar-thumb:hover{
             <div class="system-update-list" role="region" aria-label="รายการประกาศจากระบบ" tabindex="0">
                 @foreach (var update in systemUpdateAnnouncements)
                 {
-                    var detailLines = (update.Details ?? "")
-                        .Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries)
-                        .Select(line => line.Trim())
-                        .Where(line => !string.IsNullOrWhiteSpace(line))
-                        .ToList();
-
-                    <article class="system-update-item">
-                        <div class="system-update-meta">
-                            @if (!string.IsNullOrWhiteSpace(update.Version))
-                            {
-                                <span class="system-update-chip">@update.Version</span>
-                            }
-                            <span class="system-update-chip muted">@update.StartDate.ToString("dd/MM/yyyy") - @(update.EndDate?.ToString("dd/MM/yyyy") ?? "ไม่กำหนด")</span>
-                        </div>
-                        <h3>@update.Title</h3>
-                        @if (!string.IsNullOrWhiteSpace(update.ImagePath))
-                        {
-                            <img class="system-update-image" src="@Url.Action("AnnouncementImage", "SystemUpdates", new { id = update.UpdateId, image = update.ImagePath })" alt="รูปประกาศ @update.Title" />
-                        }
-                        @if (!string.IsNullOrWhiteSpace(update.Summary) || detailLines.Count > 0)
-                        {
-                            <details class="system-update-content">
-                                <summary>อ่านรายละเอียด</summary>
-                                @if (!string.IsNullOrWhiteSpace(update.Summary))
-                                {
-                                    <p class="system-update-summary">@update.Summary</p>
-                                }
-                                @if (detailLines.Count > 0)
-                                {
-                                    <ul class="system-update-details">
-                                        @foreach (var line in detailLines)
-                                        {
-                                            <li>@line.TrimStart('-', '•', ' ')</li>
-                                        }
-                                    </ul>
-                                }
-                            </details>
-                        }
-                    </article>
+                    <partial name="_SystemUpdateCard" model="update" />
                 }
             </div>
 
