@@ -37,6 +37,7 @@
 <div id="security-findings">
 @await Html.PartialAsync("_FindingPagination",Model)
 @{
+    var findingNumber = (Model.PageNumber - 1) * Model.PageSize;
     var observationsById = Model.Observations.ToDictionary(x => x.Id);
 }
 @foreach (var group in Model.FindingGroups)
@@ -44,6 +45,7 @@
     IReadOnlyList<ProjectTracking.Models.SecurityScanFinding> items = group.ObservationIds
         .Where(observationsById.ContainsKey).Select(id => observationsById[id]).ToList();
     if (items.Count == 0) continue;
+    findingNumber++;
     var first = items[0];
     var locations = items.Select(x => x.Location).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.Ordinal).ToList();
     var grouped = items.Count > 1;
@@ -51,7 +53,7 @@
     @if (grouped)
     {
         <header class="security-card-head">
-            <h2>@if(Model.CanCreateIssue){<input type="checkbox" name="observationIds" form="securityIssueBatch" value="@first.Id" aria-label="เลือก @first.Title" />} <span class="security-severity security-severity-@first.Severity.ToLowerInvariant()">@first.Severity</span> @first.Title</h2>
+            <h2>@if(Model.CanCreateIssue){<input type="checkbox" name="observationIds" form="securityIssueBatch" value="@first.Id" aria-label="เลือก @first.Title" />} <span class="security-finding-number">@(findingNumber).</span> <span class="security-severity security-severity-@first.Severity.ToLowerInvariant()">@first.Severity</span> @first.Title</h2>
         </header>
         @if (Model.Run?.IsWebsiteBatch == true)
         {
@@ -74,12 +76,12 @@
     {
         <details>
             <summary>สถานะและหลักฐานรายตำแหน่ง</summary>
-            @await Html.PartialAsync("_FindingEntries", (Model, items))
+            @await Html.PartialAsync("_FindingEntries", (Model, items, findingNumber))
         </details>
     }
     else
     {
-        @await Html.PartialAsync("_FindingEntries", (Model, items))
+        @await Html.PartialAsync("_FindingEntries", (Model, items, findingNumber))
     }
     </article>
 }

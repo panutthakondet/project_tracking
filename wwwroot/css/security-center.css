@@ -260,6 +260,7 @@ html body main .security-center .security-website-part[data-section]>summary{bor
 /* Finding header: keep title, status, Issue/Dev and action on one desktop row. */
 .security-center .security-finding>.security-card-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 24px;padding-bottom:12px;margin-bottom:12px}
 .security-center .security-finding>.security-card-head>h2{margin:0;min-width:0;line-height:1.45}
+.security-finding-number{margin-inline-end:6px;font-variant-numeric:tabular-nums}
 .security-finding>.security-card-head h2 input[type=checkbox]{vertical-align:middle;margin-inline-end:8px}
 .security-finding>.security-card-head .security-finding-state{display:grid;grid-template-columns:auto auto auto;align-items:center;gap:14px;text-align:start}
 .security-finding>.security-card-head .security-finding-state>span{grid-column:1;grid-row:1;line-height:1.4}
