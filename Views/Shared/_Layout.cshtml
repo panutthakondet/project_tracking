@@ -1933,6 +1933,7 @@ body:has(.v2-shell-requirement-board) *::-webkit-scrollbar-thumb:hover{
                         && display.DisplayCount >= update.MaxDisplaysPerDay))
                 .OrderByDescending(update => update.StartDate)
                 .ThenByDescending(update => update.UpdateId)
+                .Take(1)
                 .ToListAsync();
 
             if (systemUpdateAnnouncements.Count > 0)
@@ -2569,7 +2570,7 @@ body:has(.v2-shell-requirement-board) *::-webkit-scrollbar-thumb:hover{
         <div class="system-update-dialog">
             <div class="system-update-head">
                 <div class="system-update-eyebrow">ProjectTracking Update</div>
-                <h2 id="systemUpdateTitle">ประกาศจากระบบ (@systemUpdateAnnouncements.Count รายการ)</h2>
+                <h2 id="systemUpdateTitle">ประกาศจากระบบ</h2>
             </div>
 
             <div class="system-update-list" role="region" aria-label="รายการประกาศจากระบบ" tabindex="0">
@@ -2614,7 +2615,7 @@ body:has(.v2-shell-requirement-board) *::-webkit-scrollbar-thumb:hover{
                     <input type="hidden" name="updateIds" value="@update.UpdateId" />
                 }
                 <input type="hidden" name="returnUrl" value="@currentReturnUrl" />
-                <button type="submit" class="system-update-ack">รับทราบทั้งหมด</button>
+                <button type="submit" class="system-update-ack">รับทราบ</button>
             </form>
         </div>
     </div>
