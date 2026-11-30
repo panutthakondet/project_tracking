@@ -2162,6 +2162,12 @@ static async Task EnsureSystemUpdateAnnouncementSchemaAsync(IServiceProvider ser
             await command.ExecuteNonQueryAsync();
         }
 
+        if (!await ColumnExistsAsync("system_update_announcements", "image_path"))
+        {
+            command.CommandText = "ALTER TABLE `system_update_announcements` ADD COLUMN `image_path` varchar(255) NULL;";
+            await command.ExecuteNonQueryAsync();
+        }
+
         if (!await ColumnExistsAsync("system_update_announcements", "start_date"))
         {
             command.CommandText = "ALTER TABLE `system_update_announcements` ADD COLUMN `start_date` date NULL AFTER `published_at`;";

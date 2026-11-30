@@ -28,6 +28,10 @@ namespace ProjectTracking.Models
         [Column("details")]
         public string? Details { get; set; }
 
+        [Column("image_path")]
+        [StringLength(255)]
+        public string? ImagePath { get; set; }
+
         [Column("published_at")]
         public DateTime PublishedAt { get; set; } = DateTime.Now;
 

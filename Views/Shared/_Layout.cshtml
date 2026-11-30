@@ -276,8 +276,8 @@
         }
 
         .system-update-dialog {
-            width: min(760px, 100%);
-            max-height: min(82vh, 780px);
+            width: min(1000px, 100%);
+            max-height: 92vh;
             overflow: hidden;
             display: flex;
             flex-direction: column;
@@ -337,6 +337,20 @@
             border-radius: 20px;
             padding: 18px 20px;
             box-shadow: 0 16px 32px rgba(15, 32, 55, .08);
+        }
+
+        .system-update-image {
+            display: block;
+            width: 100%;
+            max-height: 60vh;
+            object-fit: contain;
+            margin-block-end: 12px;
+        }
+
+        .system-update-content > summary {
+            cursor: pointer;
+            font-weight: 700;
+            padding: 8px 0;
         }
 
         .system-update-meta {
@@ -1895,21 +1909,8 @@ body:has(.v2-shell-requirement-board) *::-webkit-scrollbar-thumb:hover{
     {
         try
         {
-            var today = DateTime.Today;
-            var acknowledgedIds = new HashSet<int>();
-            var acknowledgedJson = Context.Session.GetString("AcknowledgedAnnouncementIds");
-            if (!string.IsNullOrWhiteSpace(acknowledgedJson))
-            {
-                try
-                {
-                    acknowledgedIds = System.Text.Json.JsonSerializer
-                        .Deserialize<HashSet<int>>(acknowledgedJson) ?? new HashSet<int>();
-                }
-                catch
-                {
-                    acknowledgedIds = new HashSet<int>();
-                }
-            }
+            var today = DateTime.UtcNow.AddHours(7).Date;
+            var tomorrow = today.AddDays(1);
 
             var loginDepartmentId = await LayoutDb.Employees
                 .AsNoTracking()
@@ -1922,7 +1923,11 @@ body:has(.v2-shell-requirement-board) *::-webkit-scrollbar-thumb:hover{
                 .Where(update => update.IsActive
                     && update.StartDate <= today
                     && (update.EndDate == null || update.EndDate >= today)
-                    && !acknowledgedIds.Contains(update.UpdateId)
+                    && !LayoutDb.SystemUpdateReads.Any(read =>
+                        read.UpdateId == update.UpdateId
+                        && read.UserId == userId.Value
+                        && read.ReadAt >= today
+                        && read.ReadAt < tomorrow)
                     && (!update.Departments.Any()
                         || (loginDepartmentId.HasValue
                             && update.Departments.Any(target => target.DepartmentId == loginDepartmentId.Value)))
@@ -2591,18 +2596,28 @@ body:has(.v2-shell-requirement-board) *::-webkit-scrollbar-thumb:hover{
                             <span class="system-update-chip muted">@update.StartDate.ToString("dd/MM/yyyy") - @(update.EndDate?.ToString("dd/MM/yyyy") ?? "ไม่กำหนด")</span>
                         </div>
                         <h3>@update.Title</h3>
-                        @if (!string.IsNullOrWhiteSpace(update.Summary))
+                        @if (!string.IsNullOrWhiteSpace(update.ImagePath))
                         {
-                            <p class="system-update-summary">@update.Summary</p>
+                            <img class="system-update-image" src="@Url.Action("AnnouncementImage", "SystemUpdates", new { id = update.UpdateId, image = update.ImagePath })" alt="รูปประกาศ @update.Title" />
                         }
-                        @if (detailLines.Count > 0)
+                        @if (!string.IsNullOrWhiteSpace(update.Summary) || detailLines.Count > 0)
                         {
-                            <ul class="system-update-details">
-                                @foreach (var line in detailLines)
+                            <details class="system-update-content">
+                                <summary>อ่านรายละเอียด</summary>
+                                @if (!string.IsNullOrWhiteSpace(update.Summary))
                                 {
-                                    <li>@line.TrimStart('-', '•', ' ')</li>
+                                    <p class="system-update-summary">@update.Summary</p>
                                 }
-                            </ul>
+                                @if (detailLines.Count > 0)
+                                {
+                                    <ul class="system-update-details">
+                                        @foreach (var line in detailLines)
+                                        {
+                                            <li>@line.TrimStart('-', '•', ' ')</li>
+                                        }
+                                    </ul>
+                                }
+                            </details>
                         }
                     </article>
                 }

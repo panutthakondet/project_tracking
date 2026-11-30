@@ -550,7 +550,7 @@
                 }
                 else if (isAnnouncements)
                 {
-                    <form asp-action="SaveAnnouncement" method="post" class="announcement-editor">
+                    <form asp-action="SaveAnnouncement" method="post" enctype="multipart/form-data" class="announcement-editor">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="updateId" value="0" />
                         <div class="master-config-field announcement-field wide">
@@ -560,6 +560,10 @@
                         <div class="master-config-field announcement-field">
                             <label for="newAnnouncementVersion">รหัส/เวอร์ชัน (ถ้ามี)</label>
                             <input id="newAnnouncementVersion" class="master-config-input" name="version" maxlength="50" placeholder="เช่น ANN-001" />
+                        </div>
+                        <div class="master-config-field announcement-field full">
+                            <label for="newAnnouncementImage">รูปประกาศ (PNG, JPG หรือ WebP ไม่เกิน 5 MB)</label>
+                            <input id="newAnnouncementImage" class="master-config-input" type="file" name="announcementImage" accept="image/png,image/jpeg,image/webp" />
                         </div>
                         <div class="master-config-field announcement-field full">
                             <label for="newAnnouncementSummary">ข้อความสรุป</label>
@@ -611,7 +615,7 @@
                             @foreach (var item in Model.Announcements)
                             {
                                 var announcementFormId = $"announcementForm{item.UpdateId}";
-                                <form id="@announcementFormId" asp-action="SaveAnnouncement" method="post" class="announcement-editor @(!item.IsActive ? "is-inactive" : "")">
+                                <form id="@announcementFormId" asp-action="SaveAnnouncement" method="post" enctype="multipart/form-data" class="announcement-editor @(!item.IsActive ? "is-inactive" : "")">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="updateId" value="@item.UpdateId" />
                                     <div class="master-config-field announcement-field wide">
@@ -621,6 +625,15 @@
                                     <div class="master-config-field announcement-field">
                                         <label>รหัส/เวอร์ชัน (ถ้ามี)</label>
                                         <input class="master-config-input" name="version" maxlength="50" value="@item.Version" />
+                                    </div>
+                                    <div class="master-config-field announcement-field full">
+                                        <label for="announcement-image-@item.UpdateId">รูปประกาศ (PNG, JPG หรือ WebP ไม่เกิน 5 MB)</label>
+                                        @if (!string.IsNullOrWhiteSpace(item.ImagePath))
+                                        {
+                                            <img src="@Url.Action("AnnouncementImage", "SystemUpdates", new { id = item.UpdateId, image = item.ImagePath })" alt="รูปประกาศปัจจุบัน" style="max-width: 240px; max-height: 140px; object-fit: contain;" />
+                                            <label><input type="checkbox" name="removeImage" value="true" /> ลบรูปปัจจุบัน</label>
+                                        }
+                                        <input id="announcement-image-@item.UpdateId" class="master-config-input" type="file" name="announcementImage" accept="image/png,image/jpeg,image/webp" />
                                     </div>
                                     <div class="master-config-field announcement-field full">
                                         <label>ข้อความสรุป</label>

@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS `system_update_announcements` (
   `title` varchar(255) NOT NULL,
   `summary` varchar(500) DEFAULT NULL,
   `details` text DEFAULT NULL,
+  `image_path` varchar(255) DEFAULT NULL,
   `published_at` datetime NOT NULL DEFAULT current_timestamp(),
   `start_date` date NOT NULL,
   `end_date` date DEFAULT NULL,

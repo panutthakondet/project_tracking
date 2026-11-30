@@ -71,6 +71,7 @@ namespace ProjectTracking.ViewModels
 
     public class SystemUpdateAnnouncementConfigViewModel
     {
+        public string? ImagePath { get; set; }
         public int UpdateId { get; set; }
         public string Version { get; set; } = "";
         public string Title { get; set; } = "";

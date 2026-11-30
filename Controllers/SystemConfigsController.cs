@@ -11,9 +11,12 @@ namespace ProjectTracking.Controllers
     {
         private readonly AppDbContext _context;
 
-        public SystemConfigsController(AppDbContext context)
+        private readonly IWebHostEnvironment _environment;
+
+        public SystemConfigsController(AppDbContext context, IWebHostEnvironment environment)
         {
             _context = context;
+            _environment = environment;
         }
 
         [RequireMenu("SystemConfigs.Index")]
@@ -218,6 +221,7 @@ namespace ProjectTracking.Controllers
                         Version = x.Version ?? "",
                         Title = x.Title,
                         Summary = x.Summary ?? "",
+                        ImagePath = x.ImagePath,
                         Details = x.Details ?? "",
                         StartDate = x.StartDate,
                         EndDate = x.EndDate,
@@ -610,6 +614,8 @@ namespace ProjectTracking.Controllers
             string? title,
             string? summary,
             string? details,
+            IFormFile? announcementImage,
+            bool removeImage,
             DateTime startDate,
             DateTime? endDate,
             int maxDisplaysPerDay,
@@ -650,6 +656,25 @@ namespace ProjectTracking.Controllers
             {
                 TempData["Error"] = "ช่วงวันที่ประกาศไม่ถูกต้อง";
                 return RedirectToMasterData("announcements");
+            }
+
+            byte[]? imageBytes = null;
+            string? imageExtension = null;
+            if (announcementImage is { Length: > 0 })
+            {
+                if (announcementImage.Length <= 5 * 1024 * 1024)
+                {
+                    using var imageBuffer = new MemoryStream();
+                    await announcementImage.CopyToAsync(imageBuffer, cancellationToken);
+                    imageBytes = imageBuffer.ToArray();
+                    imageExtension = GetAnnouncementImageExtension(imageBytes);
+                }
+
+                if (imageExtension == null)
+                {
+                    TempData["Error"] = "กรุณาเลือกรูป PNG, JPG หรือ WebP ขนาดไม่เกิน 5 MB";
+                    return RedirectToMasterData("announcements");
+                }
             }
 
             maxDisplaysPerDay = Math.Clamp(maxDisplaysPerDay, 1, 99);
@@ -702,7 +727,34 @@ namespace ProjectTracking.Controllers
                 });
             }
 
-            await _context.SaveChangesAsync(cancellationToken);
+            var oldImagePath = announcement.ImagePath;
+            string? newImagePath = null;
+            try
+            {
+                if (imageBytes != null && imageExtension != null)
+                {
+                    var folder = Path.Combine(_environment.ContentRootPath, "App_Data", "announcement-images");
+                    Directory.CreateDirectory(folder);
+                    newImagePath = $"{Guid.NewGuid():N}{imageExtension}";
+                    await System.IO.File.WriteAllBytesAsync(AnnouncementImageFilePath(newImagePath), imageBytes, cancellationToken);
+                    announcement.ImagePath = newImagePath;
+                }
+                else if (removeImage)
+                {
+                    announcement.ImagePath = null;
+                }
+
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+            catch
+            {
+                DeleteAnnouncementImage(newImagePath);
+                throw;
+            }
+
+            if (oldImagePath != announcement.ImagePath)
+                DeleteAnnouncementImage(oldImagePath);
+
             TempData["Success"] = isNew ? "เพิ่มประกาศแล้ว" : "บันทึกประกาศแล้ว";
             return RedirectToMasterData("announcements");
         }
@@ -741,8 +793,40 @@ namespace ProjectTracking.Controllers
 
             _context.SystemUpdateAnnouncements.Remove(announcement);
             await _context.SaveChangesAsync(cancellationToken);
+            DeleteAnnouncementImage(announcement.ImagePath);
             TempData["Success"] = "ลบประกาศแล้ว";
             return RedirectToMasterData("announcements");
+        }
+
+        private static string? GetAnnouncementImageExtension(ReadOnlySpan<byte> image)
+        {
+            if (image.StartsWith(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 })) return ".png";
+            if (image.StartsWith(new byte[] { 255, 216, 255 })) return ".jpg";
+            if (image.Length >= 12 && image.StartsWith("RIFF"u8) && image[8..12].SequenceEqual("WEBP"u8))
+                return ".webp";
+
+            return null;
+        }
+
+        private string AnnouncementImageFilePath(string path)
+            => Path.Combine(_environment.ContentRootPath, "App_Data", "announcement-images", Path.GetFileName(path));
+
+        private void DeleteAnnouncementImage(string? path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return;
+
+            try
+            {
+                System.IO.File.Delete(AnnouncementImageFilePath(path));
+            }
+            catch (IOException)
+            {
+                // A stale file should not prevent saving or deleting the announcement.
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // A stale file should not prevent saving or deleting the announcement.
+            }
         }
 
         private RedirectToActionResult RedirectToMasterData(string type)

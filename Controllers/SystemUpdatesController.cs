@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ProjectTracking.Data;
-using ProjectTracking.Models;
 
 namespace ProjectTracking.Controllers
 {
@@ -9,9 +8,56 @@ namespace ProjectTracking.Controllers
     {
         private readonly AppDbContext _context;
 
-        public SystemUpdatesController(AppDbContext context)
+        private readonly IWebHostEnvironment _environment;
+
+        public SystemUpdatesController(AppDbContext context, IWebHostEnvironment environment)
         {
             _context = context;
+            _environment = environment;
+        }
+
+        [HttpGet]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<IActionResult> AnnouncementImage(int id, CancellationToken cancellationToken)
+        {
+            var userId = HttpContext.Session.GetInt32("UserId");
+            if (userId == null) return NotFound();
+
+            var canManage = string.Equals(HttpContext.Session.GetString("Role")?.Trim(), "ADMIN", StringComparison.OrdinalIgnoreCase)
+                || (HttpContext.Session.GetString("Menus") ?? "")
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Contains("SystemConfigs.Index", StringComparer.OrdinalIgnoreCase);
+            var today = DateTime.UtcNow.AddHours(7).Date;
+            var announcements = _context.SystemUpdateAnnouncements.AsNoTracking().Where(x => x.UpdateId == id);
+            if (!canManage)
+            {
+                var departmentId = await _context.Employees.AsNoTracking()
+                    .Where(x => x.LoginUserId == userId.Value)
+                    .Select(x => x.DepartmentId)
+                    .FirstOrDefaultAsync(cancellationToken);
+
+                announcements = announcements.Where(x => x.IsActive && x.StartDate <= today
+                    && (x.EndDate == null || x.EndDate >= today)
+                    && (!x.Departments.Any()
+                        || (departmentId.HasValue && x.Departments.Any(d => d.DepartmentId == departmentId.Value))));
+            }
+
+            var imagePath = await announcements.Select(x => x.ImagePath).FirstOrDefaultAsync(cancellationToken);
+            if (string.IsNullOrEmpty(imagePath)) return NotFound();
+
+            var fileName = Path.GetFileName(imagePath);
+            var path = Path.Combine(_environment.ContentRootPath, "App_Data", "announcement-images", fileName);
+            var contentType = Path.GetExtension(fileName) switch
+            {
+                ".jpg" => "image/jpeg",
+                ".png" => "image/png",
+                ".webp" => "image/webp",
+                _ => null
+            };
+            if (contentType == null || !System.IO.File.Exists(path)) return NotFound();
+
+            Response.Headers["X-Content-Type-Options"] = "nosniff";
+            return PhysicalFile(path, contentType);
         }
 
         [HttpPost]
@@ -30,7 +76,8 @@ namespace ProjectTracking.Controllers
             if (ids.Count == 0)
                 return RedirectSafely(returnUrl);
 
-            var today = DateTime.Today;
+            var now = DateTime.UtcNow.AddHours(7);
+            var today = now.Date;
             var activeIds = await _context.SystemUpdateAnnouncements
                 .AsNoTracking()
                 .Where(x => ids.Contains(x.UpdateId)
@@ -40,44 +87,14 @@ namespace ProjectTracking.Controllers
                 .Select(x => x.UpdateId)
                 .ToListAsync();
 
-            var existingIds = await _context.SystemUpdateReads
-                .AsNoTracking()
-                .Where(x => x.UserId == userId.Value && activeIds.Contains(x.UpdateId))
-                .Select(x => x.UpdateId)
-                .ToListAsync();
-
-            var existingSet = existingIds.ToHashSet();
-            foreach (var updateId in activeIds.Where(id => !existingSet.Contains(id)))
+            foreach (var updateId in activeIds)
             {
-                _context.SystemUpdateReads.Add(new SystemUpdateRead
-                {
-                    UpdateId = updateId,
-                    UserId = userId.Value,
-                    ReadAt = DateTime.Now
-                });
+                // Keep the latest acknowledgment for each user and announcement.
+                await _context.Database.ExecuteSqlInterpolatedAsync($@"
+                    INSERT INTO system_update_reads (update_id, user_id, read_at)
+                    VALUES ({updateId}, {userId.Value}, {now})
+                    ON DUPLICATE KEY UPDATE read_at = GREATEST(read_at, VALUES(read_at))");
             }
-
-            await _context.SaveChangesAsync();
-
-            var acknowledgedIds = new HashSet<int>();
-            var acknowledgedJson = HttpContext.Session.GetString("AcknowledgedAnnouncementIds");
-            if (!string.IsNullOrWhiteSpace(acknowledgedJson))
-            {
-                try
-                {
-                    acknowledgedIds = System.Text.Json.JsonSerializer
-                        .Deserialize<HashSet<int>>(acknowledgedJson) ?? new HashSet<int>();
-                }
-                catch
-                {
-                    acknowledgedIds = new HashSet<int>();
-                }
-            }
-
-            acknowledgedIds.UnionWith(activeIds);
-            HttpContext.Session.SetString(
-                "AcknowledgedAnnouncementIds",
-                System.Text.Json.JsonSerializer.Serialize(acknowledgedIds));
 
             return RedirectSafely(returnUrl);
         }
