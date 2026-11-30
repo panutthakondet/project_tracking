@@ -290,4 +290,16 @@ html body main .security-center .security-website-part[data-section]>summary{bor
 .security-center .security-finding>.security-card-head h2 .security-severity{font-size:inherit;line-height:inherit;gap:8px;vertical-align:baseline}
 .security-center .security-finding>.security-card-head h2 .security-severity::before{font-size:12px}
 
+.security-center .security-finding .security-severity {
+    --pt-local-text: var(--security-risk-color, var(--pt-surface-contrast, #17212b));
+    color: var(--pt-local-text);
+    -webkit-text-fill-color: var(--pt-local-text);
+}
+
+.security-severity-critical { --security-risk-color: #c52236; }
+.security-severity-high { --security-risk-color: #b8470b; }
+.security-severity-medium { --security-risk-color: #8a6200; }
+.security-severity-low { --security-risk-color: #1769ac; }
+.security-severity-info { --security-risk-color: #526175; }
+
 .security-finding-locations, .security-finding-entry h2 { overflow-wrap: anywhere; }
