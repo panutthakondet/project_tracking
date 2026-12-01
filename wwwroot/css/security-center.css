@@ -330,9 +330,9 @@ html body main .security-center .security-website-part[data-section]>summary{bor
     overflow: visible;
 }
 
-.security-application[open] > .security-card-head {
-    border-start-start-radius: inherit;
-    border-start-end-radius: inherit;
+.security-center .security-application[open] > .security-card-head {
+    /* Clip the header independently so version menus can extend outside the card. */
+    clip-path: inset(0 round 16px 16px 0 0);
 }
 
 .security-application-platforms {
