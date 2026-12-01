@@ -10,7 +10,7 @@
 .security-report-content .finding-table col.finding-status-column { width: 12%; }
 .security-report-content .finding-table th,
 .security-report-content .finding-table td { border: 1px solid #cbd5e1; padding: 4px 6px; text-align: start; vertical-align: top; }
-.security-report-content .finding-table th { background: #edf1f6; }
+.security-report-content .finding-table th { background: #edf1f6; text-align: center; }
 .security-report-content .finding-table :is(th, td):first-child { text-align: center; }
 .security-report-content .finding-table :is(th, td):not(:nth-child(3)) { padding-inline: 4px; }
 .security-report-content .finding-group-title { font-size: 14pt; margin: .7em 0 .2em; break-after: avoid; }
