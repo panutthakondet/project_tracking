@@ -82,7 +82,6 @@
         try{if(system.open)sessionStorage.setItem(storageKey,system.dataset.systemId);else if(sessionStorage.getItem(storageKey)===system.dataset.systemId)sessionStorage.removeItem(storageKey);}catch{}
     }));
     const history=root.querySelector('#security-history');if(!history)return;
-    if(window.location.hash==='#security-history')history.open=true;
     const rows=Array.from(history.querySelectorAll('[data-history-row]'));
     const search=history.querySelector('[data-history-search]'),status=history.querySelector('[data-history-status]');
     const prev=history.querySelector('[data-history-prev]'),next=history.querySelector('[data-history-next]');

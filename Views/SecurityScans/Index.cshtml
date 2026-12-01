@@ -115,7 +115,11 @@
     {
         <div class="security-card">ยังไม่มีระบบ</div>
     }
-    <details id="security-history" class="security-card security-history"><summary class="security-history-heading"><strong>ประวัติรอบสแกน - @(Model.Workflow=="Development"?"ระหว่างพัฒนา":"สแกนจริง")</strong><span class="security-chip">@runs.Count รอบ</span><span class="security-expand-hint">เปิดดูประวัติ</span></summary>
+    <section id="security-history" class="security-card security-history" aria-labelledby="security-history-title">
+        <header class="security-history-heading">
+            <h2 id="security-history-title">ประวัติรอบสแกน - @(Model.Workflow == "Development" ? "ระหว่างพัฒนา" : "สแกนจริง")</h2>
+            <span class="security-chip">@runs.Count รอบ</span>
+        </header>
     <div class="security-history-types" role="group" aria-label="กรองประวัติตามประเภทระบบ" data-history-controls hidden>
         <button type="button" class="security-history-type" data-history-kind="" aria-pressed="true">ทั้งหมด <span>@runs.Count</span></button>
         @foreach(var kind in new[] { "Website", "Application" }){
@@ -197,7 +201,7 @@
         </table>
     </div>
     <div class="security-history-pages" data-history-controls hidden><span data-history-count role="status" aria-live="polite"></span><div><button type="button" class="btn btn-outline-primary btn-sm" data-history-prev>ก่อนหน้า</button><button type="button" class="btn btn-outline-primary btn-sm" data-history-next>ถัดไป</button></div></div>
-    </details>
+    </section>
 </div>
 
 @section Scripts { <script src="~/js/security-workspace.js" asp-append-version="true" defer></script> }
