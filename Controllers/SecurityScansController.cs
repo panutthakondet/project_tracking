@@ -302,13 +302,27 @@ public class SecurityScansController(AppDbContext db,SecurityStorage storage,Sec
         var observationQuery=db.SecurityScanFindingRows.AsNoTracking().Where(x=>runIds.Contains(x.ScanId));
         // Each saved observation has its own card. New cases store their locations on one observation.
         var entries = await observationQuery
-            .Select(x => new { x.Id, x.FindingId, x.Severity, x.Title })
+            .Select(observation => new
+            {
+                observation.Id,
+                observation.FindingId,
+                observation.Severity,
+                observation.Title,
+                IssueId = db.SecurityFindingIssueLinkRows
+                    .Where(link => link.FindingId == observation.FindingId
+                        && db.ProjectIssues.Any(issue => issue.IssueId == link.IssueId && issue.ProjectId == project.ProjectId))
+                    .OrderByDescending(link => link.Id)
+                    .Select(link => (int?)link.IssueId)
+                    .FirstOrDefault()
+            })
             .ToListAsync(ct);
         var counts = entries.GroupBy(x => x.Severity).ToDictionary(g => g.Key, g => g.Count());
         var total = entries.Count;
         const int pageSize = 50;
         var pageNumber = Math.Clamp(page, 1, Math.Max(1, (int)Math.Ceiling(total / (double)pageSize)));
-        var orderedEntries = entries.OrderByDescending(x => SecurityValues.Rank(x.Severity))
+        var orderedEntries = entries.OrderByDescending(x => x.IssueId.HasValue)
+            .ThenBy(x => x.IssueId)
+            .ThenByDescending(x => SecurityValues.Rank(x.Severity))
             .ThenBy(x => x.Title, StringComparer.OrdinalIgnoreCase)
             .ThenBy(x => x.Id)
             .ToList();
