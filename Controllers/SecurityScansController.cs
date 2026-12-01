@@ -320,9 +320,8 @@ public class SecurityScansController(AppDbContext db,SecurityStorage storage,Sec
         var total = entries.Count;
         const int pageSize = 50;
         var pageNumber = Math.Clamp(page, 1, Math.Max(1, (int)Math.Ceiling(total / (double)pageSize)));
-        var orderedEntries = entries.OrderByDescending(x => x.IssueNumber.HasValue)
-            .ThenBy(x => x.IssueNumber)
-            .ThenByDescending(x => SecurityValues.Rank(x.Severity))
+        var orderedEntries = entries.OrderByDescending(x => SecurityValues.Rank(x.Severity))
+            .ThenBy(x => x.IssueNumber ?? int.MaxValue)
             .ThenBy(x => x.Title, StringComparer.OrdinalIgnoreCase)
             .ThenBy(x => x.Id)
             .ToList();
@@ -515,8 +514,8 @@ public class SecurityScansController(AppDbContext db,SecurityStorage storage,Sec
             var creator=await EmployeeId(ct);
             var selected=await db.SecurityScanFindingRows.AsNoTracking().Where(x=>ids.Contains(x.Id))
                 .Select(SecurityFindingGrouping.Summary).ToListAsync(ct);
-            foreach(var group in selected.GroupBy(SecurityFindingGrouping.Key)){
-                await scans.CreateIssueAsync(group.First().Id,employeeId,startDate,endDate,UserId,creator,ct);
+            foreach(var finding in SecurityFindingGrouping.InIssueCreationOrder(selected)){
+                await scans.CreateIssueAsync(finding.Id,employeeId,startDate,endDate,UserId,creator,ct);
                 completed++;
             }
             TempData["Success"]=$"สร้างหรือเชื่อม Issue สำเร็จ {completed} รายการ";

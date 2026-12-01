@@ -267,8 +267,8 @@ await transaction.CommitAsync(ct);return ids;
                 var candidates=await db.SecurityScanFindingRows.AsNoTracking()
                     .Where(x=>x.ScanId==id&&(x.Severity=="Critical"||x.Severity=="High"||x.Severity=="Medium"||x.Severity=="Low"))
                     .Select(SecurityFindingGrouping.Summary).ToListAsync(ct);
-                foreach(var group in candidates.GroupBy(SecurityFindingGrouping.Key))
-                    await CreateIssueAsync(group.First().Id,defaults.AssignedEmpId,defaults.StartDate,defaults.EndDate,defaults.CreatedBy,defaults.CreatorEmpId,ct);
+                foreach(var finding in SecurityFindingGrouping.InIssueCreationOrder(candidates))
+                    await CreateIssueAsync(finding.Id,defaults.AssignedEmpId,defaults.StartDate,defaults.EndDate,defaults.CreatedBy,defaults.CreatorEmpId,ct);
                 await issueTransaction.CommitAsync(ct);
             }
         }

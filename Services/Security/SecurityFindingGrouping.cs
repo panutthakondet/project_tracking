@@ -20,6 +20,12 @@ internal static class SecurityFindingGrouping
             Location = item.Location
         };
 
+    public static IEnumerable<SecurityScanFinding> InIssueCreationOrder(IEnumerable<SecurityScanFinding> findings)
+        => findings.OrderByDescending(finding => SecurityValues.Rank(finding.Severity))
+            .ThenBy(finding => finding.Title, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(finding => finding.Id)
+            .DistinctBy(Key);
+
     public static (long ScanId, string RuleId, string Title, string Severity, string? Cwe, string Parameter)
         Key(SecurityScanFinding item) =>
         (item.ScanId, item.RuleId, item.Title, item.Severity, item.Cwe, Parameter(Locations(item.Location).FirstOrDefault() ?? ""));

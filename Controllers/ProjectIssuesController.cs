@@ -746,17 +746,20 @@ namespace ProjectTracking.Controllers
             if (!string.IsNullOrWhiteSpace(devStatus))
                 query = query.Where(i => i.DevStatus == devStatus);
 
-            var issues = await query
-                .OrderBy(i => i.ProjectIssueNumber ?? int.MaxValue)
-                .ThenBy(i => i.IssueId)
-                .ToListAsync();
+            var issues = await query.ToListAsync();
 
             var references = await SecurityIssueWorkflow.ScanIssueReferencesAsync(
                 _context, projectId, issues.Select(issue => issue.IssueId).ToArray());
             ViewBag.SecurityScanReferences = references;
             ViewBag.SecurityScanLinks = references.ToDictionary(pair => pair.Key, pair => pair.Value.ScanId);
 
-            return issues;
+            return issues
+                .OrderByDescending(issue => references.TryGetValue(issue.IssueId, out var reference)
+                    ? SecurityValues.Rank(reference.Severity)
+                    : 0)
+                .ThenBy(issue => issue.ProjectIssueNumber ?? int.MaxValue)
+                .ThenBy(issue => issue.IssueId)
+                .ToList();
         }
 
         private (int? ProjectId, string? EmpName) ResolveIndexFilters(
