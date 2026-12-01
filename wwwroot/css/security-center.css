@@ -150,8 +150,8 @@ html body main.route-controller-securityscans.route-action-index .security-works
     background: color-mix(in srgb, var(--security-card-tone) 9%, #fff);
 }
 .security-workspace .security-system .security-system-icon {
-    color: var(--security-card-tone);
-    border-color: color-mix(in srgb, var(--security-card-tone) 35%, #fff);
+    color: color-mix(in srgb, var(--security-card-tone) 60%, #102030);
+    border-color: color-mix(in srgb, var(--security-card-tone) 55%, #fff);
     background: #fff;
 }
 .security-workspace .security-summary > div:nth-child(1) { --security-card-tone: var(--pt-chart-primary, #2996f3); }
