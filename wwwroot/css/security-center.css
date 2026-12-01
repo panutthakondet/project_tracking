@@ -138,6 +138,10 @@ html body main.route-controller-securityscans.route-action-index .security-works
 .security-workspace .security-system {
     border-color: color-mix(in srgb, var(--security-card-tone) 45%, #fff);
 }
+.security-workspace #security-systems > .security-system {
+    border-width: 2px;
+    border-color: var(--security-card-tone);
+}
 .security-workspace .security-system > .security-card-head {
     background: color-mix(in srgb, var(--security-card-tone) 9%, #fff);
 }
