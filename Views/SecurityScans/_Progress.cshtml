@@ -2,7 +2,7 @@
 @{
     var active = !Model.Terminal;
     var determinate = Model.Percent.HasValue;
-    var counter = Model.IsBatch ? "ความคืบหน้ารวม Website" : Model.Stage=="Completed" ? "เสร็จสิ้นครบทุกขั้นตอน" : Model.StepIndex>=0 ? $"ขั้นตอน {Model.StepIndex+1} จาก {Model.Steps.Length}" : "รอรายละเอียดขั้นตอน";
+    var counter = Model.IsBatch ? $"ความคืบหน้ารวม {Model.BatchLabel}" : Model.Stage=="Completed" ? "เสร็จสิ้นครบทุกขั้นตอน" : Model.StepIndex>=0 ? $"ขั้นตอน {Model.StepIndex+1} จาก {Model.Steps.Length}" : "รอรายละเอียดขั้นตอน";
 }
 <div class="security-progress @(determinate?"":"is-indeterminate") @(Model.Terminal?"is-terminal":"")" data-scan-progress data-url="@Url.Action("Progress","SecurityScans",new{id=Model.Id})" data-state="@Model.Status" data-stage="@Model.Stage" data-initial-state="@Model.Status" data-started-at="@Model.StartedAt?.ToString("O")" data-finished-at="@Model.FinishedAt?.ToString("O")">
     <div class="security-progress-head"><div><small data-progress-counter>@counter</small><h3 data-progress-label>@Model.Label</h3></div><strong data-progress-percent>@(determinate?$"{Model.Percent}%":Model.Terminal?Model.StatusLabel:Model.Stage=="Queued"?"รอคิว":"กำลังทำงาน")</strong></div>

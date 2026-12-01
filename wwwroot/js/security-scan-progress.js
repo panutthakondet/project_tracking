@@ -26,7 +26,7 @@
             const percent=Number.isInteger(data.percent)&&data.percent>=0&&data.percent<=100?data.percent:null;
             root.classList.toggle('is-terminal',terminal);root.classList.toggle('is-indeterminate',percent===null);
             text('[data-progress-label]',data.label);
-            text('[data-progress-counter]',data.isBatch?'ความคืบหน้ารวม Website':state==='Completed'?'เสร็จสิ้นครบทุกขั้นตอน':data.stepIndex>=0?'ขั้นตอน '+(data.stepIndex+1)+' จาก '+data.steps.length:'รอรายละเอียดขั้นตอน');
+            text('[data-progress-counter]',data.isBatch?'ความคืบหน้ารวม '+(data.batchLabel||'Website'):state==='Completed'?'เสร็จสิ้นครบทุกขั้นตอน':data.stepIndex>=0?'ขั้นตอน '+(data.stepIndex+1)+' จาก '+data.steps.length:'รอรายละเอียดขั้นตอน');
             text('[data-progress-percent]',percent!==null?percent+'%':terminal?data.statusLabel:data.stage==='Queued'?'รอคิว':'กำลังทำงาน');
             track.setAttribute('aria-valuetext',data.label);
             if(percent!==null)track.setAttribute('aria-valuenow',String(percent));else track.removeAttribute('aria-valuenow');

@@ -5,7 +5,10 @@ namespace ProjectTracking.Services.Security;
 
 public sealed record SecurityScanRun(SecurityScan Scan,IReadOnlyList<SecurityScan> Scans,IReadOnlyList<SecurityWebsiteScanPart> Parts)
 {
-    public bool IsWebsiteBatch=>Parts.Count>0;
+    public bool IsBatch => Parts.Count > 0;
+    public bool IsWebsiteBatch => IsBatch && Scan.Engine == "ZAP";
+    public bool IsApplicationBatch => IsBatch && Scan.Engine == "MobSF";
+    public string BatchLabel => IsApplicationBatch ? "Application" : "Website";
     public long[] Ids=>Scans.Select(x=>x.Id).ToArray();
     public bool HasResults=>Scans.Any(x=>x.Status=="Completed");
     public bool Terminal=>Scans.All(x=>x.Status is "Completed" or "Failed" or "Cancelled");
@@ -20,7 +23,7 @@ public sealed record SecurityScanRun(SecurityScan Scan,IReadOnlyList<SecuritySca
         var display=new SecurityScan{Id=first.Id,VersionId=first.VersionId,Workflow=first.Workflow,Engine=first.Engine,Mode=first.Mode,Status=status,
             CreatedAt=scans.Min(x=>x.CreatedAt),StartedAt=scans.Min(x=>x.StartedAt),
             FinishedAt=scans.All(x=>x.Status is "Completed" or "Failed" or "Cancelled")?scans.Max(x=>x.FinishedAt):null,
-            TargetUrl=parts.Count>0?string.Join(" · ",scans.Select(x=>x.TargetUrl).Distinct()):first.TargetUrl,RequiresLogin=first.RequiresLogin,AuthProfile=first.AuthProfile,EngineVersion=first.EngineVersion,
+            TargetUrl=parts.Count>0 && first.Engine=="ZAP"?string.Join(" · ",scans.Select(x=>x.TargetUrl).Distinct()):first.TargetUrl,RequiresLogin=first.RequiresLogin,AuthProfile=first.AuthProfile,EngineVersion=first.EngineVersion,
             Coverage=string.Join(" · ",scans.Select(x=>parts.FirstOrDefault(p=>p.ScanId==x.Id) is {} part?SecurityValues.SectionLabel(part.Section)+": "+SecurityValues.StatusLabel(x.Status)+" — "+x.Coverage:x.Coverage)),
             Error=string.Join("\n",scans.Where(x=>x.Error!=null).Select(x=>(parts.FirstOrDefault(p=>p.ScanId==x.Id) is {} p?SecurityValues.SectionLabel(p.Section)+": ":"")+x.Error))};
         if(string.IsNullOrEmpty(display.Error))display.Error=null;
@@ -29,7 +32,7 @@ public sealed record SecurityScanRun(SecurityScan Scan,IReadOnlyList<SecuritySca
     public static List<SecurityScanRun> Group(IEnumerable<SecurityScan> scans,IEnumerable<SecurityWebsiteScanPart> parts)
     {
         var byId=parts.ToDictionary(x=>x.ScanId);
-        return scans.GroupBy(s=>byId.TryGetValue(s.Id,out var p)?$"{s.VersionId}:{s.Workflow}:{s.Engine}:{s.Mode}:{p.BatchKey}":$"single:{s.Id}")
+        return scans.GroupBy(s=>byId.TryGetValue(s.Id,out var p)?$"{(s.Engine=="MobSF" ? 0 : s.VersionId)}:{s.Workflow}:{s.Engine}:{s.Mode}:{p.BatchKey}":$"single:{s.Id}")
             .Select(g=>Create(g,g.Where(s=>byId.ContainsKey(s.Id)).Select(s=>byId[s.Id])))
             .OrderByDescending(x=>x.Scan.CreatedAt).ToList();
     }
@@ -38,7 +41,14 @@ public sealed record SecurityScanRun(SecurityScan Scan,IReadOnlyList<SecuritySca
         var part=await db.SecurityWebsiteScanParts.AsNoTracking().SingleOrDefaultAsync(x=>x.ScanId==scan.Id,ct);
         if(part==null)return Create(new[]{scan},Array.Empty<SecurityWebsiteScanPart>());
         var siblings=await (from p in db.SecurityWebsiteScanParts join s in db.SecurityScanRows on p.ScanId equals s.Id
-            where p.BatchKey==part.BatchKey&&s.VersionId==scan.VersionId&&s.Workflow==scan.Workflow&&s.Engine==scan.Engine&&s.Mode==scan.Mode select s).AsNoTracking().ToListAsync(ct);
+            join version in db.SecurityVersionRows on s.VersionId equals version.Id
+            join system in db.SecuritySystemRows on version.SystemId equals system.Id
+            where p.BatchKey==part.BatchKey && s.Workflow==scan.Workflow && s.Engine==scan.Engine && s.Mode==scan.Mode
+                && (s.VersionId==scan.VersionId || (scan.Engine=="MobSF"
+                    && (from currentVersion in db.SecurityVersionRows
+                        join currentSystem in db.SecuritySystemRows on currentVersion.SystemId equals currentSystem.Id
+                        where currentVersion.Id==scan.VersionId select currentSystem.ProjectId).Contains(system.ProjectId)))
+            select s).AsNoTracking().ToListAsync(ct);
         var ids=siblings.Select(x=>x.Id).ToArray();
         return Create(siblings,await db.SecurityWebsiteScanParts.AsNoTracking().Where(x=>ids.Contains(x.ScanId)).ToListAsync(ct));
     }

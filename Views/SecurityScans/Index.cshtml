@@ -58,6 +58,30 @@
                 </div>
             </summary>
             <div class="security-application-platforms">
+                @if (Model.CanManage)
+                {
+                    var artifacts = Model.Artifacts.Select(artifact => artifact.VersionId).ToHashSet();
+                    <form asp-action="QueueApplication" asp-route-workflow="@Model.Workflow" method="post" class="security-form">
+                        <input type="hidden" name="projectId" value="@Model.Project.ProjectId" />
+                        <input type="hidden" name="requestKey" value="@Guid.NewGuid()" />
+                        @foreach (var platform in new[] { "Android", "iOS" })
+                        {
+                            var systems = applicationSystems.Where(system => system.Kind == platform).ToDictionary(system => system.Id);
+                            var versions = Model.Versions.Where(version => systems.ContainsKey(version.SystemId) && artifacts.Contains(version.Id));
+                            <label>@platform
+                                <select name="@(platform == "Android" ? "androidVersionId" : "iosVersionId")" class="form-select">
+                                    <option value="">ไม่สแกนแพลตฟอร์มนี้</option>
+                                    @foreach (var version in versions)
+                                    {
+                                        <option value="@version.Id">@systems[version.SystemId].Name · @version.VersionName · @version.Environment</option>
+                                    }
+                                </select>
+                            </label>
+                        }
+                        <button class="btn btn-primary" type="submit" disabled="@(!Model.Versions.Any(version => applicationSystems.Any(system => system.Id == version.SystemId) && artifacts.Contains(version.Id)))">นำ Application เข้าคิวสแกน</button>
+                    </form>
+                }
+
                 @foreach (var platform in new[] { "Android", "iOS" })
                 {
                     <section aria-label="@platform">
@@ -95,7 +119,10 @@
         <label>ค้นหา<input type="search" class="form-control" data-history-search placeholder="ชื่อระบบ เวอร์ชัน หรือเลขรอบ" /></label>
         <label>สถานะ<select class="form-select" data-history-status><option value="">ทุกสถานะ</option>@foreach(var state in new[]{"Queued","Running","Processing","Completed","Failed","Cancelled"}){<option value="@state">@SecurityValues.StatusLabel(state)</option>}</select></label>
     </div><div class="table-responsive security-history-table" tabindex="0" role="region" aria-label="ตารางประวัติรอบสแกน"><table class="table"><thead><tr><th>รอบ</th><th>ระบบ / เวอร์ชัน</th><th>ประเภท</th><th>เครื่องมือ</th><th>สถานะ</th><th>สร้างเมื่อ (เวลาไทย)</th><th></th></tr></thead><tbody>
-    @foreach(var run in runs){var scan=run.Scan;var version=historyVersions.Single(x=>x.Id==scan.VersionId);var system=historySystems.Single(x=>x.Id==version.SystemId);<tr data-history-row data-status="@scan.Status" data-kind="@SystemCategory(system.Kind)"><td>#@scan.Id</td><td>@system.Name @if(run.IsWebsiteBatch){<strong> · Website รวม @run.Scans.Count ส่วน</strong>}<br />@version.VersionName / @version.Environment</td><td>@SystemCategory(system.Kind)@if(SecurityValues.IsMobile(system.Kind)){<small class="d-block">@system.Kind</small>}</td><td>@scan.Engine / @scan.Mode</td><td><span class="security-status" data-state="@scan.Status">@SecurityValues.StatusLabel(scan.Status)</span></td><td>@SecurityDisplayDate.Utc(scan.CreatedAt)</td><td><div class="security-history-actions"><a class="btn btn-outline-primary" asp-action="Scan" asp-route-id="@scan.Id">ดูผล / ติดตามงาน</a>
+    @foreach(var run in runs){var scan=run.Scan;var version=historyVersions.Single(x=>x.Id==scan.VersionId);var system=historySystems.Single(x=>x.Id==version.SystemId);<tr data-history-row data-status="@scan.Status" data-kind="@SystemCategory(system.Kind)"><td>#@scan.Id</td><td>@system.Name @if(run.IsBatch){<strong> · @run.BatchLabel รวม @run.Scans.Count ส่วน</strong>}<br />@if(run.IsApplicationBatch){
+        @string.Join(" · ", run.Scans.Select(job => $"{run.Section(job.Id)} {historyVersions.Single(v => v.Id == job.VersionId).VersionName}"))
+        <span> / @version.Environment</span>
+    }else{<span>@version.VersionName / @version.Environment</span>}</td><td>@SystemCategory(system.Kind)@if(SecurityValues.IsMobile(system.Kind)){<small class="d-block">@(run.IsApplicationBatch ? string.Join(" / ", run.Parts.Select(part => part.Section).OrderBy(section => section)) : system.Kind)</small>}</td><td>@scan.Engine / @scan.Mode</td><td><span class="security-status" data-state="@scan.Status">@SecurityValues.StatusLabel(scan.Status)</span></td><td>@SecurityDisplayDate.Utc(scan.CreatedAt)</td><td><div class="security-history-actions"><a class="btn btn-outline-primary" asp-action="Scan" asp-route-id="@scan.Id">ดูผล / ติดตามงาน</a>
         @if(Model.CanDeleteScans && scan.Status is "Completed" or "Failed" or "Cancelled"){
             <form asp-action="DeleteScan" asp-route-id="@scan.Id" method="post" asp-route-workflow="@Model.Workflow" class="security-history-delete" onsubmit="return confirm('ลบรอบสแกน #@scan.Id รวมทุกส่วนและรายงานของรอบนี้หรือไม่? เวอร์ชัน ไฟล์แอป และ Issue จะยังคงอยู่');">
                 <button type="submit" class="btn btn-outline-danger" aria-label="ลบรอบสแกน @scan.Id">ลบ</button>

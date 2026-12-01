@@ -9,7 +9,7 @@
         var approval=workspace.HostApprovals.FirstOrDefault(x=>x.Host==host);
         var hostApproved=mobile||approval?.IsApproved==true;
         var savedLogin=workspace.CanManage&&workspace.LoginSettings.TryGetValue(system.Id,out var storedLogin)?storedLogin:null;
-        var latestScan=runs.Select(x=>x.Scan).FirstOrDefault(x=>versions.Any(v=>v.Id==x.VersionId));
+        var latestScan=runs.SelectMany(x=>x.Scans).FirstOrDefault(x=>versions.Any(v=>v.Id==x.VersionId));
 }
         <details class="security-card security-system" name="security-system" data-system-id="@system.Id" data-system-kind="@SecurityValues.Category(system.Kind)"><summary class="security-card-head"><div class="security-system-title"><span class="security-system-icon" aria-hidden="true">@(SecurityValues.IsMobile(system.Kind)?"▣":"◎")</span><div><h2>@system.Name</h2><div class="security-system-meta"><span class="security-chip">@(mobile ? system.Kind : "Website")</span>@if(!string.IsNullOrWhiteSpace(system.TargetUrl)){<span class="security-target">@system.TargetUrl</span>}@if(system.RequiresLogin){<span class="security-login-note">ต้อง Login ก่อนสแกน</span>}</div></div></div><div class="security-system-overview"><span class="security-chip">@versions.Count เวอร์ชัน</span>@if(latestScan!=null){<span class="security-status" data-state="@latestScan.Status">ล่าสุด: @SecurityValues.StatusLabel(latestScan.Status)</span>}<span class="security-expand-hint" aria-hidden="true">เปิดดูรายละเอียด</span></div></summary>
         <div class="security-management-tools security-system-tools">
@@ -77,7 +77,7 @@
                     @if(!string.IsNullOrWhiteSpace(version.ChangeNotes)){<p class="security-text">@version.ChangeNotes</p>}
                     @if(artifact!=null){<div class="security-file"><span aria-hidden="true">▤</span><div><strong>@artifact.OriginalName</strong><small>@((artifact.Size/1048576d).ToString("0.##")) MB</small></div></div><details class="security-checksum"><summary>ดู SHA-256</summary><code class="security-hash">@artifact.Sha256</code></details>}
                 </div>
-                @if(workspace.CanManage){<form asp-action="Queue" method="post" asp-route-workflow="@workspace.Workflow" class="security-queue"><input type="hidden" name="versionId" value="@version.Id" /><input type="hidden" name="requestKey" value="@Guid.NewGuid()" />
+                @if(workspace.CanManage && !mobile){<form asp-action="Queue" method="post" asp-route-workflow="@workspace.Workflow" class="security-queue"><input type="hidden" name="versionId" value="@version.Id" /><input type="hidden" name="requestKey" value="@Guid.NewGuid()" />
                     <label for="scan-mode-@version.Id">รูปแบบการตรวจ</label>
                     <select id="scan-mode-@version.Id" class="form-select" name="mode" aria-label="โหมดสแกน @version.VersionName">@if(SecurityValues.IsMobile(system.Kind)){<option value="Static">MobSF Static</option>}else{<option value="Passive">ZAP Passive</option>@if(version.Environment=="UAT"){<option value="Active">ZAP Active (UAT)</option>}}</select>
                     <button class="btn btn-primary" type="submit" title="เพิ่มทุกส่วนที่เปิดใช้งานเข้าคิวสแกน">นำเข้าคิวสแกน</button>

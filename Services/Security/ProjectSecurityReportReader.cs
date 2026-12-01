@@ -25,15 +25,18 @@ public static class ProjectSecurityReportReader
         var parts = await db.SecurityWebsiteScanParts.AsNoTracking()
             .Where(part => scanIds.Contains(part.ScanId)).ToListAsync(ct);
         var scopeByScan = runs.ToDictionary(row => row.Scan.Id, row => (row.SystemId, row.Environment));
-        var comparisons = runs.Where(row => selectedRun == null || row.SystemId == scopeByScan[selectedRun.Scan.Id].SystemId)
-            .GroupBy(row => SecurityValues.Category(row.Kind))
+        var selectedAppIds = selectedRun?.IsApplicationBatch == true ? selectedRun.Ids.ToHashSet() : null;
+        var comparisons = runs.Where(row => selectedRun == null || (selectedAppIds != null
+                ? selectedAppIds.Contains(row.Scan.Id)
+                : row.SystemId == scopeByScan[selectedRun.Scan.Id].SystemId))
+            .GroupBy(row => selectedAppIds != null ? "Application" : SecurityValues.Category(row.Kind))
             .ToDictionary(group => group.Key, group =>
             {
                 var ordered = SecurityScanRun.Group(group.Select(row => row.Scan), parts)
                     .OrderByDescending(run => run.Scan.CreatedAt)
                     .ThenByDescending(run => run.Scan.Id).ToList();
                 var latest = selectedRun ?? ordered[0];
-                var previous = latest.Scan.Status == "Completed" ? ordered.SkipWhile(run => run.Scan.Id != latest.Scan.Id).Skip(1).FirstOrDefault(run =>
+                var previous = selectedAppIds == null && latest.Scan.Status == "Completed" ? ordered.SkipWhile(run => run.Scan.Id != latest.Scan.Id).Skip(1).FirstOrDefault(run =>
                     run.Scan.Status == "Completed" && scopeByScan[run.Scan.Id] == scopeByScan[latest.Scan.Id] &&
                     run.Scan.Engine == latest.Scan.Engine && run.Scan.Mode == latest.Scan.Mode &&
                     run.ComparisonKey() == latest.ComparisonKey()) : null;
@@ -67,7 +70,8 @@ public static class ProjectSecurityReportReader
             .Where(issue => issue.ProjectId == projectId && issueIds.Contains(issue.IssueId))
             .ToDictionaryAsync(issue => issue.IssueId, ct);
 
-        var groups = SecurityValues.Kinds.Where(category => selectedRun == null || comparisons.ContainsKey(category)).Select(category =>
+        var categories = selectedAppIds != null ? new[] { "Application" } : SecurityValues.Kinds;
+        var groups = categories.Where(category => selectedRun == null || comparisons.ContainsKey(category)).Select(category =>
         {
             comparisons.TryGetValue(category, out var comparison);
             var run = comparison.Latest;

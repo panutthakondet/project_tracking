@@ -8,7 +8,7 @@ public class SecurityScanService(AppDbContext db,SecurityStorage storage,IConfig
 {
     private int? issueNameLimit;
 
-    private Task<IDbContextTransaction> BeginIssueTransactionAsync(CancellationToken ct) =>
+    private Task<IDbContextTransaction> BeginReadCommittedTransactionAsync(CancellationToken ct) =>
         db.Database.IsMySql()
             ? db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, ct)
             : db.Database.BeginTransactionAsync(ct);
@@ -129,6 +129,58 @@ public class SecurityScanService(AppDbContext db,SecurityStorage storage,IConfig
 await transaction.CommitAsync(ct);return ids;
     }
 
+    public async Task<long> QueueApplicationAsync(int projectId, long[] versionIds, string requestKey,
+        int userId, CancellationToken ct, string workflow)
+    {
+        if (workflow is not ("Formal" or "Development") || !Guid.TryParse(requestKey, out var request)
+            || versionIds.Length is < 1 or > 2 || versionIds.Distinct().Count() != versionIds.Length)
+            throw new InvalidOperationException("เลือกไฟล์ Application อย่างน้อยหนึ่งแพลตฟอร์ม");
+
+        await using var transaction = await BeginReadCommittedTransactionAsync(ct);
+        var versions = await (from version in db.SecurityVersionRows.AsNoTracking()
+            join system in db.SecuritySystemRows.AsNoTracking() on version.SystemId equals system.Id
+            where versionIds.Contains(version.Id) && system.ProjectId == projectId && system.Workflow == workflow
+                && (system.Kind == "Android" || system.Kind == "iOS")
+            orderby system.Id
+            select new { version.Id, version.Environment, SystemId = system.Id, system.Kind }).ToListAsync(ct);
+        if (versions.Count != versionIds.Length || versions.Select(version => version.Kind).Distinct().Count() != versions.Count)
+            throw new InvalidOperationException("เลือกเวอร์ชัน Android และ iOS ของโครงการนี้ได้แพลตฟอร์มละหนึ่งเวอร์ชัน");
+        if (versions.Select(version => version.Environment).Distinct().Count() != 1)
+            throw new InvalidOperationException("Android และ iOS ต้องใช้สภาพแวดล้อมเดียวกัน");
+
+        foreach (var version in versions)
+            await db.SecuritySystemRows.Where(system => system.Id == version.SystemId)
+                .ExecuteUpdateAsync(update => update.SetProperty(system => system.CreatedBy, system => system.CreatedBy), ct);
+
+        var batchKey = request.ToString();
+        var previous = await (from part in db.SecurityWebsiteScanParts.AsNoTracking()
+            join scan in db.SecurityScanRows.AsNoTracking() on part.ScanId equals scan.Id
+            where part.BatchKey == batchKey
+            select scan).ToListAsync(ct);
+        if (previous.Count > 0)
+        {
+            if (previous.Any(scan => scan.CreatedBy != userId || scan.Workflow != workflow || scan.Engine != "MobSF")
+                || !previous.Select(scan => scan.VersionId).ToHashSet().SetEquals(versionIds))
+                throw new InvalidOperationException("คำขอสแกนไม่ตรงกัน");
+
+            return previous.Min(scan => scan.Id);
+        }
+
+        var scanIds = new List<long>();
+        foreach (var version in versions.OrderBy(version => version.Kind, StringComparer.Ordinal))
+        {
+            var bytes = System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(batchKey + ":" + version.Kind));
+            var scanId = await QueueAsync(version.Id, "Static", new Guid(bytes.AsSpan(0, 16)).ToString(),
+                userId, ct, workflow: workflow);
+            scanIds.Add(scanId);
+            db.SecurityWebsiteScanParts.Add(new() { ScanId = scanId, BatchKey = batchKey, Section = version.Kind });
+        }
+
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return scanIds.Min();
+    }
+
     public async Task<SecurityJob?> ClaimAsync(CancellationToken ct)
     {
         var now=DateTime.UtcNow;
@@ -220,7 +272,7 @@ await transaction.CommitAsync(ct);return ids;
                             join part in db.SecurityWebsiteScanParts on observation.ScanId equals part.ScanId into parts
                             from part in parts.DefaultIfEmpty()
                             where candidateIds.Contains(observation.FindingId)
-                                && (part==null ? allowsLegacySection : part.Section==section)
+                                && (part==null || scan.Engine=="MobSF" ? allowsLegacySection : part.Section==section)
                             select observation.FindingId).Distinct().ToListAsync(ct);
                         finding=legacyCandidates.Where(x=>sameSectionIds.Contains(x.Id))
                             .OrderBy(x=>x.ReviewStatus switch { "AcceptedRisk"=>0, "VerifiedFixed"=>1, _=>2 })
@@ -263,7 +315,7 @@ await transaction.CommitAsync(ct);return ids;
         {
             var defaults=await db.SecurityIssueDefaults.AsNoTracking().SingleOrDefaultAsync(x=>x.SystemId==version.SystemId,ct);
             if(defaults!=null){
-                await using var issueTransaction = await BeginIssueTransactionAsync(ct);
+                await using var issueTransaction = await BeginReadCommittedTransactionAsync(ct);
                 var candidates=await db.SecurityScanFindingRows.AsNoTracking()
                     .Where(x=>x.ScanId==id&&(x.Severity=="Critical"||x.Severity=="High"||x.Severity=="Medium"||x.Severity=="Low"))
                     .Select(SecurityFindingGrouping.Summary).ToListAsync(ct);
@@ -333,7 +385,7 @@ await transaction.CommitAsync(ct);return ids;
         var findingIds=members.Select(x=>x.FindingId).Distinct().OrderBy(x=>x).ToArray();
         var locations=members.SelectMany(x=>SecurityFindingGrouping.Locations(x.Location)).Where(x=>!string.IsNullOrWhiteSpace(x))
             .Distinct(StringComparer.Ordinal).ToArray();
-        await using var tx=db.Database.CurrentTransaction==null?await BeginIssueTransactionAsync(ct):null;
+        await using var tx=db.Database.CurrentTransaction==null?await BeginReadCommittedTransactionAsync(ct):null;
         // Lock in ID order so overlapping groups cannot create competing Issues for the same findings.
         foreach(var findingId in findingIds)
             await db.SecurityFindingRows.Where(x=>x.Id==findingId).ExecuteUpdateAsync(

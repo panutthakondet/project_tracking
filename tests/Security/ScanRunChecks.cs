@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using ProjectTracking.Data;
 using ProjectTracking.Models;
 using ProjectTracking.Services.Security;
@@ -31,6 +32,34 @@ public static class ScanRunChecks
   var ids=run.Ids;var observations=await db.SecurityScanFindingRows.Where(x=>ids.Contains(x.ScanId)).ToListAsync();
   var md=SecurityMarkdownReport.Create(run.Scan,version,system,"Project",observations,run.Parts.ToDictionary(x=>x.ScanId,x=>SecurityValues.SectionLabel(x.Section)));
   Check(observations.Count==2&&md.Contains("Web Info")&&md.Contains("Web Admin")&&md.Contains("fixture login failed")==false&&md.Contains("ไม่สำเร็จ"),"combined report includes observations from successful parts and marks failed overall status");
+  var android = new SecuritySystem { ProjectId = 1, Kind = "Android", Name = "Android" };
+  var ios = new SecuritySystem { ProjectId = 1, Kind = "iOS", Name = "iOS" };
+  db.SecuritySystemRows.AddRange(android, ios);
+  await db.SaveChangesAsync();
+  var apk = new SecurityVersion { SystemId = android.Id, VersionName = "1", Environment = "UAT" };
+  var ipa = new SecurityVersion { SystemId = ios.Id, VersionName = "2", Environment = "UAT" };
+  db.SecurityVersionRows.AddRange(apk, ipa);
+  await db.SaveChangesAsync();
+  db.SecurityArtifactRows.AddRange(new SecurityArtifact { VersionId = apk.Id }, new SecurityArtifact { VersionId = ipa.Id });
+  await db.SaveChangesAsync();
+
+  var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+  {
+      ["SECURITY_WORKER_KEY"] = new string('x', 48)
+  }).Build();
+  var service = new SecurityScanService(db, null!, config);
+  var appRequest = Guid.NewGuid().ToString();
+  var appId = await service.QueueApplicationAsync(1, [apk.Id, ipa.Id], appRequest, 1, default, "Formal");
+  Check(appId == await service.QueueApplicationAsync(1, [ipa.Id, apk.Id], appRequest, 1, default, "Formal"),
+      "repeated application submission uses the same batch");
+  var appJob = await db.SecurityScanRows.SingleAsync(job => job.Id == appId);
+  var appRun = await SecurityScanRun.LoadAsync(db, appJob, default);
+  Check(appRun.IsApplicationBatch && appRun.Scans.Select(job => job.VersionId).ToHashSet().SetEquals([apk.Id, ipa.Id]),
+      "a mobile batch resolves both version IDs as one run");
+  Check(SecurityScanRun.Group(appRun.Scans, appRun.Parts).Count == 1, "application history has one row per submission");
+  var appProgress = ScanProgressPage.FromRun(appRun, []);
+  Check(appProgress.BatchLabel == "Application" && appProgress.Steps.Select(step => step.Stage).SequenceEqual(["Android", "iOS"]),
+      "application progress names both platforms in order");
   Console.WriteLine("PASS Website runs group history/results/progress by click; preserve source sections and partial failures");
  }
  static void Check(bool ok,string message){if(!ok)throw new Exception(message);}

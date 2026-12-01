@@ -307,6 +307,26 @@ public class SecurityScansController(AppDbContext db,SecurityStorage storage,Sec
             return RedirectToAction(nameof(Index), new { projectId = system.ProjectId, workflow = SelectedWorkflow });
         }
     }
+    [HttpPost, ValidateAntiForgeryToken, RequireMenu("SecurityScans.Edit")]
+    public async Task<IActionResult> QueueApplication(int projectId, long? androidVersionId, long? iosVersionId,
+        string requestKey, CancellationToken ct, string workflow = "Formal")
+    {
+        if (await AllowedProject(projectId, ct) == null) return NotFound();
+
+        try
+        {
+            var versions = new[] { androidVersionId, iosVersionId }.OfType<long>().ToArray();
+            var id = await scans.QueueApplicationAsync(projectId, versions, requestKey, UserId, ct, workflow);
+            TempData["QueueSuccess"] = $"เพิ่ม Application เข้าคิวแล้ว {versions.Length} แพลตฟอร์ม";
+            return RedirectToAction(nameof(Scan), new { id });
+        }
+        catch (InvalidOperationException error)
+        {
+            TempData["QueueError"] = error.Message;
+            return RedirectToAction(nameof(Index), new { projectId, workflow = SelectedWorkflow });
+        }
+    }
+
     public async Task<IActionResult> Scan(long id,long? baselineId,CancellationToken ct,int page=1,long? observationId=null)
     {
         var scope=await Scope(id,ct);if(scope==null)return NotFound();var (scan,version,system,project)=scope.Value;
@@ -370,7 +390,8 @@ public class SecurityScansController(AppDbContext db,SecurityStorage storage,Sec
         var baselineIds=baselineRun?.Ids??Array.Empty<long>();
         var baselineFindings=baselineRun==null?null:await db.SecurityScanFindingRows.AsNoTracking().Where(x=>baselineIds.Contains(x.ScanId)).Select(x=>new SecurityScanFinding{FindingId=x.FindingId}).ToListAsync(ct);
         var loginChanged=baselineRun!=null&&run.Scans.Any(current=>baselineRun.Scans.Any(old=>baselineRun.Section(old.Id)==run.Section(current.Id)&&old.AuthProfile!=current.AuthProfile));
-        var runProgress=run.IsWebsiteBatch?ScanProgressPage.FromRun(run,await db.SecurityScanProgressRows.AsNoTracking().Where(x=>runIds.Contains(x.ScanId)).ToListAsync(ct)):null;
+        if (run.IsApplicationBatch) { baselines.Clear(); baselineFindings = null; baselineId = null; }
+        var runProgress=run.IsBatch?ScanProgressPage.FromRun(run,await db.SecurityScanProgressRows.AsNoTracking().Where(x=>runIds.Contains(x.ScanId)).ToListAsync(ct)):null;
         return View(new SecurityScanPage{Run=run,RunProgress=runProgress,LoginComparisonChanged=loginChanged,WebsitePart=websitePart,WebsiteBatchParts=run.Parts.ToList(),FindingGroups=pageGroups,TotalObservations=total,PageNumber=pageNumber,PageSize=pageSize,BaselineId=baselineId,SeverityCounts=counts,AllFindingIds=allFindingIds,Progress=await db.SecurityScanProgressRows.AsNoTracking().SingleOrDefaultAsync(x=>x.ScanId==id,ct),Project=project,System=system,Version=version,Scan=run.Scan,Observations=observations,Findings=await db.SecurityFindingRows.AsNoTracking().Where(x=>fids.Contains(x.Id)).ToListAsync(ct),History=await db.SecurityFindingHistoryRows.AsNoTracking().Where(x=>fids.Contains(x.FindingId)).OrderByDescending(x=>x.CreatedAt).Take(200).ToListAsync(ct),Links=await db.SecurityFindingIssueLinkRows.AsNoTracking().Where(x=>fids.Contains(x.FindingId)&&db.ProjectIssues.Any(issue=>issue.IssueId==x.IssueId&&issue.ProjectId==project.ProjectId)).ToListAsync(ct),Employees=await db.Employees.AsNoTracking().Where(x=>x.Status=="ACTIVE").OrderBy(x=>x.EmpName).ToListAsync(ct),LinkedIssues=await db.ProjectIssues.AsNoTracking().Where(issue=>issue.ProjectId==project.ProjectId&&db.SecurityFindingIssueLinkRows.Any(link=>link.IssueId==issue.IssueId&&fids.Contains(link.FindingId))).ToListAsync(ct),ExistingIssues=await db.ProjectIssues.AsNoTracking().Where(x=>x.ProjectId==project.ProjectId).OrderByDescending(x=>x.IssueId).Take(200).ToListAsync(ct),Baselines=baselines,BaselineFindings=baselineFindings,CanManage=Can("SecurityScans.Edit"),CanCreateIssue=scan.Workflow=="Formal"&&Can("SecurityScans.CreateIssues")&&Can("ProjectIssues.Create")});
     }
     [HttpGet,ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
@@ -380,7 +401,7 @@ public class SecurityScansController(AppDbContext db,SecurityStorage storage,Sec
         var run=await SecurityScanRun.LoadAsync(db,scope.Value.Scan,ct);
         var ids=run.Ids;
         var progress=await db.SecurityScanProgressRows.AsNoTracking().Where(x=>ids.Contains(x.ScanId)).ToListAsync(ct);
-        return Json(run.IsWebsiteBatch?ScanProgressPage.FromRun(run,progress):ScanProgressPage.From(scope.Value.Scan,progress.FirstOrDefault()));
+        return Json(run.IsBatch?ScanProgressPage.FromRun(run,progress):ScanProgressPage.From(scope.Value.Scan,progress.FirstOrDefault()));
     }
     [HttpPost,ValidateAntiForgeryToken,RequireMenu("SecurityScans.Edit")]
     public async Task<IActionResult> EditSystem(long systemId,string name,string? targetUrl,CancellationToken ct)
@@ -569,7 +590,7 @@ public class SecurityScansController(AppDbContext db,SecurityStorage storage,Sec
         if(!run.HasResults)return NotFound();
         var ids=run.Ids;
         if(format=="json"){
-            if(!run.IsWebsiteBatch){var report=await db.SecurityReportRows.AsNoTracking().SingleOrDefaultAsync(x=>x.ScanId==id&&x.Format=="json",ct);if(report==null)return NotFound();return PhysicalFile(storage.PathFor(report.StorageKey),"application/json",$"security-scan-{id}.json");}
+            if(!run.IsBatch){var report=await db.SecurityReportRows.AsNoTracking().SingleOrDefaultAsync(x=>x.ScanId==id&&x.Format=="json",ct);if(report==null)return NotFound();return PhysicalFile(storage.PathFor(report.StorageKey),"application/json",$"security-scan-{id}.json");}
             var reports=await db.SecurityReportRows.AsNoTracking().Where(x=>ids.Contains(x.ScanId)&&x.Format=="json").ToListAsync(ct);
             var sections=new List<object>();
             foreach(var scan in run.Scans){
