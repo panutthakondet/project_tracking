@@ -46,22 +46,6 @@ public class SecurityScansController(AppDbContext db,SecurityStorage storage,Sec
         return View(await ProjectSecurityReportReader.ReadAsync(db, project, ct));
     }
 
-    [HttpGet]
-    public async Task<IActionResult> AppReport(int projectId, CancellationToken ct,
-        string workflow = "Formal", string platform = "All")
-    {
-        if (workflow is not ("Formal" or "Development") || platform is not ("All" or "Android" or "iOS"))
-            return BadRequest();
-
-        var project = await AllowedProject(projectId, ct);
-        if (project == null) return NotFound();
-
-        ViewBag.Workflow = workflow;
-        ViewBag.Platform = platform;
-        return View(await ProjectSecurityReportReader.ReadAsync(db, project, ct,
-            mobileOnly: true, reportWorkflow: workflow));
-    }
-
     public async Task<IActionResult> Index(int projectId,CancellationToken ct,string workflow="Formal")
     {
         if(workflow is not ("Formal" or "Development"))return BadRequest();
@@ -241,10 +225,16 @@ public class SecurityScansController(AppDbContext db,SecurityStorage storage,Sec
         return RedirectToAction(nameof(Index),new{projectId=system.ProjectId,workflow=SelectedWorkflow});
     }
     [HttpPost,ValidateAntiForgeryToken,RequireMenu("SecurityScans.Edit")]
-    public async Task<IActionResult> AddSystem(int projectId,string name,string kind,string? targetUrl,bool requiresLogin,string? authProfile,CancellationToken ct,int? assignedEmpId=null,DateTime? startDate=null,DateTime? endDate=null,string workflow="Formal")
+    public async Task<IActionResult> AddSystem(int projectId,string name,string kind,string? targetUrl,bool requiresLogin,string? authProfile,CancellationToken ct,int? assignedEmpId=null,DateTime? startDate=null,DateTime? endDate=null,string workflow="Formal",string? platform=null)
     {
         if(await AllowedProject(projectId,ct)==null)return NotFound();
         try{
+            if (kind == "Application")
+            {
+                if (platform is not ("Android" or "iOS"))
+                    throw new InvalidOperationException("กรุณาเลือกแพลตฟอร์มของ Application");
+                kind = platform;
+            }
             if(string.IsNullOrWhiteSpace(name)||name.Length>160||!SecurityValues.Kinds.Contains(kind))throw new InvalidOperationException("กรอกชื่อระบบและประเภทให้ถูกต้อง");
             if(!SecurityValues.IsMobile(kind))SecurityScanService.ValidateUrl(targetUrl);
             if(authProfile?.Length>80||authProfile?.Any(c=>!char.IsAsciiLetterOrDigit(c)&&c!='-'&&c!='_')==true)throw new InvalidOperationException("ชื่อโปรไฟล์ใช้ได้เฉพาะตัวอักษรอังกฤษ ตัวเลข - และ _");

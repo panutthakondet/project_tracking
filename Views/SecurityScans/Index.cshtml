@@ -1,7 +1,10 @@
 @model ProjectTracking.ViewModels.Security.SecurityProjectPage
 @{var runs=Model.Runs;var historySystems=Model.HistorySystems.Count>0?Model.HistorySystems:Model.Systems;var historyVersions=Model.HistoryVersions.Count>0?Model.HistoryVersions:Model.Versions;}
 @using ProjectTracking.Services.Security
-@{ViewData["Title"]="ตรวจความปลอดภัยโครงการ";}
+@{
+    ViewData["Title"] = "ตรวจความปลอดภัยโครงการ";
+    string SystemCategory(string kind) => SecurityValues.IsMobile(kind) ? "Application" : "Website";
+}
 @section Styles { <link rel="stylesheet" href="~/css/security-center.css" asp-append-version="true" /> }
 <div class="security-center security-workspace" data-project-id="@Model.Project.ProjectId" data-workflow="@Model.Workflow">
     <header class="index-hero">
@@ -11,8 +14,6 @@
             <p class="index-subtitle">@Model.Project.ProjectDisplayName</p>
         </div>
         <div class="index-actions">
-            <a class="btn btn-outline-light" asp-action="AppReport" asp-route-projectId="@Model.Project.ProjectId"
-               asp-route-workflow="@Model.Workflow">ผลสแกน App รวม</a>
             <a class="btn btn-outline-light" asp-controller="Projects" asp-action="Index" asp-route-projectId="@Model.Project.ProjectId">กลับโครงการ</a>
         </div>
     </header>
@@ -29,7 +30,8 @@
     @if(Model.CanManage){
         <details class="security-card security-add-system"><summary>＋ เพิ่มระบบในโครงการ</summary><form asp-action="AddSystem" method="post" asp-route-workflow="@Model.Workflow" class="security-form security-system-form"><input type="hidden" name="projectId" value="@Model.Project.ProjectId" />
             <label>ชื่อระบบ<input class="form-control" name="name" maxlength="160" required placeholder="เช่น Website Member หรือ FollowME Android" /></label>
-            <label>ประเภท<select class="form-select" name="kind">@foreach(var kind in SecurityValues.Kinds){<option>@kind</option>}</select></label>
+            <label>ประเภท<select class="form-select" name="kind"><option>Website</option><option>Application</option></select></label>
+            <label>แพลตฟอร์มสำหรับ Application<select class="form-select" name="platform"><option value="">เลือกแพลตฟอร์ม</option><option>Android</option><option>iOS</option></select></label>
             <label>URL หลักเว็บไซต์<input class="form-control" type="url" name="targetUrl" maxlength="2000" placeholder="https://uat.example.com/" /></label>
             @if(Model.Workflow!="Development"){
             if(Model.CanAutoCreateIssues){
@@ -49,7 +51,7 @@
         var hostApproved=mobile||approval?.IsApproved==true;
         var savedLogin=Model.CanManage&&Model.LoginSettings.TryGetValue(system.Id,out var storedLogin)?storedLogin:null;
         var latestScan=runs.Select(x=>x.Scan).FirstOrDefault(x=>versions.Any(v=>v.Id==x.VersionId));
-        <details class="security-card security-system" name="security-system" data-system-id="@system.Id" data-system-kind="@SecurityValues.Category(system.Kind)"><summary class="security-card-head"><div class="security-system-title"><span class="security-system-icon" aria-hidden="true">@(SecurityValues.IsMobile(system.Kind)?"▣":"◎")</span><div><h2>@system.Name</h2><div class="security-system-meta"><span class="security-chip">@SecurityValues.Category(system.Kind)</span>@if(!string.IsNullOrWhiteSpace(system.TargetUrl)){<span class="security-target">@system.TargetUrl</span>}@if(system.RequiresLogin){<span class="security-login-note">ต้อง Login ก่อนสแกน</span>}</div></div></div><div class="security-system-overview"><span class="security-chip">@versions.Count เวอร์ชัน</span>@if(latestScan!=null){<span class="security-status" data-state="@latestScan.Status">ล่าสุด: @SecurityValues.StatusLabel(latestScan.Status)</span>}<span class="security-expand-hint" aria-hidden="true">เปิดดูรายละเอียด</span></div></summary>
+        <details class="security-card security-system" name="security-system" data-system-id="@system.Id" data-system-kind="@SecurityValues.Category(system.Kind)"><summary class="security-card-head"><div class="security-system-title"><span class="security-system-icon" aria-hidden="true">@(SecurityValues.IsMobile(system.Kind)?"▣":"◎")</span><div><h2>@system.Name</h2><div class="security-system-meta"><span class="security-chip">@SystemCategory(system.Kind)</span>@if(mobile){<span class="security-chip">@system.Kind</span>}@if(!string.IsNullOrWhiteSpace(system.TargetUrl)){<span class="security-target">@system.TargetUrl</span>}@if(system.RequiresLogin){<span class="security-login-note">ต้อง Login ก่อนสแกน</span>}</div></div></div><div class="security-system-overview"><span class="security-chip">@versions.Count เวอร์ชัน</span>@if(latestScan!=null){<span class="security-status" data-state="@latestScan.Status">ล่าสุด: @SecurityValues.StatusLabel(latestScan.Status)</span>}<span class="security-expand-hint" aria-hidden="true">เปิดดูรายละเอียด</span></div></summary>
         <div class="security-management-tools security-system-tools">
         @if(Model.CanManage){<details class="security-disclosure security-edit-system"><summary>แก้ไขระบบ</summary>
             <form asp-action="EditSystem" method="post" asp-route-workflow="@Model.Workflow" class="security-form">
@@ -127,8 +129,8 @@
     <details id="security-history" class="security-card security-history"><summary class="security-history-heading"><strong>ประวัติรอบสแกน - @(Model.Workflow=="Development"?"ระหว่างพัฒนา":"สแกนจริง")</strong><span class="security-chip">@runs.Count รอบ</span><span class="security-expand-hint">เปิดดูประวัติ</span></summary>
     <div class="security-history-types" role="group" aria-label="กรองประวัติตามประเภทระบบ" data-history-controls hidden>
         <button type="button" class="security-history-type" data-history-kind="" aria-pressed="true">ทั้งหมด <span>@runs.Count</span></button>
-        @foreach(var kind in SecurityValues.Kinds){
-            var systemIds=historySystems.Where(x=>SecurityValues.Category(x.Kind)==kind).Select(x=>x.Id).ToHashSet();
+        @foreach(var kind in new[] { "Website", "Application" }){
+            var systemIds=historySystems.Where(x=>SystemCategory(x.Kind)==kind).Select(x=>x.Id).ToHashSet();
             var versionIds=historyVersions.Where(x=>systemIds.Contains(x.SystemId)).Select(x=>x.Id).ToHashSet();
             var scanCount=runs.Count(x=>versionIds.Contains(x.Scan.VersionId));
             <button type="button" class="security-history-type" data-history-kind="@kind" aria-pressed="false">@kind <span>@scanCount</span></button>
@@ -138,7 +140,7 @@
         <label>ค้นหา<input type="search" class="form-control" data-history-search placeholder="ชื่อระบบ เวอร์ชัน หรือเลขรอบ" /></label>
         <label>สถานะ<select class="form-select" data-history-status><option value="">ทุกสถานะ</option>@foreach(var state in new[]{"Queued","Running","Processing","Completed","Failed","Cancelled"}){<option value="@state">@SecurityValues.StatusLabel(state)</option>}</select></label>
     </div><div class="table-responsive security-history-table" tabindex="0" role="region" aria-label="ตารางประวัติรอบสแกน"><table class="table"><thead><tr><th>รอบ</th><th>ระบบ / เวอร์ชัน</th><th>ประเภท</th><th>เครื่องมือ</th><th>สถานะ</th><th>สร้างเมื่อ (เวลาไทย)</th><th></th></tr></thead><tbody>
-    @foreach(var run in runs){var scan=run.Scan;var version=historyVersions.Single(x=>x.Id==scan.VersionId);var system=historySystems.Single(x=>x.Id==version.SystemId);<tr data-history-row data-status="@scan.Status" data-kind="@SecurityValues.Category(system.Kind)"><td>#@scan.Id</td><td>@system.Name @if(run.IsWebsiteBatch){<strong> · Website รวม @run.Scans.Count ส่วน</strong>}<br />@version.VersionName / @version.Environment</td><td>@SecurityValues.Category(system.Kind)</td><td>@scan.Engine / @scan.Mode</td><td><span class="security-status" data-state="@scan.Status">@SecurityValues.StatusLabel(scan.Status)</span></td><td>@SecurityDisplayDate.Utc(scan.CreatedAt)</td><td><div class="security-history-actions"><a class="btn btn-outline-primary" asp-action="Scan" asp-route-id="@scan.Id">ดูผล / ติดตามงาน</a>
+    @foreach(var run in runs){var scan=run.Scan;var version=historyVersions.Single(x=>x.Id==scan.VersionId);var system=historySystems.Single(x=>x.Id==version.SystemId);<tr data-history-row data-status="@scan.Status" data-kind="@SystemCategory(system.Kind)"><td>#@scan.Id</td><td>@system.Name @if(run.IsWebsiteBatch){<strong> · Website รวม @run.Scans.Count ส่วน</strong>}<br />@version.VersionName / @version.Environment</td><td>@SystemCategory(system.Kind)@if(SecurityValues.IsMobile(system.Kind)){<small class="d-block">@system.Kind</small>}</td><td>@scan.Engine / @scan.Mode</td><td><span class="security-status" data-state="@scan.Status">@SecurityValues.StatusLabel(scan.Status)</span></td><td>@SecurityDisplayDate.Utc(scan.CreatedAt)</td><td><div class="security-history-actions"><a class="btn btn-outline-primary" asp-action="Scan" asp-route-id="@scan.Id">ดูผล / ติดตามงาน</a>
         @if(Model.CanDeleteScans && scan.Status is "Completed" or "Failed" or "Cancelled"){
             <form asp-action="DeleteScan" asp-route-id="@scan.Id" method="post" asp-route-workflow="@Model.Workflow" class="security-history-delete" onsubmit="return confirm('ลบรอบสแกน #@scan.Id รวมทุกส่วนและรายงานของรอบนี้หรือไม่? เวอร์ชัน ไฟล์แอป และ Issue จะยังคงอยู่');">
                 <button type="submit" class="btn btn-outline-danger" aria-label="ลบรอบสแกน @scan.Id">ลบ</button>
