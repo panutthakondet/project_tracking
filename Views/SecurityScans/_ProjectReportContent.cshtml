@@ -66,41 +66,43 @@
     </section>
     @foreach (var group in Model.Groups)
     {
-        <section>
+        <section class="report-scan-group">
             <h2>@group.Category · @group.Findings.Count รายการ</h2>
             @if (group.Run is not { } run)
             {
                 <p class="mb-0">ยังไม่มีรอบสแกนจริง</p>
                 continue;
             }
-            <p>
-                <a asp-controller="SecurityScans" asp-action="Scan" asp-route-id="@run.Scan.Id">รอบ #@run.Scan.Id</a>
-                · @SecurityValues.StatusLabel(run.Scan.Status)
-            </p>
-            @if (group.PreviousScanId is long previousId)
-            {
-                <p>เทียบกับ <a asp-controller="SecurityScans" asp-action="Scan" asp-route-id="@previousId">รอบ #@previousId</a>
-                    · พบใหม่ @group.Findings.Count(item => item.IsNew == true)
-                    · ยังพบอยู่ @group.Findings.Count(item => item.IsNew == false)
-                    · ไม่พบซ้ำ @group.NotSeenAgain</p>
-            }
-            else
-            {
-                <p>ยังเปรียบเทียบผลของประเภทนี้ไม่ได้</p>
-            }
-            @if (run.Scan.Status != "Completed")
-            {
-                <p>ผลยังไม่ครบ สรุปได้เฉพาะส่วนที่สแกนเสร็จแล้ว</p>
-            }
-            @if (run.Parts.Count > 0)
-            {
-                <ul>
-                    @foreach (var scan in run.Scans)
-                    {
-                        <li>@SecurityValues.SectionLabel(run.Section(scan.Id)) · @SecurityValues.StatusLabel(scan.Status)</li>
-                    }
-                </ul>
-            }
+            <div class="report-scan-meta">
+                <p>
+                    <a asp-controller="SecurityScans" asp-action="Scan" asp-route-id="@run.Scan.Id">รอบ #@run.Scan.Id</a>
+                    · @SecurityValues.StatusLabel(run.Scan.Status)
+                </p>
+                @if (group.PreviousScanId is long previousId)
+                {
+                    <p>เทียบกับ <a asp-controller="SecurityScans" asp-action="Scan" asp-route-id="@previousId">รอบ #@previousId</a>
+                        · พบใหม่ @group.Findings.Count(item => item.IsNew == true)
+                        · ยังพบอยู่ @group.Findings.Count(item => item.IsNew == false)
+                        · ไม่พบซ้ำ @group.NotSeenAgain</p>
+                }
+                else
+                {
+                    <p>ยังเปรียบเทียบผลของประเภทนี้ไม่ได้</p>
+                }
+                @if (run.Scan.Status != "Completed")
+                {
+                    <p>ผลยังไม่ครบ สรุปได้เฉพาะส่วนที่สแกนเสร็จแล้ว</p>
+                }
+                @if (run.Parts.Count > 0)
+                {
+                    <ul>
+                        @foreach (var scan in run.Scans)
+                        {
+                            <li>@SecurityValues.SectionLabel(run.Section(scan.Id)) · @SecurityValues.StatusLabel(scan.Status)</li>
+                        }
+                    </ul>
+                }
+            </div>
             @if (group.Findings.Count == 0)
             {
                 <p class="mb-0">@(run.HasResults ? "ไม่พบประเด็นในผลที่มี" : "ยังไม่มีผลสำหรับสรุประดับความเสี่ยง")</p>

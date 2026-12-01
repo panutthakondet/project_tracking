@@ -23,3 +23,24 @@
     .security-report-content .risk-chart { break-inside: avoid; }
     .security-report-content .risk-bar { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
+
+.security-report-content .report-scan-group > h2 {
+    margin: 0 0 3px;
+    line-height: 1.2;
+}
+
+.security-report-content .report-scan-meta {
+    margin: 0 0 5px;
+    line-height: 1.2;
+    break-inside: avoid;
+    break-after: avoid;
+}
+
+.security-report-content .report-scan-meta > :is(p, ul) {
+    margin-block: 0 2px;
+}
+
+.security-report-content .report-scan-group > .finding-group-title {
+    margin-block: 5px 2px;
+    line-height: 1.2;
+}
