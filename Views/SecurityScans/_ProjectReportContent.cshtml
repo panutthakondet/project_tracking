@@ -157,7 +157,6 @@
                 <table class="finding-table" aria-label="@heading">
                     <colgroup>
                         <col class="finding-number-column" />
-                        <col class="finding-issue-column" />
                         <col class="finding-risk-column" />
                         <col />
                         <col class="finding-status-column" />
@@ -165,7 +164,6 @@
                     <thead>
                         <tr>
                             <th scope="col">ลำดับ</th>
-                            <th scope="col">รหัส Issue</th>
                             <th scope="col">ความเสี่ยง</th>
                             <th scope="col">ประเด็นและรายละเอียด</th>
                             <th scope="col">สถานะ</th>
@@ -177,10 +175,9 @@
                         {
                             <tr>
                                 <td>@(++findingNumber)</td>
-                                <td class="finding-issue-code">@(item.IssueCode ?? "–")</td>
                                 <td>@item.Severity</td>
                                 <td>
-                                    <strong>@item.Title</strong>
+                                    <strong>@if (!string.IsNullOrWhiteSpace(item.IssueCode)) { <span class="finding-issue-prefix">@item.IssueCode · </span> }@item.Title</strong>
                                     @if (isWebsite && item.IsNew.HasValue)
                                     {
                                         <div>@(item.IsNew.Value ? "พบใหม่" : "ยังพบอยู่")</div>
