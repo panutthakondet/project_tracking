@@ -71,15 +71,11 @@
             </dl>
         }
     </section>
-    @foreach (var group in Model.Groups)
+    @foreach (var group in Model.Groups.Where(group => group.Run != null && group.Findings.Count > 0))
     {
         <section class="report-scan-group">
             <h2>@group.Category · @group.Findings.Count รายการ</h2>
-            @if (group.Run is not { } run)
-            {
-                <p class="mb-0">ยังไม่มีรอบสแกนจริง</p>
-                continue;
-            }
+            @{ var run = group.Run!; }
             <div class="report-scan-meta">
                 <p>
                     <a asp-controller="SecurityScans" asp-action="Scan" asp-route-id="@run.Scan.Id">รอบ #@run.Scan.Id</a>
@@ -110,70 +106,63 @@
                     </ul>
                 }
             </div>
-            @if (group.Findings.Count == 0)
+            @foreach (var findingGroup in group.Findings.GroupBy(item => item.IsNew)
+                .OrderByDescending(items => items.Key == true))
             {
-                <p class="mb-0">@(run.HasResults ? "ไม่พบประเด็นในผลที่มี" : "ยังไม่มีผลสำหรับสรุประดับความเสี่ยง")</p>
-            }
-            else
-            {
-                @foreach (var findingGroup in group.Findings.GroupBy(item => item.IsNew)
-                    .OrderByDescending(items => items.Key == true))
+                var heading = findingGroup.Key switch
                 {
-                    var heading = findingGroup.Key switch
-                    {
-                        true => "รายการที่พบใหม่",
-                        false => "รายการที่ยังพบอยู่",
-                        null => "รายการจากรอบล่าสุด"
-                    };
-                    <h3 class="finding-group-title">@heading · @findingGroup.Count() รายการ</h3>
-                    <table class="finding-table" aria-label="@heading">
-                        <colgroup>
-                            <col class="finding-number-column" />
-                            <col class="finding-risk-column" />
-                            <col />
-                            <col class="finding-status-column" />
-                        </colgroup>
-                        <thead>
+                    true => "รายการที่พบใหม่",
+                    false => "รายการที่ยังพบอยู่",
+                    null => "รายการจากรอบล่าสุด"
+                };
+                <h3 class="finding-group-title">@heading · @findingGroup.Count() รายการ</h3>
+                <table class="finding-table" aria-label="@heading">
+                    <colgroup>
+                        <col class="finding-number-column" />
+                        <col class="finding-risk-column" />
+                        <col />
+                        <col class="finding-status-column" />
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th scope="col">ลำดับ</th>
+                            <th scope="col">ความเสี่ยง</th>
+                            <th scope="col">ประเด็นและรายละเอียด</th>
+                            <th scope="col">สถานะ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @{ var findingNumber = 0; }
+                        @foreach (var item in findingGroup)
+                        {
                             <tr>
-                                <th scope="col">ลำดับ</th>
-                                <th scope="col">ความเสี่ยง</th>
-                                <th scope="col">ประเด็นและรายละเอียด</th>
-                                <th scope="col">สถานะ</th>
+                                <td>@(++findingNumber)</td>
+                                <td>@item.Severity</td>
+                                <td>
+                                    <strong>@item.Title</strong>
+                                    @if (!string.IsNullOrWhiteSpace(item.Section))
+                                    {
+                                        <div>@item.Section</div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(item.Location))
+                                    {
+                                        var locations = item.Location.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+                                        <div class="finding-detail finding-locations"><strong>ตำแหน่งที่พบ</strong> @string.Join(" · ", locations)</div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(item.Cwe))
+                                    {
+                                        <div class="finding-detail"><strong>CWE</strong> @item.Cwe.Trim()</div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(item.Description))
+                                    {
+                                        <div class="finding-detail"><strong>รายละเอียด</strong> @item.Description.Trim()</div>
+                                    }
+                                </td>
+                                <td>@SecurityValues.StatusLabel(item.Status)</td>
                             </tr>
-                        </thead>
-                        <tbody>
-                            @{ var findingNumber = 0; }
-                            @foreach (var item in findingGroup)
-                            {
-                                <tr>
-                                    <td>@(++findingNumber)</td>
-                                    <td>@item.Severity</td>
-                                    <td>
-                                        <strong>@item.Title</strong>
-                                        @if (!string.IsNullOrWhiteSpace(item.Section))
-                                        {
-                                            <div>@item.Section</div>
-                                        }
-                                        @if (!string.IsNullOrWhiteSpace(item.Location))
-                                        {
-                                            var locations = item.Location.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-                                            <div class="finding-detail finding-locations"><strong>ตำแหน่งที่พบ</strong> @string.Join(" · ", locations)</div>
-                                        }
-                                        @if (!string.IsNullOrWhiteSpace(item.Cwe))
-                                        {
-                                            <div class="finding-detail"><strong>CWE</strong> @item.Cwe.Trim()</div>
-                                        }
-                                        @if (!string.IsNullOrWhiteSpace(item.Description))
-                                        {
-                                            <div class="finding-detail"><strong>รายละเอียด</strong> @item.Description.Trim()</div>
-                                        }
-                                    </td>
-                                    <td>@SecurityValues.StatusLabel(item.Status)</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                }
+                        }
+                    </tbody>
+                </table>
             }
         </section>
     }
