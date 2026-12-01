@@ -14,6 +14,7 @@
     <title>บันทึกภายใน</title>
 
     <link rel="stylesheet" href="~/css/report-font.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/project-report-toolbar.css" asp-append-version="true" />
     <style>
         @@page {
             size: A4 portrait;
@@ -165,11 +166,14 @@
             border: 0;
             border-top: 1px solid #111;
         }
-</style>
-@await Html.PartialAsync("_GlobalLoading")
+    </style>
 </head>
 
-<body onload="document.fonts.ready.then(() => window.print())">
+<body>
+    <nav class="project-report-toolbar" aria-label="เครื่องมือรายงาน">
+        <a asp-controller="Projects" asp-action="Index" asp-route-projectId="@Model.Phase?.ProjectId" class="project-report-button"><span aria-hidden="true">←</span> กลับหน้าโครงการ</a>
+        <button type="button" class="project-report-button project-report-button--primary" onclick="document.fonts.ready.then(() => window.print())">พิมพ์รายงาน</button>
+    </nav>
 <main class="phase-assign-report">
 
     <!-- HEADER -->
