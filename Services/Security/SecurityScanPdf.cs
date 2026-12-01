@@ -99,7 +99,8 @@ public static class SecurityScanPdf
                             var section = string.IsNullOrWhiteSpace(item.Section) ? "" : $" · {item.Section}";
                             column.Item().PaddingTop(4).Text(line =>
                             {
-                                line.Span($"{++number}. {item.Severity} · {item.Title}").Bold();
+                                var issuePrefix = string.IsNullOrWhiteSpace(item.IssueCode) ? "" : $"{item.IssueCode} · ";
+                                line.Span($"{++number}. {item.Severity} · {issuePrefix}{item.Title}").Bold();
                                 line.Span($" · {SecurityValues.StatusLabel(item.Status)}{section}");
                             });
                             Detail(column, "ตำแหน่งที่พบ", item.Location);
