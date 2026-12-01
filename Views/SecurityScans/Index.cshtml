@@ -128,19 +128,74 @@
     <div class="security-history-filters" data-history-controls hidden>
         <label>ค้นหา<input type="search" class="form-control" data-history-search placeholder="ชื่อระบบ เวอร์ชัน หรือเลขรอบ" /></label>
         <label>สถานะ<select class="form-select" data-history-status><option value="">ทุกสถานะ</option>@foreach(var state in new[]{"Queued","Running","Processing","Completed","Failed","Cancelled"}){<option value="@state">@SecurityValues.StatusLabel(state)</option>}</select></label>
-    </div><div class="table-responsive security-history-table" tabindex="0" role="region" aria-label="ตารางประวัติรอบสแกน"><table class="table"><thead><tr><th>รอบ</th><th>ระบบ / เวอร์ชัน</th><th>ประเภท</th><th>เครื่องมือ</th><th>สถานะ</th><th>สร้างเมื่อ (เวลาไทย)</th><th></th></tr></thead><tbody>
-    @foreach(var run in runs){var scan=run.Scan;var version=historyVersions.Single(x=>x.Id==scan.VersionId);var system=historySystems.Single(x=>x.Id==version.SystemId);<tr data-history-row data-status="@scan.Status" data-kind="@SystemCategory(system.Kind)"><td>#@scan.Id</td><td>@system.Name @if(run.IsBatch){<strong> · @run.BatchLabel รวม @run.Scans.Count ส่วน</strong>}<br />@if(run.IsApplicationBatch){
-        @string.Join(" · ", run.Scans.Select(job => $"{run.Section(job.Id)} {historyVersions.Single(v => v.Id == job.VersionId).VersionName}"))
-        <span> / @version.Environment</span>
-    }else{<span>@version.VersionName / @version.Environment</span>}</td><td>@SystemCategory(system.Kind)@if(SecurityValues.IsMobile(system.Kind)){<small class="d-block">@(run.IsApplicationBatch ? string.Join(" / ", run.Parts.Select(part => part.Section).OrderBy(section => section)) : system.Kind)</small>}</td><td>@scan.Engine / @scan.Mode</td><td><span class="security-status" data-state="@scan.Status">@SecurityValues.StatusLabel(scan.Status)</span></td><td>@SecurityDisplayDate.Utc(scan.CreatedAt)</td><td><div class="security-history-actions"><a class="btn btn-outline-primary" asp-action="Scan" asp-route-id="@scan.Id">ดูผล / ติดตามงาน</a>
-        @if(Model.CanDeleteScans && scan.Status is "Completed" or "Failed" or "Cancelled"){
-            <form asp-action="DeleteScan" asp-route-id="@scan.Id" method="post" asp-route-workflow="@Model.Workflow" class="security-history-delete" onsubmit="return confirm('ลบรอบสแกน #@scan.Id รวมทุกส่วนและรายงานของรอบนี้หรือไม่? เวอร์ชัน ไฟล์แอป และ Issue จะยังคงอยู่');">
-                <button type="submit" class="btn btn-outline-danger" aria-label="ลบรอบสแกน @scan.Id">ลบ</button>
-            </form>
-        }
-        </div></td></tr>}
-    @if(Model.Scans.Count==0){<tr><td colspan="7"><div class="security-empty">ยังไม่มีประวัติสแกน เลือกเวอร์ชันด้านบนเพื่อเพิ่มเข้าคิว</div></td></tr>}
-    </tbody></table></div>
+    </div>
+    <div class="table-responsive security-history-table" tabindex="0" role="region" aria-label="ตารางประวัติรอบสแกน">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">รอบ</th>
+                    <th scope="col">ระบบ / เวอร์ชัน</th>
+                    <th scope="col">ประเภท</th>
+                    <th scope="col">เครื่องมือ</th>
+                    <th scope="col">สถานะ</th>
+                    <th scope="col">สร้างเมื่อ (เวลาไทย)</th>
+                    <th scope="col" class="text-end">จัดการ</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var run in runs)
+                {
+                    var scan = run.Scan;
+                    var version = historyVersions.Single(item => item.Id == scan.VersionId);
+                    var system = historySystems.Single(item => item.Id == version.SystemId);
+                    var mobile = SecurityValues.IsMobile(system.Kind);
+                    var name = run.IsApplicationBatch ? (applicationGroup?.Name ?? system.Name) : system.Name;
+                    var versionLabel = run.IsApplicationBatch
+                        ? string.Join(" · ", run.Scans.Select(job => $"{run.Section(job.Id)} {historyVersions.Single(item => item.Id == job.VersionId).VersionName}"))
+                        : version.VersionName;
+                    <tr data-history-row data-status="@scan.Status" data-kind="@SystemCategory(system.Kind)">
+                        <td class="history-nowrap history-run-number">#@scan.Id</td>
+                        <td>
+                            <strong class="history-system-name">@name</strong>
+                            <small class="history-secondary">@versionLabel · @version.Environment</small>
+                        </td>
+                        <td class="history-nowrap">
+                            @SystemCategory(system.Kind)
+                            @if (run.IsWebsiteBatch)
+                            {
+                                <small class="history-secondary">@run.Scans.Count ส่วน</small>
+                            }
+                            else if (mobile && !run.IsApplicationBatch)
+                            {
+                                <small class="history-secondary">@system.Kind</small>
+                            }
+                        </td>
+                        <td class="history-nowrap">
+                            @scan.Engine
+                            <small class="history-secondary">@scan.Mode</small>
+                        </td>
+                        <td class="history-nowrap"><span class="security-status" data-state="@scan.Status">@SecurityValues.StatusLabel(scan.Status)</span></td>
+                        <td class="history-nowrap">@SecurityDisplayDate.Utc(scan.CreatedAt)</td>
+                        <td>
+                            <div class="security-history-actions">
+                                <a class="btn btn-sm btn-outline-primary" asp-action="Scan" asp-route-id="@scan.Id" aria-label="ดูผลและติดตามรอบ @scan.Id">ดูผล</a>
+                                @if (Model.CanDeleteScans && scan.Status is "Completed" or "Failed" or "Cancelled")
+                                {
+                                    <form asp-action="DeleteScan" asp-route-id="@scan.Id" method="post" asp-route-workflow="@Model.Workflow" class="security-history-delete" onsubmit="return confirm('ลบรอบสแกน #@scan.Id รวมทุกส่วนและรายงานของรอบนี้หรือไม่? เวอร์ชัน ไฟล์แอป และ Issue จะยังคงอยู่');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="ลบรอบสแกน @scan.Id">ลบ</button>
+                                    </form>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @if (Model.Scans.Count == 0)
+                {
+                    <tr><td colspan="7"><div class="security-empty">ยังไม่มีประวัติสแกน เลือกเวอร์ชันด้านบนเพื่อเพิ่มเข้าคิว</div></td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
     <div class="security-history-pages" data-history-controls hidden><span data-history-count role="status" aria-live="polite"></span><div><button type="button" class="btn btn-outline-primary btn-sm" data-history-prev>ก่อนหน้า</button><button type="button" class="btn btn-outline-primary btn-sm" data-history-next>ถัดไป</button></div></div>
     </details>
 </div>

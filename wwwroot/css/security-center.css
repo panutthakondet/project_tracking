@@ -170,8 +170,13 @@ html body main.route-controller-securityscans.route-action-index .security-works
     max-width: calc(100% - 40px);
     overflow-x: auto;
 }
-.security-history-table .table th { white-space: normal; }
-.security-history-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.security-history-table .table th { white-space: nowrap; }
+.security-history-table .table :is(th, td) { padding: 10px 12px; vertical-align: middle; }
+.security-history-table .history-nowrap { white-space: nowrap; }
+.security-history-table .history-run-number { font-variant-numeric: tabular-nums; }
+.security-history-table .history-system-name { display: block; min-width: 10rem; }
+.security-history-table .history-secondary { display: block; line-height: 1.3; margin-top: 2px; }
+.security-history-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
 .security-history-actions .btn { white-space: nowrap; }
 .security-history-delete { margin: 0; }
 
