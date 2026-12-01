@@ -117,29 +117,52 @@
                         null => "รายการจากรอบล่าสุด"
                     };
                     <h3 class="finding-group-title">@heading · @findingGroup.Count() รายการ</h3>
-                    <ol class="findings">
-                        @foreach (var item in findingGroup)
-                        {
-                            <li>
-                                <div class="finding-heading">
-                                    <strong>@item.Severity · @item.Title</strong> · @SecurityValues.StatusLabel(item.Status)
-                                    @if (!string.IsNullOrEmpty(item.Section)) { <span>· @item.Section</span> }
-                                </div>
-                                @if (!string.IsNullOrWhiteSpace(item.Location))
-                                {
-                                    <div class="finding-detail"><strong>ตำแหน่งที่พบ</strong> @item.Location.Trim()</div>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(item.Cwe))
-                                {
-                                    <div class="finding-detail"><strong>CWE</strong> @item.Cwe.Trim()</div>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(item.Description))
-                                {
-                                    <div class="finding-detail"><strong>รายละเอียด</strong> @item.Description.Trim()</div>
-                                }
-                            </li>
-                        }
-                    </ol>
+                    <table class="finding-table" aria-label="@heading">
+                        <colgroup>
+                            <col class="finding-number-column" />
+                            <col class="finding-risk-column" />
+                            <col />
+                            <col class="finding-status-column" />
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th scope="col">ลำดับ</th>
+                                <th scope="col">ความเสี่ยง</th>
+                                <th scope="col">ประเด็นและรายละเอียด</th>
+                                <th scope="col">สถานะ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{ var findingNumber = 0; }
+                            @foreach (var item in findingGroup)
+                            {
+                                <tr>
+                                    <td>@(++findingNumber)</td>
+                                    <td>@item.Severity</td>
+                                    <td>
+                                        <strong>@item.Title</strong>
+                                        @if (!string.IsNullOrWhiteSpace(item.Section))
+                                        {
+                                            <div>@item.Section</div>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(item.Location))
+                                        {
+                                            <div class="finding-detail"><strong>ตำแหน่งที่พบ</strong> @item.Location.Trim()</div>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(item.Cwe))
+                                        {
+                                            <div class="finding-detail"><strong>CWE</strong> @item.Cwe.Trim()</div>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(item.Description))
+                                        {
+                                            <div class="finding-detail"><strong>รายละเอียด</strong> @item.Description.Trim()</div>
+                                        }
+                                    </td>
+                                    <td>@SecurityValues.StatusLabel(item.Status)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
                 }
             }
         </section>
