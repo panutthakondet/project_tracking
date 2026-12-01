@@ -137,7 +137,6 @@ html body main.route-controller-securityscans.route-action-index .security-works
 .security-workspace .security-system[data-system-kind="iOS"] { --security-card-tone: var(--pt-chart-info, #0e9393); }
 .security-workspace .security-system {
     border-color: color-mix(in srgb, var(--security-card-tone) 45%, #fff);
-    border-left: 4px solid var(--security-card-tone);
 }
 .security-workspace .security-system > .security-card-head {
     background: color-mix(in srgb, var(--security-card-tone) 9%, #fff);
@@ -230,7 +229,7 @@ html body main .security-center .security-workflow-button:hover{border-color:var
 :is(.security-website-part,.security-finding-origin)[data-section="WebInfo"]{--website-area-color:var(--pt-chart-primary,#2996f3)}
 :is(.security-website-part,.security-finding-origin)[data-section="WebMember"]{--website-area-color:var(--pt-chart-teal,#14b8a6)}
 :is(.security-website-part,.security-finding-origin)[data-section="WebAdmin"]{--website-area-color:var(--pt-chart-purple,#9655ff)}
-html body main .security-center .security-website-part[data-section]{border-color:color-mix(in srgb,var(--website-area-color) 45%,var(--pt-border,#c2ccd8));border-left:4px solid var(--website-area-color);background:color-mix(in srgb,var(--website-area-color) 7%,var(--pt-surface,#fff));color:var(--pt-surface-contrast,#17212b)}
+html body main .security-center .security-website-part[data-section]{border-color:color-mix(in srgb,var(--website-area-color) 45%,var(--pt-border,#c2ccd8));background:color-mix(in srgb,var(--website-area-color) 7%,var(--pt-surface,#fff));color:var(--pt-surface-contrast,#17212b)}
 html body main .security-center .security-website-part[data-section]>summary{border-radius:6px;background:color-mix(in srgb,var(--website-area-color) 10%,var(--pt-surface,#fff));padding:12px;align-items:center}
 
 .security-delete-system{margin:0;padding:0}
