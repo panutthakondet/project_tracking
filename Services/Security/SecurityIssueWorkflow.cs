@@ -13,18 +13,37 @@ public static class SecurityIssueWorkflow
         "PASS"=>"VerifiedFixed", "REJECT"=>"AcceptedRisk", _=>issue.DevStatus=="FIXED"?"FixedPendingVerification":"InProgress"
     };
 
-    // Source links store finding IDs, so return the latest completed scan containing a linked finding.
+    public sealed record ScanIssueReference(long ScanId, long ObservationId, string Severity, string Title);
+
     public static async Task<Dictionary<int,long>> ScanLinksAsync(AppDbContext db,int projectId,int[] issueIds)
+        => (await ScanIssueReferencesAsync(db, projectId, issueIds))
+            .ToDictionary(pair => pair.Key, pair => pair.Value.ScanId);
+
+    public static async Task<Dictionary<int, ScanIssueReference>> ScanIssueReferencesAsync(
+        AppDbContext db, int projectId, int[] issueIds)
     {
-        var rows=await (from link in db.SecurityFindingIssueLinkRows.AsNoTracking()
+        if (issueIds.Length == 0) return new();
+
+        var rows = await (from link in db.SecurityFindingIssueLinkRows.AsNoTracking()
             join finding in db.SecurityFindingRows on link.FindingId equals finding.Id
             join system in db.SecuritySystemRows on finding.SystemId equals system.Id
             join observation in db.SecurityScanFindingRows on finding.Id equals observation.FindingId
             join scan in db.SecurityScanRows on observation.ScanId equals scan.Id
-            where issueIds.Contains(link.IssueId)&&system.ProjectId==projectId&&scan.Status=="Completed"
-            orderby scan.CreatedAt descending,scan.Id descending
-            select new{link.IssueId,ScanId=scan.Id}).ToListAsync();
-        return rows.GroupBy(x=>x.IssueId).ToDictionary(g=>g.Key,g=>g.First().ScanId);
+            where issueIds.Contains(link.IssueId) && system.ProjectId == projectId && scan.Status == "Completed"
+            orderby scan.CreatedAt descending, scan.Id descending
+            select new { link.IssueId, ScanId = scan.Id, ObservationId = observation.Id, observation.Severity, observation.Title })
+            .ToListAsync();
+
+        return rows.GroupBy(row => row.IssueId).ToDictionary(group => group.Key, group =>
+        {
+            var latestScanId = group.First().ScanId;
+            var first = group.Where(row => row.ScanId == latestScanId)
+                .OrderByDescending(row => SecurityValues.Rank(row.Severity))
+                .ThenBy(row => row.Title, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(row => row.ObservationId)
+                .First();
+            return new ScanIssueReference(first.ScanId, first.ObservationId, first.Severity, first.Title);
+        });
     }
 
     // Stage with the Issue change; the caller saves both in the same SaveChanges transaction.

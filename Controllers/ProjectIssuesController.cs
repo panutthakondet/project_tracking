@@ -96,7 +96,6 @@ namespace ProjectTracking.Controllers
                 return View(new List<ProjectIssue>());
 
             var issues = await GetIssues(projectId.Value, empName, issueStatus: TesterIssueStatuses.Any(x=>x.Value==selectedStatus)?selectedStatus:null, devStatus: ProgrammerDevStatuses.Any(x=>x.Value==selectedStatus)?selectedStatus:null);
-            ViewBag.SecurityScanLinks = await SecurityIssueWorkflow.ScanLinksAsync(_context, projectId.Value, issues.Select(x=>x.IssueId).ToArray());
             return View(issues);
         }
 
@@ -744,11 +743,24 @@ namespace ProjectTracking.Controllers
             if (!string.IsNullOrWhiteSpace(devStatus))
                 query = query.Where(i => i.DevStatus == devStatus);
 
-            return await query
+            var issues = await query
                 .OrderByDescending(i => i.IsReopen)
                 .ThenByDescending(i => i.IssuePriority == "URGENT")
                 .ThenBy(i => i.IssueId)
                 .ToListAsync();
+
+            var references = await SecurityIssueWorkflow.ScanIssueReferencesAsync(
+                _context, projectId, issues.Select(issue => issue.IssueId).ToArray());
+            ViewBag.SecurityScanLinks = references.ToDictionary(pair => pair.Key, pair => pair.Value.ScanId);
+
+            return issues.Where(issue => references.ContainsKey(issue.IssueId))
+                .Select(issue => (Issue: issue, Reference: references[issue.IssueId]))
+                .OrderByDescending(row => SecurityValues.Rank(row.Reference.Severity))
+                .ThenBy(row => row.Reference.Title, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(row => row.Reference.ObservationId)
+                .Select(row => row.Issue)
+                .Concat(issues.Where(issue => !references.ContainsKey(issue.IssueId)))
+                .ToList();
         }
 
         private (int? ProjectId, string? EmpName) ResolveIndexFilters(
