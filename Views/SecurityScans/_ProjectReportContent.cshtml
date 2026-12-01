@@ -147,7 +147,8 @@
                                         }
                                         @if (!string.IsNullOrWhiteSpace(item.Location))
                                         {
-                                            <div class="finding-detail"><strong>ตำแหน่งที่พบ</strong> @item.Location.Trim()</div>
+                                            var locations = item.Location.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+                                            <div class="finding-detail finding-locations"><strong>ตำแหน่งที่พบ</strong> @string.Join(" · ", locations)</div>
                                         }
                                         @if (!string.IsNullOrWhiteSpace(item.Cwe))
                                         {

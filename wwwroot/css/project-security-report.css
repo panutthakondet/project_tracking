@@ -14,6 +14,7 @@
 .security-report-content .finding-table :is(th, td):first-child { text-align: center; }
 .security-report-content .finding-group-title { font-size: 14pt; margin: .7em 0 .2em; break-after: avoid; }
 .security-report-content .finding-detail { line-height: 1.18; white-space: pre-line; }
+.security-report-content .finding-locations { white-space: normal; overflow-wrap: anywhere; }
 .security-report-content .risk-chart { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; align-items: center; gap: .55rem .8rem; }
 .security-report-content .risk-track { height: .8rem; border-radius: .4rem; background: var(--bs-tertiary-bg, #e9ecef); }
 .security-report-content .risk-bar { display: block; height: 100%; border-radius: inherit; background: var(--risk-color); }
