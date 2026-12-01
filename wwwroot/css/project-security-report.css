@@ -44,3 +44,53 @@
     margin-block: 5px 2px;
     line-height: 1.2;
 }
+
+.security-report-content .report-metrics {
+    display: grid;
+    gap: 6px;
+    margin: 6px 0 8px;
+}
+
+.security-report-content .report-metrics--summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.security-report-content .report-metrics--comparison { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.security-report-content .report-metrics > div {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 2px;
+    padding: 6px 9px;
+    background: #f1f5f9;
+    border: 1px solid #dbe4ec;
+    border-radius: 6px;
+    line-height: 1.2;
+}
+
+.security-report-content .report-metrics dt { font-weight: 400; }
+.security-report-content .report-metrics dd {
+    margin: 0;
+    font-size: 21pt;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+.security-report-content .report-metric-priority dd { color: #a81939; }
+
+.security-report-content .report-overview-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+}
+.security-report-content .report-overview-columns h3 { margin: 0 0 4px; font-size: 14pt; }
+.security-report-content .report-overview-columns .status-summary { margin: 0; line-height: 1.2; }
+.security-report-content .report-overview-columns .status-summary dd { text-align: end; font-variant-numeric: tabular-nums; }
+.security-report-content .report-overview-columns .risk-chart { gap: 3px 7px; }
+.security-report-content .report-overview-columns .risk-track { height: 6px; }
+.security-report-content .report-comparison > p { margin: 3px 0; line-height: 1.2; }
+
+@media screen and (max-width: 560px) {
+    .security-report-content .report-overview-columns { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media print {
+    .security-report-content :is(.report-metrics, .report-overview-columns) { break-inside: avoid; }
+    .security-report-content .report-metrics > div { print-color-adjust: exact; }
+}
