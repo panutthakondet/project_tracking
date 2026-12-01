@@ -329,3 +329,5 @@ html body main .security-center .security-website-part[data-section]>summary{bor
 .security-application-platforms > section:empty {
     display: none;
 }
+
+.security-system-form [data-website-system-field][hidden] { display: none; }

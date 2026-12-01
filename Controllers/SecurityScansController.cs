@@ -69,7 +69,7 @@ public class SecurityScansController(AppDbContext db,SecurityStorage storage,Sec
         var scanIds=page.Scans.Select(x=>x.Id).ToArray();
         page.WebsiteScanParts=await db.SecurityWebsiteScanParts.AsNoTracking().Where(x=>scanIds.Contains(x.ScanId)).ToListAsync(ct);
         // Legacy systems remain separate, preserving versions, reports and Issue links.
-        foreach(var web in systems.Where(x=>!SecurityValues.IsMobile(x.Kind))){
+        foreach(var web in systems.Where(x=>x.Kind!="Application"&&!SecurityValues.IsMobile(x.Kind))){
             if(!page.WebsiteTargets.Any(x=>x.SystemId==web.Id)&&!string.IsNullOrWhiteSpace(web.TargetUrl))page.WebsiteTargets.Add(new(){SystemId=web.Id,Section=SecurityValues.LegacySection(web.Kind),TargetUrl=web.TargetUrl,Enabled=true,RequiresLogin=web.RequiresLogin,AuthProfile=web.AuthProfile});
         }
         if(page.CanManage){
@@ -96,7 +96,7 @@ public class SecurityScansController(AppDbContext db,SecurityStorage storage,Sec
         var system=await db.SecuritySystemRows.SingleOrDefaultAsync(x=>x.Id==systemId,ct);
         if(system==null||await AllowedProject(system.ProjectId,ct)==null)return NotFound();
         if(system.Workflow!=SelectedWorkflow)return BadRequest("ระบบอยู่คนละรูปแบบการทำงาน");
-        if(SecurityValues.IsMobile(system.Kind)||!SecurityValues.WebsiteSections.Contains(section))return BadRequest();
+        if(system.Kind=="Application"||SecurityValues.IsMobile(system.Kind)||!SecurityValues.WebsiteSections.Contains(section))return BadRequest();
         if(section=="WebInfo")requiresLogin=false;
         login.AuthenticationType??="Form";login.TokenPath??="token";login.LoginUrl??="";login.Username??="";login.Password??="";login.LoggedInRegex??="";
         login.RequestData??=login.AuthenticationType=="JsonBearer"?"{\"username\":\"{%username%}\",\"password\":\"{%password%}\"}":"username={%username%}&password={%password%}";
@@ -229,29 +229,35 @@ public class SecurityScansController(AppDbContext db,SecurityStorage storage,Sec
     {
         if(await AllowedProject(projectId,ct)==null)return NotFound();
         try{
-            if (kind == "Application")
+            if (kind == "Application" && !string.IsNullOrEmpty(platform))
             {
-                if (platform is not ("Android" or "iOS"))
+                if (!SecurityValues.IsMobile(platform))
                     throw new InvalidOperationException("กรุณาเลือกแพลตฟอร์มของ Application");
+
                 kind = platform;
             }
-            if(string.IsNullOrWhiteSpace(name)||name.Length>160||!SecurityValues.Kinds.Contains(kind))throw new InvalidOperationException("กรอกชื่อระบบและประเภทให้ถูกต้อง");
-            if(!SecurityValues.IsMobile(kind))SecurityScanService.ValidateUrl(targetUrl);
+            var applicationGroup = kind == "Application";
+            if(string.IsNullOrWhiteSpace(name)||name.Length>160||(!applicationGroup&&!SecurityValues.Kinds.Contains(kind)))throw new InvalidOperationException("กรอกชื่อระบบและประเภทให้ถูกต้อง");
+            if(!applicationGroup&&!SecurityValues.IsMobile(kind))SecurityScanService.ValidateUrl(targetUrl);
             if(authProfile?.Length>80||authProfile?.Any(c=>!char.IsAsciiLetterOrDigit(c)&&c!='-'&&c!='_')==true)throw new InvalidOperationException("ชื่อโปรไฟล์ใช้ได้เฉพาะตัวอักษรอังกฤษ ตัวเลข - และ _");
             if(requiresLogin&&string.IsNullOrWhiteSpace(authProfile))throw new InvalidOperationException("กรุณาระบุชื่อโปรไฟล์ Login บนเครื่องสแกน");
             if(workflow is not ("Formal" or "Development"))throw new InvalidOperationException("รูปแบบการทำงานไม่ถูกต้อง");
             SecurityIssueDefaults? issueDefaults=null;
-            if(workflow=="Formal"){
+            if(workflow=="Formal"&&!applicationGroup){
             if(!Can("SecurityScans.CreateIssues")||!Can("ProjectIssues.Create"))throw new InvalidOperationException("ต้องมีสิทธิ์สร้าง Issue จากผลสแกน และ ProjectIssues.Create เพื่อกำหนดสร้าง Issue อัตโนมัติ");
             if(!assignedEmpId.HasValue||!await db.Employees.AnyAsync(x=>x.EmpId==assignedEmpId&&x.Status=="ACTIVE",ct))throw new InvalidOperationException("เลือกผู้รับผิดชอบที่ยังใช้งาน");
             if(!startDate.HasValue||!endDate.HasValue||startDate.Value==default||endDate.Value.Date<startDate.Value.Date)throw new InvalidOperationException("ระบุวันที่เริ่มและสิ้นสุดการแก้ไข โดยสิ้นสุดต้องไม่ก่อนวันเริ่ม");
             issueDefaults=new(){AssignedEmpId=assignedEmpId.Value,StartDate=startDate.Value.Date,EndDate=endDate.Value.Date,CreatedBy=UserId,CreatorEmpId=await EmployeeId(ct)};
             }
             await using var tx=await db.Database.BeginTransactionAsync(ct);
-            var system=new SecuritySystem{Workflow=workflow,ProjectId=projectId,Name=name.Trim(),Kind=kind,TargetUrl=SecurityValues.IsMobile(kind)?null:targetUrl?.Trim(),RequiresLogin=requiresLogin,AuthProfile=authProfile,CreatedBy=UserId};
+            if (applicationGroup && await db.SecuritySystemRows.AnyAsync(x =>
+                x.ProjectId == projectId && x.Workflow == workflow && x.Kind == "Application", ct))
+                throw new InvalidOperationException("โครงการนี้มีระบบ Application แล้ว");
+
+            var system=new SecuritySystem{Workflow=workflow,ProjectId=projectId,Name=name.Trim(),Kind=kind,TargetUrl=applicationGroup||SecurityValues.IsMobile(kind)?null:targetUrl?.Trim(),RequiresLogin=requiresLogin,AuthProfile=authProfile,CreatedBy=UserId};
             db.SecuritySystemRows.Add(system);await db.SaveChangesAsync(ct);
             if(issueDefaults!=null){issueDefaults.SystemId=system.Id;db.SecurityIssueDefaults.Add(issueDefaults);}
-            await db.SaveChangesAsync(ct);await tx.CommitAsync(ct);TempData["Success"]=workflow=="Development"?"เพิ่มระบบสำหรับสแกนระหว่างพัฒนาแล้ว ไม่สร้าง Issue":"เพิ่มระบบแล้ว ผลสแกน Critical / High / Medium / Low จะสร้าง Issue อัตโนมัติ";
+            await db.SaveChangesAsync(ct);await tx.CommitAsync(ct);TempData["Success"]=applicationGroup?"เพิ่มระบบ Application แล้ว":workflow=="Development"?"เพิ่มระบบสำหรับสแกนระหว่างพัฒนาแล้ว ไม่สร้าง Issue":"เพิ่มระบบแล้ว ผลสแกน Critical / High / Medium / Low จะสร้าง Issue อัตโนมัติ";
         }catch(InvalidOperationException e){TempData["Error"]=e.Message;}
         return RedirectToAction(nameof(Index),new{projectId,workflow=SelectedWorkflow});
     }
@@ -259,6 +265,7 @@ public class SecurityScansController(AppDbContext db,SecurityStorage storage,Sec
     public async Task<IActionResult> AddVersion(long systemId,string versionName,string? buildNumber,string? gitCommit,string environment,string? changeNotes,IFormFile? application,CancellationToken ct)
     {
         var system=await db.SecuritySystemRows.SingleOrDefaultAsync(x=>x.Id==systemId,ct);if(system==null||await AllowedProject(system.ProjectId,ct)==null)return NotFound();
+        if(system.Kind=="Application")return BadRequest("เพิ่มเวอร์ชันใน Android หรือ iOS");
         if(system.Workflow!=SelectedWorkflow)return BadRequest("ระบบอยู่คนละรูปแบบการทำงาน");
         string? key=null;var committed=false;
         try{

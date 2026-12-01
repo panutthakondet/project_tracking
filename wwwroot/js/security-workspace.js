@@ -59,6 +59,18 @@
             sync();
         });sync();
     });
+    root.querySelectorAll('[data-project-system-kind]').forEach(select => {
+        const fields = Array.from(select.form.querySelectorAll('[data-website-system-field]'));
+        const sync = () => {
+            const website = select.value === 'Website';
+            fields.forEach(field => {
+                field.hidden = !website;
+                field.querySelectorAll('input, select').forEach(input => { input.disabled = !website; });
+            });
+        };
+        select.addEventListener('change', sync);
+        sync();
+    });
     const storageKey='security-system-open:'+root.dataset.projectId+':'+(root.dataset.workflow||'Formal');
     const systems=Array.from(root.querySelectorAll('[data-system-id]'));
     try{const saved=sessionStorage.getItem(storageKey);systems.forEach(system=>{if(system.dataset.systemId===saved){

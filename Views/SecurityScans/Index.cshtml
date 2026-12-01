@@ -30,26 +30,27 @@
     @if (Model.CanManage)
     {
         <details class="security-card security-add-system">
-            <summary>＋ เพิ่ม Website</summary>
+            <summary>＋ เพิ่มระบบในโครงการ</summary>
             <partial name="_AddProjectSystem" model="@(ValueTuple.Create(Model, (string?)null))" />
         </details>
     }
 
-    @foreach (var website in Model.Systems.Where(system => !SecurityValues.IsMobile(system.Kind)))
+    @foreach (var website in Model.Systems.Where(system => system.Kind != "Application" && !SecurityValues.IsMobile(system.Kind)))
     {
         <partial name="_ProjectSystemCard" model="(Model, website)" />
     }
 
     @{
+        var applicationGroup = Model.Systems.FirstOrDefault(system => system.Kind == "Application");
         var applicationSystems = Model.Systems.Where(system => SecurityValues.IsMobile(system.Kind)).ToList();
     }
-    @if (Model.CanManage || applicationSystems.Count > 0)
+    @if (applicationGroup != null || applicationSystems.Count > 0)
     {
         <details class="security-card security-system security-application" data-system-kind="Application" data-application-group>
             <summary class="security-card-head">
                 <div class="security-system-title">
                     <span class="security-system-icon" aria-hidden="true">▣</span>
-                    <h2>Application</h2>
+                    <div><h2>@(applicationGroup?.Name ?? "Application")</h2><span class="security-chip">Application</span></div>
                 </div>
                 <div class="security-system-overview">
                     <span class="security-chip">@applicationSystems.Select(system => system.Kind).Distinct().Count() แพลตฟอร์ม</span>
