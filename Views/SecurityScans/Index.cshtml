@@ -129,7 +129,7 @@
         <label>ค้นหา<input type="search" class="form-control" data-history-search placeholder="ชื่อระบบ เวอร์ชัน หรือเลขรอบ" /></label>
         <label>สถานะ<select class="form-select" data-history-status><option value="">ทุกสถานะ</option>@foreach(var state in new[]{"Queued","Running","Processing","Completed","Failed","Cancelled"}){<option value="@state">@SecurityValues.StatusLabel(state)</option>}</select></label>
     </div>
-    <div class="table-responsive security-history-table" tabindex="0" role="region" aria-label="ตารางประวัติรอบสแกน">
+    <div class="security-history-table" tabindex="0" role="region" aria-label="ตารางประวัติรอบสแกน">
         <table class="table">
             <thead>
                 <tr>
