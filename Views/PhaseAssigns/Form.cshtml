@@ -7,9 +7,10 @@
 }
 
 <!DOCTYPE html>
-<html>
+<html lang="th">
 <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>บันทึกภายใน</title>
 
     <link rel="stylesheet" href="~/css/report-font.css" asp-append-version="true" />
@@ -27,11 +28,23 @@
         body {
             margin: 0;
             color: #111;
-            background: #fff;
+            background: #edf1f6;
             font-family: var(--pt-readable-thai-font);
             font-size: 14pt;
             font-weight: 400;
             line-height: 1.36;
+        }
+
+        .phase-assign-report {
+            background: #fff;
+            max-width: 210mm;
+            margin: 0 auto 24px;
+            padding: 14mm clamp(16px, 4vw, 16mm);
+        }
+
+        @@media print {
+            body { background: #fff; }
+            .phase-assign-report { padding: 0; margin: 0; max-width: none; }
         }
 
         .header {
@@ -157,6 +170,7 @@
 </head>
 
 <body onload="document.fonts.ready.then(() => window.print())">
+<main class="phase-assign-report">
 
     <!-- HEADER -->
     <div class="header">
@@ -278,5 +292,6 @@
     </table>
     </div>
 
+</main>
 </body>
 </html>
