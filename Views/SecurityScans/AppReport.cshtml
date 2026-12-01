@@ -1,0 +1,109 @@
+@model ProjectTracking.ViewModels.Security.ProjectSecurityReport
+@using ProjectTracking.Services.Security
+@{
+    ViewData["Title"] = "ผลสแกน App รวม";
+    var workflow = (string)ViewBag.Workflow;
+    var platform = (string)ViewBag.Platform;
+    var findings = Model.Groups
+        .Where(group => platform == "All" || group.Category == platform)
+        .SelectMany(group => group.Findings.Select(finding => (Platform: group.Category, Finding: finding)))
+        .OrderByDescending(row => SecurityValues.Rank(row.Finding.Severity))
+        .ThenBy(row => row.Finding.IssueNumber ?? int.MaxValue)
+        .ThenBy(row => row.Finding.Title, StringComparer.OrdinalIgnoreCase)
+        .ThenBy(row => row.Platform)
+        .ToList();
+    var counts = findings.ToLookup(row => row.Finding.Severity);
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/security-center.css" asp-append-version="true" />
+}
+<div class="security-center">
+    <header class="index-hero">
+        <div class="index-hero__content">
+            <h1 class="index-title">ผลสแกน App รวม</h1>
+            <p class="index-subtitle">@Model.ProjectName · @(workflow == "Formal" ? "สแกนจริง" : "สแกนระหว่างพัฒนา")</p>
+        </div>
+        <div class="index-actions">
+            <a class="btn btn-outline-light" asp-action="Index" asp-route-projectId="@Model.ProjectId"
+               asp-route-workflow="@workflow">กลับศูนย์สแกน</a>
+        </div>
+    </header>
+
+    <section class="security-card">
+        <h2>รอบล่าสุดของแต่ละแพลตฟอร์ม</h2>
+        <ul class="mb-2">
+            @foreach (var group in Model.Groups)
+            {
+                <li>
+                    <strong>@group.Category</strong> ·
+                    @if (group.Run is { } run)
+                    {
+                        <a asp-action="Scan" asp-route-id="@run.Scan.Id">รอบ #@run.Scan.Id</a>
+                        <span>· @SecurityValues.StatusLabel(run.Scan.Status) · @SecurityDisplayDate.Utc(run.Scan.CreatedAt)</span>
+                    }
+                    else
+                    {
+                        <span>ยังไม่มีรอบสแกน</span>
+                    }
+                </li>
+            }
+        </ul>
+        @if (Model.Groups.Any(group => group.Run?.Scan.Status != "Completed"))
+        {
+            <p role="status" class="mb-0">ผลยังไม่ครบทั้งสองแพลตฟอร์ม แสดงเฉพาะผลจากรอบที่สแกนเสร็จในรายการข้างต้น</p>
+        }
+    </section>
+
+    <nav class="security-inline" aria-label="กรองผลตามแพลตฟอร์ม">
+        @foreach (var option in new[] { "All", "Android", "iOS" })
+        {
+            <a class="btn @(platform == option ? "btn-primary" : "btn-outline-primary")" asp-action="AppReport"
+               asp-route-projectId="@Model.ProjectId" asp-route-workflow="@workflow" asp-route-platform="@option"
+               aria-current="@(platform == option ? "page" : null)">@(option == "All" ? "ทั้งหมด" : option)</a>
+        }
+    </nav>
+    <div class="security-summary security-risk-summary">
+        @foreach (var severity in new[] { "Critical", "High", "Medium", "Low", "Info" })
+        {
+            <div data-severity="@severity.ToLowerInvariant()"><strong>@counts[severity].Count()</strong> @severity</div>
+        }
+    </div>
+
+    @if (findings.Count == 0)
+    {
+        <p class="security-card">ไม่มีประเด็นจากผลสแกนที่แสดงอยู่</p>
+    }
+    @foreach (var (sourcePlatform, finding) in findings)
+    {
+        <article class="security-card security-finding">
+            <header class="security-card-head" data-severity="@finding.Severity.ToLowerInvariant()">
+                <h2>@finding.Severity · @finding.Title</h2>
+                <span>@sourcePlatform · @SecurityValues.StatusLabel(finding.Status)
+                    @if (!string.IsNullOrWhiteSpace(finding.IssueCode))
+                    {
+                        <strong> · @finding.IssueCode</strong>
+                    }
+                </span>
+            </header>
+            <p class="security-text">@finding.Description</p>
+            @if (!string.IsNullOrWhiteSpace(finding.Location))
+            {
+                <p class="security-text"><strong>ตำแหน่งที่พบ</strong><br />@finding.Location</p>
+            }
+            @foreach (var (label, content) in new[]
+            {
+                ("หลักฐาน", finding.Evidence),
+                ("แนวทางแก้ไข", finding.Remediation),
+                ("เอกสารอ้างอิง", finding.References)
+            })
+            {
+                if (string.IsNullOrWhiteSpace(content)) continue;
+
+                <details>
+                    <summary>@label</summary>
+                    <p class="security-text">@content</p>
+                </details>
+            }
+        </article>
+    }
+</div>

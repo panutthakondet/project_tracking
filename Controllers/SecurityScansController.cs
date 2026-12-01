@@ -46,6 +46,22 @@ public class SecurityScansController(AppDbContext db,SecurityStorage storage,Sec
         return View(await ProjectSecurityReportReader.ReadAsync(db, project, ct));
     }
 
+    [HttpGet]
+    public async Task<IActionResult> AppReport(int projectId, CancellationToken ct,
+        string workflow = "Formal", string platform = "All")
+    {
+        if (workflow is not ("Formal" or "Development") || platform is not ("All" or "Android" or "iOS"))
+            return BadRequest();
+
+        var project = await AllowedProject(projectId, ct);
+        if (project == null) return NotFound();
+
+        ViewBag.Workflow = workflow;
+        ViewBag.Platform = platform;
+        return View(await ProjectSecurityReportReader.ReadAsync(db, project, ct,
+            mobileOnly: true, reportWorkflow: workflow));
+    }
+
     public async Task<IActionResult> Index(int projectId,CancellationToken ct,string workflow="Formal")
     {
         if(workflow is not ("Formal" or "Development"))return BadRequest();

@@ -11,6 +11,8 @@
             <p class="index-subtitle">@Model.Project.ProjectDisplayName</p>
         </div>
         <div class="index-actions">
+            <a class="btn btn-outline-light" asp-action="AppReport" asp-route-projectId="@Model.Project.ProjectId"
+               asp-route-workflow="@Model.Workflow">ผลสแกน App รวม</a>
             <a class="btn btn-outline-light" asp-controller="Projects" asp-action="Index" asp-route-projectId="@Model.Project.ProjectId">กลับโครงการ</a>
         </div>
     </header>

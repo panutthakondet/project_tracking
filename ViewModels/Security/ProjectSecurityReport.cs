@@ -9,6 +9,8 @@ public sealed record ProjectSecurityReportGroup(string Category, SecurityScanRun
 public sealed record ProjectSecurityReportFinding(string Title, string Severity, string Section, string Status,
     bool? IsNew, string Location, string? Cwe, string Description)
 {
+    public string? IssueCode { get; init; }
+    public int? IssueNumber { get; init; }
     public string? Evidence { get; init; }
     public string? Remediation { get; init; }
     public string? References { get; init; }

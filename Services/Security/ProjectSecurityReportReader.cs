@@ -12,14 +12,15 @@ public static class ProjectSecurityReportReader
         ?? await db.Employees.Where(employee => employee.LoginUserId == userId)
             .Select(employee => (int?)employee.EmpId).FirstOrDefaultAsync(ct);
 
-    public static async Task<ProjectSecurityReport> ReadAsync(AppDbContext db, Project project, CancellationToken ct, SecurityScanRun? selectedRun = null)
+    public static async Task<ProjectSecurityReport> ReadAsync(AppDbContext db, Project project, CancellationToken ct, SecurityScanRun? selectedRun = null, bool mobileOnly = false, string? reportWorkflow = null)
     {
         var projectId = project.ProjectId;
-        var workflow = selectedRun?.Scan.Workflow ?? "Formal";
+        var workflow = selectedRun?.Scan.Workflow ?? reportWorkflow ?? "Formal";
         var runs = await (from scan in db.SecurityScanRows.AsNoTracking()
                           join version in db.SecurityVersionRows on scan.VersionId equals version.Id
                           join system in db.SecuritySystemRows on version.SystemId equals system.Id
                           where system.ProjectId == projectId && scan.Workflow == workflow
+                              && (!mobileOnly || system.Kind == "Android" || system.Kind == "iOS")
                           select new { Scan = scan, system.Kind, version.SystemId, version.Environment }).ToListAsync(ct);
         var scanIds = runs.Select(row => row.Scan.Id).ToArray();
         var parts = await db.SecurityWebsiteScanParts.AsNoTracking()
@@ -43,7 +44,7 @@ public static class ProjectSecurityReportReader
                 .Concat(pair.Previous?.Scans ?? Array.Empty<SecurityScan>()))
             .Where(scan => scan.Status == "Completed").Select(scan => scan.Id).ToArray();
 
-        var includeDetails = selectedRun != null;
+        var includeDetails = selectedRun != null || mobileOnly;
         var findings = await (from observation in db.SecurityScanFindingRows.AsNoTracking()
                               join finding in db.SecurityFindingRows on observation.FindingId equals finding.Id
                               where completedIds.Contains(observation.ScanId)
@@ -67,7 +68,8 @@ public static class ProjectSecurityReportReader
             .Where(issue => issue.ProjectId == projectId && issueIds.Contains(issue.IssueId))
             .ToDictionaryAsync(issue => issue.IssueId, ct);
 
-        var groups = SecurityValues.Kinds.Where(category => selectedRun == null || comparisons.ContainsKey(category)).Select(category =>
+        var groups = SecurityValues.Kinds.Where(category => (!mobileOnly || SecurityValues.IsMobile(category))
+            && (selectedRun == null || comparisons.ContainsKey(category))).Select(category =>
         {
             comparisons.TryGetValue(category, out var comparison);
             var run = comparison.Latest;
@@ -84,13 +86,18 @@ public static class ProjectSecurityReportReader
                 .Select(group =>
                 {
                     var item = group.First();
-                    var status = item.LatestIssueId is int issueId && issues.TryGetValue(issueId, out var issue)
-                        ? SecurityIssueWorkflow.CurrentReviewStatus(issue) : item.ReviewStatus;
+                    var issue = item.LatestIssueId is int issueId ? issues.GetValueOrDefault(issueId) : null;
+                    var status = issue != null ? SecurityIssueWorkflow.CurrentReviewStatus(issue) : item.ReviewStatus;
                     return new ProjectSecurityReportFinding(item.Title, item.Severity,
                         SecurityValues.SectionLabel(group.Key.Section), status,
                         previousKeys == null ? null : !previousKeys.Contains(group.Key),
-                        item.Location, item.Cwe, item.Description)
+                        mobileOnly
+                            ? string.Join("\n", group.SelectMany(row => SecurityFindingGrouping.Locations(row.Location))
+                                .Where(location => !string.IsNullOrWhiteSpace(location)).Distinct(StringComparer.Ordinal))
+                            : item.Location, item.Cwe, item.Description)
                     {
+                        IssueCode = issue?.IssueCode,
+                        IssueNumber = issue?.ProjectIssueNumber,
                         Evidence = item.Evidence,
                         Remediation = item.Remediation,
                         References = item.References
