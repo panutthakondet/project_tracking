@@ -74,40 +74,45 @@
     @foreach (var group in Model.Groups.Where(group => group.Run != null && group.Findings.Count > 0))
     {
         <section class="report-scan-group">
-            <h2>@group.Category · @group.Findings.Count รายการ</h2>
-            @{ var run = group.Run!; }
-            <div class="report-scan-meta">
-                <p>
-                    <a asp-controller="SecurityScans" asp-action="Scan" asp-route-id="@run.Scan.Id">รอบ #@run.Scan.Id</a>
-                    · @SecurityValues.StatusLabel(run.Scan.Status)
-                </p>
-                @if (group.PreviousScanId is long previousId)
-                {
-                    <p>เทียบกับ <a asp-controller="SecurityScans" asp-action="Scan" asp-route-id="@previousId">รอบ #@previousId</a>
-                        · พบใหม่ @group.Findings.Count(item => item.IsNew == true)
-                        · ยังพบอยู่ @group.Findings.Count(item => item.IsNew == false)
-                        · ไม่พบซ้ำ @group.NotSeenAgain</p>
-                }
-                else
-                {
-                    <p>ยังเปรียบเทียบผลของประเภทนี้ไม่ได้</p>
-                }
-                @if (run.Scan.Status != "Completed")
-                {
-                    <p>ผลยังไม่ครบ สรุปได้เฉพาะส่วนที่สแกนเสร็จแล้ว</p>
-                }
-                @if (run.Parts.Count > 0)
-                {
-                    <ul>
-                        @foreach (var scan in run.Scans)
-                        {
-                            <li>@SecurityValues.SectionLabel(run.Section(scan.Id)) · @SecurityValues.StatusLabel(scan.Status)</li>
-                        }
-                    </ul>
-                }
-            </div>
             @{
+                var run = group.Run!;
                 var isWebsite = group.Category == "Website";
+            }
+            @if (!isWebsite)
+            {
+                <h2>@group.Category · @group.Findings.Count รายการ</h2>
+                <div class="report-scan-meta">
+                    <p>
+                        <a asp-controller="SecurityScans" asp-action="Scan" asp-route-id="@run.Scan.Id">รอบ #@run.Scan.Id</a>
+                        · @SecurityValues.StatusLabel(run.Scan.Status)
+                    </p>
+                    @if (group.PreviousScanId is long previousId)
+                    {
+                        <p>เทียบกับ <a asp-controller="SecurityScans" asp-action="Scan" asp-route-id="@previousId">รอบ #@previousId</a>
+                            · พบใหม่ @group.Findings.Count(item => item.IsNew == true)
+                            · ยังพบอยู่ @group.Findings.Count(item => item.IsNew == false)
+                            · ไม่พบซ้ำ @group.NotSeenAgain</p>
+                    }
+                    else
+                    {
+                        <p>ยังเปรียบเทียบผลของประเภทนี้ไม่ได้</p>
+                    }
+                    @if (run.Scan.Status != "Completed")
+                    {
+                        <p>ผลยังไม่ครบ สรุปได้เฉพาะส่วนที่สแกนเสร็จแล้ว</p>
+                    }
+                    @if (run.Parts.Count > 0)
+                    {
+                        <ul>
+                            @foreach (var scan in run.Scans)
+                            {
+                                <li>@SecurityValues.SectionLabel(run.Section(scan.Id)) · @SecurityValues.StatusLabel(scan.Status)</li>
+                            }
+                        </ul>
+                    }
+                </div>
+            }
+            @{
                 var tableHeadings = isWebsite
                     ? new[] { "Website Admin", "Website Information", "Website Member" }
                     : new[] { "รายการที่พบใหม่", "รายการที่ยังพบอยู่", "รายการจากรอบล่าสุด" };
@@ -131,7 +136,31 @@
                 var findingGroup = tables[heading];
                 if (!findingGroup.Any()) continue;
 
-                <h3 class="finding-group-title">@heading · @findingGroup.Count() รายการ</h3>
+                @if (isWebsite)
+                {
+                    var section = heading switch
+                    {
+                        "Website Admin" => "WebAdmin",
+                        "Website Member" => "WebMember",
+                        _ => "WebInfo"
+                    };
+                    var sectionScan = run.Scans.FirstOrDefault(scan => run.Section(scan.Id) == section) ?? run.Scan;
+                    <h2 class="finding-group-title">@heading · @findingGroup.Count() รายการ</h2>
+                    <div class="report-scan-meta">
+                        <p><a asp-controller="SecurityScans" asp-action="Scan" asp-route-id="@sectionScan.Id">รอบ #@sectionScan.Id</a>
+                            · @SecurityValues.StatusLabel(sectionScan.Status)</p>
+                        @if (group.PreviousScanId is long previousWebsiteId)
+                        {
+                            <p>เทียบกับ <a asp-controller="SecurityScans" asp-action="Scan" asp-route-id="@previousWebsiteId">รอบ #@previousWebsiteId</a>
+                                · พบใหม่ @findingGroup.Count(item => item.IsNew == true)
+                                · ยังพบอยู่ @findingGroup.Count(item => item.IsNew == false)</p>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <h3 class="finding-group-title">@heading · @findingGroup.Count() รายการ</h3>
+                }
                 <table class="finding-table" aria-label="@heading">
                     <colgroup>
                         <col class="finding-number-column" />
