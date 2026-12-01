@@ -54,14 +54,10 @@
             </section>
         </div>
     </section>
-    <section class="report-comparison">
-        <h2>เทียบกับรอบสแกนจริงก่อนหน้า</h2>
-        @if (compared.Count == 0)
-        {
-            <p>ยังไม่มีคู่รอบที่สแกนเสร็จและมีขอบเขตเดียวกัน</p>
-        }
-        else
-        {
+    @if (compared.Count > 0)
+    {
+        <section class="report-comparison">
+            <h2>เทียบกับรอบสแกนจริงก่อนหน้า</h2>
             <p>เปรียบเทียบได้ @compared.Count จาก @Model.Groups.Count ประเภท</p>
             <dl class="report-metrics report-metrics--comparison">
                 @foreach (var (label, count) in changes)
@@ -69,8 +65,8 @@
                     <div><dt>@label</dt><dd>@count</dd></div>
                 }
             </dl>
-        }
-    </section>
+        </section>
+    }
     @foreach (var group in Model.Groups.Where(group => group.Run != null && group.Findings.Count > 0))
     {
         <section class="report-scan-group">
@@ -92,10 +88,6 @@
                             · พบใหม่ @group.Findings.Count(item => item.IsNew == true)
                             · ยังพบอยู่ @group.Findings.Count(item => item.IsNew == false)
                             · ไม่พบซ้ำ @group.NotSeenAgain</p>
-                    }
-                    else
-                    {
-                        <p>ยังเปรียบเทียบผลของประเภทนี้ไม่ได้</p>
                     }
                     @if (run.Scan.Status != "Completed")
                     {
@@ -154,10 +146,6 @@
                             <p>เทียบกับ <a asp-controller="SecurityScans" asp-action="Scan" asp-route-id="@previousWebsiteId">รอบ #@previousWebsiteId</a>
                                 · พบใหม่ @findingGroup.Count(item => item.IsNew == true)
                                 · ยังพบอยู่ @findingGroup.Count(item => item.IsNew == false)</p>
-                        }
-                        else
-                        {
-                            <p>ยังเปรียบเทียบผลของประเภทนี้ไม่ได้</p>
                         }
                     </div>
                     <h3 class="finding-group-title">รายการจากรอบล่าสุด · @findingGroup.Count() รายการ</h3>
