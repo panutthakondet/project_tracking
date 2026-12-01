@@ -89,7 +89,8 @@ public static class ProjectSecurityReportReader
                 .Select(group =>
                 {
                     var item = group.First();
-                    var status = item.LatestIssueId is int issueId && issues.TryGetValue(issueId, out var issue)
+                    var issue = item.LatestIssueId is int issueId ? issues.GetValueOrDefault(issueId) : null;
+                    var status = issue != null
                         ? SecurityIssueWorkflow.CurrentReviewStatus(issue) : item.ReviewStatus;
                     var section = group.Key.Section;
                     if (category == "Website" && string.IsNullOrEmpty(section))
@@ -100,6 +101,7 @@ public static class ProjectSecurityReportReader
                         previousKeys == null ? null : !previousKeys.Contains(group.Key),
                         item.Location, item.Cwe, item.Description)
                     {
+                        IssueCode = issue?.IssueCode,
                         Evidence = item.Evidence,
                         Remediation = item.Remediation,
                         References = item.References
