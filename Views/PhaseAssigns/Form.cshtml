@@ -4,6 +4,18 @@
 @{
     Layout = null;
     var th = new CultureInfo("th-TH");
+    var phase = Model.Phase;
+    var project = phase?.Project;
+    var hasAssignmentPlan = Model.PlanStart.HasValue || Model.PlanEnd.HasValue;
+    var planStart = hasAssignmentPlan ? Model.PlanStart : phase?.PlanStart;
+    var planEnd = hasAssignmentPlan ? Model.PlanEnd : phase?.PlanEnd;
+
+    string ReportDate(DateTime? date) => date?.ToString("dd MMMM yyyy", th) ?? "-";
+    string ReportText(string? value)
+    {
+        var text = ProjectTracking.Services.ProjectRichText.PlainText(value).Trim();
+        return string.IsNullOrWhiteSpace(text) ? "-" : text;
+    }
 }
 
 <!DOCTYPE html>
@@ -96,6 +108,11 @@
         .text-value {
             padding-left: 4px;
             font-weight: 400;
+        }
+
+        .report-multiline {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
         }
 
         .phase-period-row {
@@ -220,6 +237,26 @@
     <div class="row">
         <span class="label">รายละเอียดงานในงวด :</span>
         <span class="text-value">@Model.Role</span>
+    </div>
+
+    <div class="row">
+        <span class="label">รายละเอียด :</span>
+        <span class="text-value report-multiline">@ReportText(project?.ProjectDetail)</span>
+    </div>
+
+    <div class="row">
+        <span class="label">งานนอกเหนือ TOR :</span>
+        <span class="text-value report-multiline">@ReportText(project?.ExtraTorDetail)</span>
+    </div>
+
+    <div class="row">
+        <span class="label">วันที่แผนงาน :</span>
+        <span class="text-value">@ReportDate(planStart) ถึง @ReportDate(planEnd)</span>
+    </div>
+
+    <div class="row">
+        <span class="label">วันที่กำหนดส่งงาน :</span>
+        <span class="text-value">@ReportDate(phase?.PeriodEndDate)</span>
     </div>
 
     <div class="row">
