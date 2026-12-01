@@ -5,7 +5,7 @@
 .security-report-content .status-summary { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 0 0 12px; }
 .security-report-content .status-summary dd { margin: 0; }
 .security-report-content .finding-table { width: 100%; margin: 4px 0 12px; table-layout: fixed; border-collapse: collapse; overflow-wrap: anywhere; }
-.security-report-content .finding-table col.finding-number-column { width: 9%; }
+.security-report-content .finding-table col.finding-number-column { width: 7%; }
 .security-report-content .finding-table col.finding-risk-column { width: 12%; }
 .security-report-content .finding-table col.finding-status-column { width: 15%; }
 .security-report-content .finding-table th,
