@@ -50,11 +50,16 @@
             <summary class="security-card-head">
                 <div class="security-system-title">
                     <span class="security-system-icon" aria-hidden="true">▣</span>
-                    <div><h2>@(applicationGroup?.Name ?? "Application")</h2><span class="security-chip">Application</span></div>
+                    <div class="security-system-copy">
+                        <h2>@(applicationGroup?.Name ?? "Application")</h2>
+                        @if (applicationGroup != null && !string.Equals(applicationGroup.Name, "Application", StringComparison.OrdinalIgnoreCase))
+                        {
+                            <div class="security-system-meta"><span class="security-system-type">Application</span></div>
+                        }
+                    </div>
                 </div>
                 <div class="security-system-overview">
                     <span class="security-chip">@applicationSystems.Select(system => system.Kind).Distinct().Count() แพลตฟอร์ม</span>
-                    <span class="security-expand-hint" aria-hidden="true">เปิดดูรายละเอียด</span>
                 </div>
             </summary>
             <div class="security-application-platforms">

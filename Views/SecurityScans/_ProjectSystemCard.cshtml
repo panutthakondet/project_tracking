@@ -11,7 +11,33 @@
         var savedLogin=workspace.CanManage&&workspace.LoginSettings.TryGetValue(system.Id,out var storedLogin)?storedLogin:null;
         var latestScan=runs.SelectMany(x=>x.Scans).FirstOrDefault(x=>versions.Any(v=>v.Id==x.VersionId));
 }
-        <details class="security-card security-system" name="security-system" data-system-id="@system.Id" data-system-kind="@SecurityValues.Category(system.Kind)"><summary class="security-card-head"><div class="security-system-title"><span class="security-system-icon" aria-hidden="true">@(SecurityValues.IsMobile(system.Kind)?"▣":"◎")</span><div><h2>@system.Name</h2><div class="security-system-meta"><span class="security-chip">@(mobile ? system.Kind : "Website")</span>@if(!string.IsNullOrWhiteSpace(system.TargetUrl)){<span class="security-target">@system.TargetUrl</span>}@if(system.RequiresLogin){<span class="security-login-note">ต้อง Login ก่อนสแกน</span>}</div></div></div><div class="security-system-overview"><span class="security-chip">@versions.Count เวอร์ชัน</span>@if(latestScan!=null){<span class="security-status" data-state="@latestScan.Status">ล่าสุด: @SecurityValues.StatusLabel(latestScan.Status)</span>}<span class="security-expand-hint" aria-hidden="true">เปิดดูรายละเอียด</span></div></summary>
+        <details class="security-card security-system" name="security-system" data-system-id="@system.Id" data-system-kind="@SecurityValues.Category(system.Kind)">
+            <summary class="security-card-head">
+                <div class="security-system-title">
+                    <span class="security-system-icon" aria-hidden="true">@(mobile ? "▣" : "◎")</span>
+                    <div class="security-system-copy">
+                        <h2>@system.Name</h2>
+                        <div class="security-system-meta">
+                            <span class="security-system-type">@(mobile ? system.Kind : "Website")</span>
+                            @if (!string.IsNullOrWhiteSpace(system.TargetUrl))
+                            {
+                                <span class="security-target">@system.TargetUrl</span>
+                            }
+                            @if (system.RequiresLogin)
+                            {
+                                <span class="security-login-note">ต้อง Login ก่อนสแกน</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+                <div class="security-system-overview">
+                    <span class="security-chip">@versions.Count เวอร์ชัน</span>
+                    @if (latestScan != null)
+                    {
+                        <span class="security-status" data-state="@latestScan.Status">ล่าสุด: @SecurityValues.StatusLabel(latestScan.Status)</span>
+                    }
+                </div>
+            </summary>
         <div class="security-management-tools security-system-tools">
         @if(workspace.CanManage){<details class="security-disclosure security-edit-system"><summary>แก้ไขระบบ</summary>
             <form asp-action="EditSystem" method="post" asp-route-workflow="@workspace.Workflow" class="security-form">
