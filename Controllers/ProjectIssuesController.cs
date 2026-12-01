@@ -123,6 +123,9 @@ namespace ProjectTracking.Controllers
                 .OrderByDescending(x => x.EntryDate)
                 .ToListAsync();
 
+            ViewBag.SecurityScanReferences = await SecurityIssueWorkflow.ScanIssueReferencesAsync(
+                _context, issue.ProjectId, new[] { issue.IssueId });
+
             return View(issue);
         }
 
@@ -751,6 +754,7 @@ namespace ProjectTracking.Controllers
 
             var references = await SecurityIssueWorkflow.ScanIssueReferencesAsync(
                 _context, projectId, issues.Select(issue => issue.IssueId).ToArray());
+            ViewBag.SecurityScanReferences = references;
             ViewBag.SecurityScanLinks = references.ToDictionary(pair => pair.Key, pair => pair.Value.ScanId);
 
             return issues.Where(issue => references.ContainsKey(issue.IssueId))

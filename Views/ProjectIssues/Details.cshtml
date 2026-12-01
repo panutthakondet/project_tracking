@@ -3,6 +3,8 @@
 @using System.Linq
 
 @{
+    var scanReferences = ViewBag.SecurityScanReferences as Dictionary<int, ProjectTracking.Services.Security.SecurityIssueWorkflow.ScanIssueReference> ?? new();
+
     ViewData["Title"] = "Issue Details";
 
     var issue = Model;
@@ -434,6 +436,13 @@
         </div>
 
         <div class="issue-hero-actions">
+            @if (issue != null && scanReferences.TryGetValue(issue.IssueId, out var scanReference))
+            {
+                <a class="btn btn-outline-light" asp-controller="SecurityScans" asp-action="Scan"
+                   asp-route-id="@scanReference.ScanId" asp-route-observationId="@scanReference.ObservationId"
+                   asp-fragment="@($"finding-{scanReference.ObservationId}")">ดูผลสแกน #@scanReference.ScanId</a>
+            }
+
             <a asp-action="Index"
                asp-route-projectId="@issue?.ProjectId"
                class="btn btn-outline-light">

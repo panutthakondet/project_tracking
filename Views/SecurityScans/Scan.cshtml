@@ -62,7 +62,7 @@
     var first = items[0];
     var locations = items.Select(x => x.Location).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.Ordinal).ToList();
     var grouped = items.Count > 1;
-    <article class="@(grouped ? "security-card security-finding" : null)">
+    <article id="finding-@first.Id" class="@(grouped ? "security-card security-finding" : null)">
     @if (grouped)
     {
         <header class="security-card-head" data-severity="@first.Severity.ToLowerInvariant()">

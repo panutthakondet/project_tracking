@@ -294,7 +294,7 @@ public class SecurityScansController(AppDbContext db,SecurityStorage storage,Sec
             return RedirectToAction(nameof(Index), new { projectId = system.ProjectId, workflow = SelectedWorkflow });
         }
     }
-    public async Task<IActionResult> Scan(long id,long? baselineId,CancellationToken ct,int page=1)
+    public async Task<IActionResult> Scan(long id,long? baselineId,CancellationToken ct,int page=1,long? observationId=null)
     {
         var scope=await Scope(id,ct);if(scope==null)return NotFound();var (scan,version,system,project)=scope.Value;
         var run=await SecurityScanRun.LoadAsync(db,scan,ct);
@@ -308,10 +308,17 @@ public class SecurityScansController(AppDbContext db,SecurityStorage storage,Sec
         var total = entries.Count;
         const int pageSize = 50;
         var pageNumber = Math.Clamp(page, 1, Math.Max(1, (int)Math.Ceiling(total / (double)pageSize)));
-        var pageGroups = entries.OrderByDescending(x => SecurityValues.Rank(x.Severity))
+        var orderedEntries = entries.OrderByDescending(x => SecurityValues.Rank(x.Severity))
             .ThenBy(x => x.Title, StringComparer.OrdinalIgnoreCase)
             .ThenBy(x => x.Id)
-            .Skip((pageNumber - 1) * pageSize).Take(pageSize)
+            .ToList();
+        if (observationId.HasValue)
+        {
+            var index = orderedEntries.FindIndex(entry => entry.Id == observationId.Value);
+            if (index >= 0) pageNumber = index / pageSize + 1;
+        }
+
+        var pageGroups = orderedEntries.Skip((pageNumber - 1) * pageSize).Take(pageSize)
             .Select(x => new SecurityFindingDisplayGroup([x.Id], x.Severity))
             .ToList();
         var observationIds = pageGroups.SelectMany(g => g.ObservationIds).ToArray();
