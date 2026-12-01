@@ -49,7 +49,7 @@
         <details class="security-card security-system security-application" data-system-kind="Application" data-application-group>
             <summary class="security-card-head">
                 <div class="security-system-title">
-                    <span class="security-system-icon" aria-hidden="true">▣</span>
+                    <partial name="_SystemIcon" model="@("Application")" />
                     <div class="security-system-copy">
                         <h2>@(applicationGroup?.Name ?? "Application")</h2>
                         @if (applicationGroup != null && !string.Equals(applicationGroup.Name, "Application", StringComparison.OrdinalIgnoreCase))

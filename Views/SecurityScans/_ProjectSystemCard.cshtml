@@ -14,7 +14,7 @@
         <details class="security-card security-system" name="security-system" data-system-id="@system.Id" data-system-kind="@SecurityValues.Category(system.Kind)">
             <summary class="security-card-head">
                 <div class="security-system-title">
-                    <span class="security-system-icon" aria-hidden="true">@(mobile ? "▣" : "◎")</span>
+                    <partial name="_SystemIcon" model="system.Kind" />
                     <div class="security-system-copy">
                         <h2>@system.Name</h2>
                         <div class="security-system-meta">
