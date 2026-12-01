@@ -203,7 +203,17 @@ html body main.route-controller-securityscans.route-action-index .security-works
 .security-website-targets { padding: 16px 22px; }
 .security-website-part { border: 1px solid var(--pt-border, #c2ccd8); border-radius: 10px; padding: 12px; margin: 10px 0; }
 .security-website-part > summary { display: flex; justify-content: space-between; gap: 10px; }
-.security-website-part > summary span { font-size: .8rem; font-weight: 400; }
+.security-website-part-title { display: flex; align-items: center; gap: 10px; }
+.security-workspace .security-system .security-website-part-title .security-system-icon {
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
+    border-radius: 8px;
+    color: color-mix(in srgb, var(--website-area-color) 60%, #102030);
+    border-color: color-mix(in srgb, var(--website-area-color) 55%, #fff);
+}
+.security-website-part-title .security-system-icon svg { width: 22px; height: 22px; }
+.security-website-part > summary > span { font-size: .8rem; font-weight: 400; }
 .security-website-form { grid-template-columns: repeat(2,minmax(0,1fr)); }
 .security-password-field { display: grid; gap: 6px; }
 .security-password-input { display: flex; gap: 6px; align-items: stretch; }
