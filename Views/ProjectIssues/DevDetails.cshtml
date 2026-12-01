@@ -476,7 +476,7 @@
 
         <div class="dev-hero-actions">
             @if (securityScanLinks.TryGetValue(issue.IssueId, out var securityScanId))
-            { <a asp-controller="SecurityScans" asp-action="Scan" asp-route-id="@securityScanId" class="btn btn-outline-light">กลับไปผลสแกน #@securityScanId</a> }
+            { <a asp-controller="SecurityScans" asp-action="Scan" asp-route-id="@securityScanId" class="btn btn-outline-light">ผลสแกน #@securityScanId · Issue #@issue.IssueId</a> }
             <a asp-action="DevIndex"
                asp-route-projectId="@issue.ProjectId"
                class="btn btn-outline-light">

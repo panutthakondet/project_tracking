@@ -454,7 +454,7 @@
                     <div class="dev-issue-side">
                         <div class="dev-actions">
                             @if (securityScanLinks.TryGetValue(i.IssueId, out var securityScanId))
-                            { <a asp-controller="SecurityScans" asp-action="Scan" asp-route-id="@securityScanId" class="btn btn-sm btn-outline-secondary">กลับไปผลสแกน #@securityScanId</a> }
+                            { <a asp-controller="SecurityScans" asp-action="Scan" asp-route-id="@securityScanId" class="btn btn-sm btn-outline-secondary">ผลสแกน #@securityScanId · Issue #@i.IssueId</a> }
                             <a asp-controller="ProjectIssues"
                                asp-action="DevDetails"
                                asp-route-id="@i.IssueId"

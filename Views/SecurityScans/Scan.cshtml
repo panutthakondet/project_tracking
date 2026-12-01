@@ -50,6 +50,8 @@
 @{
     var findingNumber = (Model.PageNumber - 1) * Model.PageSize;
     var observationsById = Model.Observations.ToDictionary(x => x.Id);
+    var latestIssueByFinding = Model.Links.GroupBy(link => link.FindingId)
+        .ToDictionary(links => links.Key, links => links.OrderByDescending(link => link.Id).First().IssueId);
 }
 @foreach (var group in Model.FindingGroups)
 {
@@ -65,6 +67,13 @@
     {
         <header class="security-card-head" data-severity="@first.Severity.ToLowerInvariant()">
             <h2>@if(Model.CanCreateIssue){<input type="checkbox" name="observationIds" form="securityIssueBatch" value="@first.Id" aria-label="เลือก @first.Title" />} <span class="security-finding-number">@(findingNumber).</span> <span class="security-severity security-severity-@first.Severity.ToLowerInvariant()">@first.Severity</span> @first.Title</h2>
+            <div class="security-inline">
+                @foreach (var issueId in items.Select(item => latestIssueByFinding.GetValueOrDefault(item.FindingId))
+                    .Where(issueId => issueId > 0).Distinct().OrderBy(issueId => issueId))
+                {
+                    <a class="btn btn-outline-primary btn-sm" asp-controller="ProjectIssues" asp-action="DevDetails" asp-route-id="@issueId">Issue #@issueId</a>
+                }
+            </div>
         </header>
         @if (Model.Run?.IsWebsiteBatch == true)
         {
