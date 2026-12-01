@@ -80,6 +80,7 @@ public class SecurityWebsiteTargetForm
     public string Workflow { get; set; }="Formal";
     public SecuritySystem System { get; set; }=null!;
     public SecurityWebsiteTarget Target { get; set; }=null!;
+    public SecurityScan? LatestScan { get; set; }
     public SecurityLoginSettings? Login { get; set; }
     public bool CanDelete { get; set; }
     public bool CanManage { get; set; }
