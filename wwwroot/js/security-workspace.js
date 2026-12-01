@@ -61,7 +61,11 @@
     });
     const storageKey='security-system-open:'+root.dataset.projectId+':'+(root.dataset.workflow||'Formal');
     const systems=Array.from(root.querySelectorAll('[data-system-id]'));
-    try{const saved=sessionStorage.getItem(storageKey);systems.forEach(system=>{if(system.dataset.systemId===saved)system.open=true;});}catch{}
+    try{const saved=sessionStorage.getItem(storageKey);systems.forEach(system=>{if(system.dataset.systemId===saved){
+        system.open=true;
+        const applicationGroup=system.closest('[data-application-group]');
+        if(applicationGroup)applicationGroup.open=true;
+    }});}catch{}
     systems.forEach(system=>system.addEventListener('toggle',()=>{
         try{if(system.open)sessionStorage.setItem(storageKey,system.dataset.systemId);else if(sessionStorage.getItem(storageKey)===system.dataset.systemId)sessionStorage.removeItem(storageKey);}catch{}
     }));

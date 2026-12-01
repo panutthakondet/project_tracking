@@ -314,3 +314,18 @@ html body main .security-center .security-website-part[data-section]>summary{bor
 }
 
 .security-finding-locations, .security-finding-entry h2 { overflow-wrap: anywhere; }
+
+.security-workspace .security-system[data-system-kind="Application"] {
+    --security-card-tone: var(--pt-chart-info, #0e9393);
+}
+
+.security-application-platforms {
+    display: grid;
+    min-width: 0;
+    gap: 12px;
+    padding: 16px;
+}
+
+.security-application-platforms > section:empty {
+    display: none;
+}

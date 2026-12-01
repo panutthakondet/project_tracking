@@ -1,0 +1,20 @@
+@model (ProjectTracking.ViewModels.Security.SecurityProjectPage Page, string? Platform)
+@{
+    var (workspace, platform) = Model;
+}
+<form asp-action="AddSystem" method="post" asp-route-workflow="@workspace.Workflow" class="security-form security-system-form"><input type="hidden" name="projectId" value="@workspace.Project.ProjectId" />
+    <input type="hidden" name="kind" value="@(platform == null ? "Website" : "Application")" />
+    <input type="hidden" name="platform" value="@platform" />
+    <label>ชื่อระบบ<input class="form-control" name="name" maxlength="160" required /></label>
+    @if (platform == null)
+    {
+        <label>URL หลักเว็บไซต์<input class="form-control" type="url" name="targetUrl" maxlength="2000" placeholder="https://uat.example.com/" required /></label>
+    }
+            @if(workspace.Workflow!="Development"){
+            if(workspace.CanAutoCreateIssues){
+                <label>ผู้รับผิดชอบแก้ไข<select name="assignedEmpId" class="form-select" required><option value="">เลือกผู้รับผิดชอบ</option>@foreach(var employee in workspace.ResponsibleEmployees){<option value="@employee.EmpId">@employee.EmpName</option>}</select></label>
+                <label>เริ่มแก้ไข<input name="startDate" type="date" class="form-control" required /></label>
+                <label>กำหนดแก้ไขถึง<input name="endDate" type="date" class="form-control" required /></label>
+            }else{<p class="text-danger">ต้องมีสิทธิ์ SecurityScans.CreateIssues และ ProjectIssues.Create เพื่อเพิ่มระบบพร้อมสร้าง Issue อัตโนมัติ</p>}
+            }
+            <div class="security-system-form-actions"><button class="btn btn-primary" type="submit">เพิ่ม @(platform ?? "Website")</button></div></form>
