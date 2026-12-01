@@ -268,6 +268,7 @@ await EnsureTelegramRecipientTableAsync(app.Services);
 await EnsureWeeklyReportTablesAsync(app.Services);
 await EnsureRequirementBoardTablesAsync(app.Services);
 await EnsureIssueDevStatusValuesAsync(app.Services);
+await EnsureProjectIssueNumbersAsync(app.Services);
 await EnsureSupportOrderStatusValuesAsync(app.Services);
 await EnsureTestScenarioReadyStatusValuesAsync(app.Services);
 await EnsureTestScenarioTemplateRemarkColumnAsync(app.Services);
@@ -3368,6 +3369,111 @@ static async Task EnsureRequirementBoardTablesAsync(IServiceProvider services)
     {
         if (shouldClose)
             await connection.CloseAsync();
+    }
+}
+
+static async Task EnsureProjectIssueNumbersAsync(IServiceProvider services)
+{
+    using var scope = services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var connection = db.Database.GetDbConnection();
+    var shouldClose = connection.State != System.Data.ConnectionState.Open;
+    if (shouldClose) await connection.OpenAsync();
+
+    using var command = connection.CreateCommand();
+    var lockAcquired = false;
+    try
+    {
+        async Task<bool> ExistsAsync(string query)
+        {
+            command.CommandText = query;
+            return Convert.ToInt32(await command.ExecuteScalarAsync()) > 0;
+        }
+
+        async Task ExecuteAsync(string sql)
+        {
+            command.CommandText = sql;
+            await command.ExecuteNonQueryAsync();
+        }
+
+        if (!await ExistsAsync("SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ProjectIssues';"))
+            return;
+
+        lockAcquired = await ExistsAsync("SELECT GET_LOCK(SHA2(CONCAT(DATABASE(), ':project_issue_numbers'), 256), 30);");
+        if (!lockAcquired)
+            throw new InvalidOperationException("Could not acquire the project issue numbering schema lock.");
+
+        if (await ExistsAsync("SELECT COUNT(*) FROM INFORMATION_SCHEMA.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME = 'trg_projectissues_number';"))
+            return;
+
+        if (!await ExistsAsync("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ProjectIssues' AND COLUMN_NAME = 'project_issue_number';"))
+            await ExecuteAsync("ALTER TABLE `ProjectIssues` ADD COLUMN `project_issue_number` int NULL;");
+
+        if (!await ExistsAsync("SELECT COUNT(*) FROM INFORMATION_SCHEMA.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ProjectIssues' AND INDEX_NAME = 'uq_projectissues_project_number';"))
+            await ExecuteAsync("CREATE UNIQUE INDEX `uq_projectissues_project_number` ON `ProjectIssues` (`ProjectId`, `project_issue_number`);");
+
+        await ExecuteAsync("""
+            CREATE TABLE IF NOT EXISTS `project_issue_counters` (
+                `project_id` int NOT NULL PRIMARY KEY,
+                `last_number` int NOT NULL
+            ) ENGINE=InnoDB;
+            """);
+
+        await ExecuteAsync("""
+            UPDATE `ProjectIssues` AS issue
+            JOIN (
+                SELECT pending.`IssueId`,
+                       COALESCE(existing.last_number, 0) +
+                           ROW_NUMBER() OVER (PARTITION BY pending.`ProjectId` ORDER BY pending.`IssueId`) AS issue_number
+                FROM `ProjectIssues` AS pending
+                LEFT JOIN (
+                    SELECT `ProjectId`, MAX(`project_issue_number`) AS last_number
+                    FROM `ProjectIssues`
+                    GROUP BY `ProjectId`
+                ) AS existing ON existing.`ProjectId` = pending.`ProjectId`
+                WHERE pending.`project_issue_number` IS NULL
+            ) AS numbered ON numbered.`IssueId` = issue.`IssueId`
+            SET issue.`project_issue_number` = numbered.issue_number
+            WHERE issue.`project_issue_number` IS NULL;
+            """);
+
+        await ExecuteAsync("""
+            INSERT INTO `project_issue_counters` (`project_id`, `last_number`)
+            SELECT `ProjectId`, MAX(`project_issue_number`)
+            FROM `ProjectIssues`
+            GROUP BY `ProjectId`
+            ON DUPLICATE KEY UPDATE `last_number` = GREATEST(`last_number`, VALUES(`last_number`));
+            """);
+
+        await ExecuteAsync("""
+            CREATE TRIGGER `trg_projectissues_number`
+            BEFORE INSERT ON `ProjectIssues`
+            FOR EACH ROW
+            BEGIN
+                INSERT INTO `project_issue_counters` (`project_id`, `last_number`)
+                VALUES (NEW.`ProjectId`, 1)
+                ON DUPLICATE KEY UPDATE `last_number` = `last_number` + 1;
+
+                SET NEW.`project_issue_number` = (
+                    SELECT `last_number` FROM `project_issue_counters` WHERE `project_id` = NEW.`ProjectId`
+                );
+            END;
+            """);
+    }
+    finally
+    {
+        try
+        {
+            if (lockAcquired)
+            {
+                command.CommandText = "SELECT RELEASE_LOCK(SHA2(CONCAT(DATABASE(), ':project_issue_numbers'), 256));";
+                await command.ExecuteScalarAsync();
+            }
+        }
+        finally
+        {
+            if (shouldClose) await connection.CloseAsync();
+        }
     }
 }
 

@@ -105,6 +105,7 @@
 .issue-card-index {
     flex: 0 0 auto;
     min-width: 2.75rem;
+    padding-inline: .5rem;
     height: 2rem;
     border-radius: 999px;
     display: inline-flex;
@@ -365,10 +366,6 @@ else
     }
 
     <div class="issue-card-list">
-        @{
-            var row = 1;
-        }
-
         @foreach (var i in Model)
         {
             var urgent = i.IssuePriority == "URGENT";
@@ -403,12 +400,12 @@ else
                     <div class="issue-card-top">
                         <div class="issue-title-wrap">
                             <div class="issue-title-line">
-                                <span class="issue-card-index">#@row</span>
+                                <span class="issue-card-index">@i.IssueCode</span>
                                 @if (scanReferences.TryGetValue(i.IssueId, out var scanReference))
                                 {
                                     <a class="btn btn-sm btn-outline-secondary" asp-controller="SecurityScans" asp-action="Scan"
                                        asp-route-id="@scanReference.ScanId" asp-route-observationId="@scanReference.ObservationId"
-                                       asp-fragment="@($"finding-{scanReference.ObservationId}")">Issue #@i.IssueId · ผลสแกน</a>
+                                       asp-fragment="@($"finding-{scanReference.ObservationId}")">ดูผลสแกน</a>
                                 }
                             </div>
                             <span class="issue-title"><span class="pt-list-label">หัวข้อปัญหา:</span> <span class="pt-list-value">@TextOrDash(i.IssueName)</span>
@@ -510,7 +507,6 @@ else
                 </div>
             </article>
 
-            row++;
         }
     </div>
 }

@@ -308,11 +308,11 @@ public class SecurityScansController(AppDbContext db,SecurityStorage storage,Sec
                 observation.FindingId,
                 observation.Severity,
                 observation.Title,
-                IssueId = db.SecurityFindingIssueLinkRows
-                    .Where(link => link.FindingId == observation.FindingId
-                        && db.ProjectIssues.Any(issue => issue.IssueId == link.IssueId && issue.ProjectId == project.ProjectId))
-                    .OrderByDescending(link => link.Id)
-                    .Select(link => (int?)link.IssueId)
+                IssueNumber = (from link in db.SecurityFindingIssueLinkRows
+                    join issue in db.ProjectIssues on link.IssueId equals issue.IssueId
+                    where link.FindingId == observation.FindingId && issue.ProjectId == project.ProjectId
+                    orderby link.Id descending
+                    select issue.ProjectIssueNumber)
                     .FirstOrDefault()
             })
             .ToListAsync(ct);
@@ -320,8 +320,8 @@ public class SecurityScansController(AppDbContext db,SecurityStorage storage,Sec
         var total = entries.Count;
         const int pageSize = 50;
         var pageNumber = Math.Clamp(page, 1, Math.Max(1, (int)Math.Ceiling(total / (double)pageSize)));
-        var orderedEntries = entries.OrderByDescending(x => x.IssueId.HasValue)
-            .ThenBy(x => x.IssueId)
+        var orderedEntries = entries.OrderByDescending(x => x.IssueNumber.HasValue)
+            .ThenBy(x => x.IssueNumber)
             .ThenByDescending(x => SecurityValues.Rank(x.Severity))
             .ThenBy(x => x.Title, StringComparer.OrdinalIgnoreCase)
             .ThenBy(x => x.Id)

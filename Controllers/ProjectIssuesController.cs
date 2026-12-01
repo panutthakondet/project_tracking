@@ -747,7 +747,8 @@ namespace ProjectTracking.Controllers
                 query = query.Where(i => i.DevStatus == devStatus);
 
             var issues = await query
-                .OrderBy(i => i.IssueId)
+                .OrderBy(i => i.ProjectIssueNumber ?? int.MaxValue)
+                .ThenBy(i => i.IssueId)
                 .ToListAsync();
 
             var references = await SecurityIssueWorkflow.ScanIssueReferencesAsync(

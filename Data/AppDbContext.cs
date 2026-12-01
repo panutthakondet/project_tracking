@@ -2135,6 +2135,9 @@ namespace ProjectTracking.Data
             modelBuilder.Entity<ProjectIssue>(entity =>
             {
                 entity.HasKey(i => i.IssueId);
+                entity.Property(i => i.ProjectIssueNumber).ValueGeneratedOnAdd();
+                entity.HasIndex(i => new { i.ProjectId, i.ProjectIssueNumber }).IsUnique()
+                    .HasDatabaseName("uq_projectissues_project_number");
                 // ✅ IssueStatus (Business status)
                 entity.Property(i => i.IssueStatus)
                     .HasColumnName("IssueStatus")

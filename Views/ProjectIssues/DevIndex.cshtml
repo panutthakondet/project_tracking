@@ -148,6 +148,7 @@
     .dev-issue-no {
         flex: 0 0 auto;
         min-width: 2.75rem;
+        padding-inline: .5rem;
         height: 2rem;
         display: inline-flex;
         align-items: center;
@@ -399,8 +400,7 @@
     {
         <div class="dev-issue-list">
             @{
-                var row = 1;
-            }
+                }
 
             @foreach (var i in issueList)
             {
@@ -411,7 +411,7 @@
                         <div class="dev-issue-head">
                             <div class="dev-title-wrap">
                                 <div class="dev-title-line">
-                                    <span class="dev-issue-no">#@row</span>
+                                    <span class="dev-issue-no">@i.IssueCode</span>
                                 </div>
                                 <span class="dev-issue-name"><span class="pt-list-label">หัวข้อปัญหา:</span> <span class="pt-list-value">@TextOrDash(i.IssueName)</span></span>
                                 <p class="dev-issue-detail"><span class="pt-list-label">รายละเอียดปัญหา:</span> <span class="pt-list-value">@(string.IsNullOrWhiteSpace(i.IssueDetail) ? "ไม่มีรายละเอียดเพิ่มเติม" : i.IssueDetail)</span></p>
@@ -454,7 +454,7 @@
                     <div class="dev-issue-side">
                         <div class="dev-actions">
                             @if (securityScanLinks.TryGetValue(i.IssueId, out var securityScanId))
-                            { <a asp-controller="SecurityScans" asp-action="Scan" asp-route-id="@securityScanId" class="btn btn-sm btn-outline-secondary">ผลสแกน #@securityScanId · Issue #@i.IssueId</a> }
+                            { <a asp-controller="SecurityScans" asp-action="Scan" asp-route-id="@securityScanId" class="btn btn-sm btn-outline-secondary">ผลสแกน #@securityScanId · @i.IssueCode</a> }
                             <a asp-controller="ProjectIssues"
                                asp-action="DevDetails"
                                asp-route-id="@i.IssueId"
@@ -472,7 +472,6 @@
                     </div>
                 </article>
 
-                row++;
             }
         </div>
     }

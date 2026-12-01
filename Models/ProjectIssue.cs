@@ -11,6 +11,12 @@ namespace ProjectTracking.Models
         [Key]
         public int IssueId { get; set; }
 
+        [Column("project_issue_number")]
+        public int? ProjectIssueNumber { get; private set; }
+
+        [NotMapped]
+        public string IssueCode => ProjectIssueNumber is int number ? $"ISS{number:D3}" : $"Issue #{IssueId}";
+
         // ===== Project =====
         [Required]
         public int ProjectId { get; set; }
