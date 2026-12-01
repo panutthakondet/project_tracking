@@ -319,6 +319,15 @@ html body main .security-center .security-website-part[data-section]>summary{bor
     --security-card-tone: var(--pt-chart-info, #0e9393);
 }
 
+.security-center .security-application[open] {
+    overflow: visible;
+}
+
+.security-application[open] > .security-card-head {
+    border-start-start-radius: inherit;
+    border-start-end-radius: inherit;
+}
+
 .security-application-platforms {
     display: grid;
     min-width: 0;
@@ -352,6 +361,11 @@ html body main .security-center .security-website-part[data-section]>summary{bor
     display: flex;
     justify-content: flex-end;
     grid-column: 1 / -1;
+}
+
+.security-application-queue:focus-within {
+    position: relative;
+    z-index: 2;
 }
 
 @media (max-width: 720px) {
