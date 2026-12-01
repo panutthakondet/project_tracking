@@ -5,6 +5,8 @@
     var runs = workspace.Runs;
         var versions=workspace.Versions.Where(x=>x.SystemId==system.Id).ToList();
         var mobile=SecurityValues.IsMobile(system.Kind);
+    var websiteTargets = workspace.WebsiteTargets.Where(x => x.SystemId == system.Id).ToList();
+    var websiteSectionCount = websiteTargets.Count(x => !x.IsRemoved && SecurityValues.WebsiteSections.Contains(x.Section));
         var host=!mobile&&Uri.TryCreate(system.TargetUrl,UriKind.Absolute,out var target)?target.IdnHost.TrimEnd('.').ToLowerInvariant():null;
         var approval=workspace.HostApprovals.FirstOrDefault(x=>x.Host==host);
         var hostApproved=mobile||approval?.IsApproved==true;
@@ -31,10 +33,17 @@
                     </div>
                 </div>
                 <div class="security-system-overview">
-                    <span class="security-chip">@versions.Count เวอร์ชัน</span>
-                    @if (latestScan != null)
+                    @if (mobile)
                     {
-                        <span class="security-status" data-state="@latestScan.Status">ล่าสุด: @SecurityValues.StatusLabel(latestScan.Status)</span>
+                        <span class="security-chip">@versions.Count เวอร์ชัน</span>
+                        @if (latestScan != null)
+                        {
+                            <span class="security-status" data-state="@latestScan.Status">ล่าสุด: @SecurityValues.StatusLabel(latestScan.Status)</span>
+                        }
+                    }
+                    else
+                    {
+                        <span class="security-chip">@websiteSectionCount ส่วน</span>
                     }
                 </div>
             </summary>
@@ -62,7 +71,7 @@
             <div class="security-website-targets">
                 <p><strong>URL หลัก:</strong> @(Uri.TryCreate(system.TargetUrl,UriKind.Absolute,out var websiteBase)?websiteBase.GetLeftPart(UriPartial.Authority):system.TargetUrl)</p>
                 @foreach(var section in SecurityValues.WebsiteSections){
-                    var targetPart=workspace.WebsiteTargets.FirstOrDefault(x=>x.SystemId==system.Id&&x.Section==section)??new ProjectTracking.Models.SecurityWebsiteTarget{SystemId=system.Id,Section=section};
+                    var targetPart=websiteTargets.FirstOrDefault(x=>x.Section==section)??new ProjectTracking.Models.SecurityWebsiteTarget{SystemId=system.Id,Section=section};
                     var partLogin=targetPart.Id>0?workspace.WebsiteLoginSettings.GetValueOrDefault(targetPart.Id):(targetPart.AuthProfile==system.AuthProfile?savedLogin:null);
                     var partHost=Uri.TryCreate(targetPart.TargetUrl,UriKind.Absolute,out var partUri)?partUri.IdnHost.TrimEnd('.').ToLowerInvariant():null;
                     var latestPartScan = targetPart.IsRemoved ? null : runs
