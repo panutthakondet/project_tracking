@@ -80,7 +80,7 @@
             }
             @if (!isWebsite)
             {
-                <h2>@group.Category · @group.Findings.Count รายการ</h2>
+                <h2 class="report-scan-title">@group.Category · @group.Findings.Count รายการ</h2>
                 <div class="report-scan-meta">
                     <p>
                         <a asp-controller="SecurityScans" asp-action="Scan" asp-route-id="@run.Scan.Id">รอบ #@run.Scan.Id</a>
@@ -145,7 +145,7 @@
                         _ => "WebInfo"
                     };
                     var sectionScan = run.Scans.FirstOrDefault(scan => run.Section(scan.Id) == section) ?? run.Scan;
-                    <h2 class="finding-group-title">@heading · @findingGroup.Count() รายการ</h2>
+                    <h2 class="report-scan-title">@heading · @findingGroup.Count() รายการ</h2>
                     <div class="report-scan-meta">
                         <p><a asp-controller="SecurityScans" asp-action="Scan" asp-route-id="@sectionScan.Id">รอบ #@sectionScan.Id</a>
                             · @SecurityValues.StatusLabel(sectionScan.Status)</p>
@@ -155,7 +155,12 @@
                                 · พบใหม่ @findingGroup.Count(item => item.IsNew == true)
                                 · ยังพบอยู่ @findingGroup.Count(item => item.IsNew == false)</p>
                         }
+                        else
+                        {
+                            <p>ยังเปรียบเทียบผลของประเภทนี้ไม่ได้</p>
+                        }
                     </div>
+                    <h3 class="finding-group-title">รายการจากรอบล่าสุด · @findingGroup.Count() รายการ</h3>
                 }
                 else
                 {

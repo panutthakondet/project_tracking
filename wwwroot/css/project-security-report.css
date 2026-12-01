@@ -24,7 +24,7 @@
     .security-report-content .risk-bar { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 
-.security-report-content .report-scan-group > h2 {
+.security-report-content .report-scan-title {
     margin: 0 0 3px;
     line-height: 1.2;
 }
