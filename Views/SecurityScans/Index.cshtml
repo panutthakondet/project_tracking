@@ -58,10 +58,27 @@
                 </div>
             </summary>
             <div class="security-application-platforms">
+                @foreach (var platform in new[] { "Android", "iOS" })
+                {
+                    <section aria-label="@platform">
+                        @if (Model.CanManage)
+                        {
+                            <details class="security-disclosure">
+                                <summary>＋ เพิ่ม @platform</summary>
+                                <partial name="_AddProjectSystem" model="(Model, platform)" />
+                            </details>
+                        }
+                        @foreach (var application in applicationSystems.Where(system => system.Kind == platform))
+                        {
+                            <partial name="_ProjectSystemCard" model="(Model, application)" />
+                        }
+                    </section>
+                }
+
                 @if (Model.CanManage)
                 {
                     var artifacts = Model.Artifacts.Select(artifact => artifact.VersionId).ToHashSet();
-                    <form asp-action="QueueApplication" asp-route-workflow="@Model.Workflow" method="post" class="security-form">
+                    <form asp-action="QueueApplication" asp-route-workflow="@Model.Workflow" method="post" class="security-form security-application-queue" aria-label="นำ Application เข้าคิวสแกน">
                         <input type="hidden" name="projectId" value="@Model.Project.ProjectId" />
                         <input type="hidden" name="requestKey" value="@Guid.NewGuid()" />
                         @foreach (var platform in new[] { "Android", "iOS" })
@@ -78,25 +95,10 @@
                                 </select>
                             </label>
                         }
-                        <button class="btn btn-primary" type="submit" disabled="@(!Model.Versions.Any(version => applicationSystems.Any(system => system.Id == version.SystemId) && artifacts.Contains(version.Id)))">นำ Application เข้าคิวสแกน</button>
+                        <div class="security-application-queue-actions">
+                            <button class="btn btn-primary" type="submit" disabled="@(!Model.Versions.Any(version => applicationSystems.Any(system => system.Id == version.SystemId) && artifacts.Contains(version.Id)))">นำ Application เข้าคิวสแกน</button>
+                        </div>
                     </form>
-                }
-
-                @foreach (var platform in new[] { "Android", "iOS" })
-                {
-                    <section aria-label="@platform">
-                        @if (Model.CanManage)
-                        {
-                            <details class="security-disclosure">
-                                <summary>＋ เพิ่ม @platform</summary>
-                                <partial name="_AddProjectSystem" model="(Model, platform)" />
-                            </details>
-                        }
-                        @foreach (var application in applicationSystems.Where(system => system.Kind == platform))
-                        {
-                            <partial name="_ProjectSystemCard" model="(Model, application)" />
-                        }
-                    </section>
                 }
             </div>
         </details>
