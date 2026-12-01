@@ -59,7 +59,7 @@ while(!stop.IsCancellationRequested){
     }catch(OperationCanceledException)when(stop.IsCancellationRequested){break;}
     catch(Exception error){
         // Do not log exception messages or request URLs: engine requests may contain credentials.
-        var reason=error is ScannerRequestException stageError?stageError.Message:error is InvalidOperationException?error.Message:error is HttpRequestException http&&http.StatusCode.HasValue?"Engine/API HTTP "+(int)http.StatusCode.Value:error.GetType().Name;
+        var reason=error is ScannerRequestException stageError?stageError.Message:error is InvalidOperationException?error.Message:error is HttpRequestException http?ScannerHttp.DescribeFailure(http):error.GetType().Name;
         Console.Error.WriteLine($"Scan {job?.Id} failed: {reason}");
         if(job!=null)try{using var response=await api.PostAsJsonAsync($"api/security-worker/fail/{job.Id}",new{job.LeaseToken,Error="Scanner failed: "+reason+". Check engine configuration, target allowlist and engine health; start a new scan after correction."},stop.Token);}catch{Console.Error.WriteLine("Could not report failure; the lease will expire.");}
         try{await Task.Delay(5000,stop.Token);}catch(OperationCanceledException){break;}
