@@ -11,11 +11,13 @@
     else
     {
         <summary>
-            <strong class="security-website-part-title">
+            <strong class="security-system-title security-website-part-title">
                 <partial name="_SystemIcon" model="t.Section" />
-                @SecurityValues.SectionLabel(t.Section)
+                <span>@SecurityValues.SectionLabel(t.Section)</span>
             </strong>
-            <span>@(t.Enabled ? "เปิดสแกน" : "ยังไม่เปิดสแกน")</span>
+            <div class="security-system-overview">
+                <span class="security-chip">@(t.Enabled ? "เปิดสแกน" : "ยังไม่เปิดสแกน")</span>
+            </div>
         </summary>
     }
     @if(t.Section!="WebInfo"){<div class="security-login-help"><a asp-action="LoginGuide" asp-route-systemId="@Model.System.Id" asp-route-section="@t.Section" target="_blank" rel="noopener" class="btn btn-outline-primary">คู่มือ Login @SecurityValues.SectionLabel(t.Section) (PDF)</a></div>}

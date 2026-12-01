@@ -46,18 +46,18 @@ html body main .security-center>.alert{background:var(--pt-surface-soft,#f1f4f8)
 /* Keep the project overview quiet; expose actions only inside the chosen system. */
 .security-workspace .security-summary{gap:12px;margin:16px 0}.security-workspace .security-summary>div{box-shadow:none;padding:14px 18px;border-top-width:1px}.security-workspace .security-summary strong{font-size:25px}
 .security-workspace .security-system{margin:10px 0;box-shadow:none}.security-workspace { --security-system-header-padding: 16px 20px; }
-.security-workspace .security-system>summary{list-style:none;align-items:center;cursor:pointer;border-bottom:0;padding:var(--security-system-header-padding)}.security-workspace .security-system>summary::-webkit-details-marker{display:none}.security-workspace .security-system[open]>summary{border-bottom:1px solid var(--pt-border,#c2ccd8)}
-.security-workspace .security-system-title h2{font-size:17px;margin-bottom:6px}.security-workspace .security-system-overview{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}.security-expand-hint{font-size:12px;color:var(--pt-surface-contrast-muted,#47515c)}.security-workspace .security-system>summary:after{content:'＋';font-size:22px;margin-left:8px}.security-workspace .security-system[open]>summary:after{content:'−'}.security-workspace .security-system-overview .security-expand-hint{display:none}
+.security-workspace .security-system>summary{list-style:none;align-items:center;cursor:pointer;border-bottom:0;padding:var(--security-system-header-padding)}.security-workspace :is(.security-system,.security-website-part)>summary::-webkit-details-marker{display:none}.security-workspace .security-system[open]>summary{border-bottom:1px solid var(--pt-border,#c2ccd8)}
+.security-workspace .security-system-title h2{font-size:17px;margin-bottom:6px}.security-workspace .security-system-overview{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}.security-expand-hint{font-size:12px;color:var(--pt-surface-contrast-muted,#47515c)}.security-workspace :is(.security-system,.security-website-part)>summary:after{content:'＋';font-size:22px;margin-left:8px}.security-workspace :is(.security-system,.security-website-part)[open]>summary:after{content:'−'}.security-workspace .security-system-overview .security-expand-hint{display:none}
 .security-latest-scan{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 22px;font-size:13px;background:var(--pt-surface-soft,#f1f4f8)}
 .security-workspace .security-version-entry{border:1px solid var(--pt-border,#c2ccd8);border-radius:12px;overflow:hidden}.security-workspace .security-version-toggle{display:flex;gap:10px;align-items:center;padding:12px 16px;background:var(--pt-surface-soft,#f1f4f8);flex-wrap:wrap}.security-version-toggle:before{content:'▸'}.security-version-entry[open]>.security-version-toggle:before{content:'▾'}.security-workspace .security-version{border:0;border-radius:0;padding:16px;gap:18px}.security-workspace .security-file{padding:8px 12px;margin-top:8px}.security-workspace .security-host-approval p{max-width:70ch}.security-workspace .security-queue{padding-left:18px;gap:8px}.security-workspace .security-disclosure{margin-top:12px;margin-bottom:12px}.security-workspace .security-add-system{padding:4px 18px;margin:12px 0}
 .security-workspace .security-history{padding:0;overflow:hidden;box-shadow:none}.security-history-heading{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:18px 20px}.security-history-heading h2{margin:0}.security-history>p{padding:0 20px;font-size:13px;color:var(--pt-surface-contrast-muted,#47515c)}.security-history-filters{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:14px;margin:0 20px 16px;padding-top:6px}.security-history-filters label{font-size:13px;display:grid;gap:6px}.security-history-pages{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 20px 18px;font-size:13px}.security-history-pages>div{display:flex;gap:8px}.security-workspace [hidden]{display:none!important}
-@media(max-width:720px){.security-workspace { --security-system-header-padding: 14px; }.security-workspace .security-system>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}.security-workspace .security-system>summary:after{grid-column:2;grid-row:1}.security-workspace .security-system-overview{grid-column:1/-1;justify-content:flex-start}.security-workspace .security-system-title h2{font-size:16px}.security-workspace .security-target{display:block;margin-top:5px}.security-latest-scan{padding:12px 14px;flex-wrap:wrap}.security-history-filters{grid-template-columns:1fr}.security-history-pages{align-items:stretch;flex-direction:column}.security-history-pages>div .btn{flex:1}.security-workspace .security-version{padding:14px}.security-workspace .security-queue{padding:14px 0 0}}
+@media(max-width:720px){.security-workspace { --security-system-header-padding: 14px; }.security-workspace .security-system>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}.security-workspace :is(.security-system,.security-website-part)>summary:after{grid-column:2;grid-row:1}.security-workspace .security-system-overview{grid-column:1/-1;justify-content:flex-start}.security-workspace .security-system-title h2{font-size:16px}.security-workspace .security-target{display:block;margin-top:5px}.security-latest-scan{padding:12px 14px;flex-wrap:wrap}.security-history-filters{grid-template-columns:1fr}.security-history-pages{align-items:stretch;flex-direction:column}.security-history-pages>div .btn{flex:1}.security-workspace .security-version{padding:14px}.security-workspace .security-queue{padding:14px 0 0}}
 
 /* Align the system name, metadata and latest-result columns across every row. */
-.security-workspace .security-system>summary{display:grid;grid-template-columns:minmax(0,1fr) auto 24px;gap:16px}
+.security-workspace :is(.security-system,.security-website-part)>summary{display:grid;grid-template-columns:minmax(0,1fr) auto 24px;gap:16px}
 .security-workspace .security-system-overview{display:flex;gap:6px 16px;justify-content:flex-end}
 .security-workspace .security-system-overview>.security-chip,.security-workspace .security-system-overview>.security-status{justify-self:start;white-space:nowrap}
-.security-workspace .security-system>summary:after{margin:0;text-align:center}
+.security-workspace :is(.security-system,.security-website-part)>summary:after{margin:0;text-align:center}
 .security-system-copy{min-width:0}
 .security-workspace .security-system-copy h2{margin:0;line-height:1.35;overflow-wrap:anywhere}
 .security-system-copy .security-system-meta{margin-top:4px}
@@ -66,10 +66,10 @@ html body main .security-center>.alert{background:var(--pt-surface-soft,#f1f4f8)
 .security-system-meta .security-target{font-size:13px;font-weight:400;overflow-wrap:anywhere;min-width:0}
 .security-login-note{font-size:12px;color:var(--pt-surface-contrast-muted,#47515c)}
 @media(max-width:720px){
-.security-workspace .security-system>summary{grid-template-columns:minmax(0,1fr) 24px;gap:12px}
+.security-workspace :is(.security-system,.security-website-part)>summary{grid-template-columns:minmax(0,1fr) 24px;gap:12px}
 .security-workspace .security-system-overview{grid-column:1;justify-content:flex-start;margin-inline-start:62px;gap:6px 14px}
 .security-workspace .security-system-meta .security-target{flex-basis:100%;margin:0}
-.security-workspace .security-system>summary:after{grid-column:2;grid-row:1}
+.security-workspace :is(.security-system,.security-website-part)>summary:after{grid-column:2;grid-row:1}
 }
 @media(max-width:380px){.security-workspace .security-system-overview{margin-inline-start:0}}
 
@@ -205,13 +205,12 @@ html body main.route-controller-securityscans.route-action-index .security-works
 .security-website-part { border: 1px solid var(--pt-border, #c2ccd8); border-radius: 18px; margin: 8px 0; }
 .security-website-part[open] { padding: 0 12px 12px; }
 .security-website-part[open] > summary { margin: 0 -12px 12px; }
-.security-website-part > summary { display: flex; justify-content: space-between; gap: 10px; }
-.security-website-part-title { display: flex; align-items: center; gap: 10px; }
+.security-website-part > summary { list-style: none; }
+.security-website-part-title { align-items: center; overflow-wrap: anywhere; }
 .security-workspace .security-system .security-website-part-title .security-system-icon {
     color: color-mix(in srgb, var(--website-area-color) 60%, #102030);
     border-color: color-mix(in srgb, var(--website-area-color) 55%, #fff);
 }
-.security-website-part > summary > span { font-size: .8rem; font-weight: 400; }
 .security-website-form { grid-template-columns: repeat(2,minmax(0,1fr)); }
 .security-password-field { display: grid; gap: 6px; }
 .security-password-input { display: flex; gap: 6px; align-items: stretch; }
