@@ -61,14 +61,17 @@
                 @foreach (var platform in new[] { "Android", "iOS" })
                 {
                     <section aria-label="@platform">
-                        @if (Model.CanManage)
+                        @{
+                            var platformSystems = applicationSystems.Where(system => system.Kind == platform).ToList();
+                        }
+                        @if (Model.CanManage && platformSystems.Count == 0)
                         {
                             <details class="security-disclosure">
                                 <summary>＋ เพิ่ม @platform</summary>
                                 <partial name="_AddProjectSystem" model="(Model, platform)" />
                             </details>
                         }
-                        @foreach (var application in applicationSystems.Where(system => system.Kind == platform))
+                        @foreach (var application in platformSystems)
                         {
                             <partial name="_ProjectSystemCard" model="(Model, application)" />
                         }

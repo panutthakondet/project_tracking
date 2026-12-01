@@ -250,9 +250,15 @@ public class SecurityScansController(AppDbContext db,SecurityStorage storage,Sec
             issueDefaults=new(){AssignedEmpId=assignedEmpId.Value,StartDate=startDate.Value.Date,EndDate=endDate.Value.Date,CreatedBy=UserId,CreatorEmpId=await EmployeeId(ct)};
             }
             await using var tx=await db.Database.BeginTransactionAsync(ct);
-            if (applicationGroup && await db.SecuritySystemRows.AnyAsync(x =>
-                x.ProjectId == projectId && x.Workflow == workflow && x.Kind == "Application", ct))
-                throw new InvalidOperationException("โครงการนี้มีระบบ Application แล้ว");
+            if (applicationGroup || SecurityValues.IsMobile(kind))
+            {
+                // Serialize additions before checking for an existing platform in the same project.
+                await db.Projects.Where(project => project.ProjectId == projectId)
+                    .ExecuteUpdateAsync(update => update.SetProperty(project => project.ProjectName, project => project.ProjectName), ct);
+                if (await db.SecuritySystemRows.AnyAsync(x =>
+                    x.ProjectId == projectId && x.Workflow == workflow && x.Kind == kind, ct))
+                    throw new InvalidOperationException($"โครงการนี้มีระบบ {kind} ในโหมดสแกนที่เลือกแล้ว");
+            }
 
             var system=new SecuritySystem{Workflow=workflow,ProjectId=projectId,Name=name.Trim(),Kind=kind,TargetUrl=applicationGroup||SecurityValues.IsMobile(kind)?null:targetUrl?.Trim(),RequiresLogin=requiresLogin,AuthProfile=authProfile,CreatedBy=UserId};
             db.SecuritySystemRows.Add(system);await db.SaveChangesAsync(ct);
