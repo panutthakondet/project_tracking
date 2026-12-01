@@ -165,6 +165,19 @@ html body main.route-controller-securityscans.route-action-index .security-works
     color: #17212b;
 }
 
+.security-history:not([open]) > .security-history-heading {
+    border-radius: inherit;
+}
+
+.security-history > .security-history-heading:focus {
+    outline: none;
+}
+
+.security-history > .security-history-heading:focus-visible {
+    outline: 2px solid var(--pt-accent, #0f766e);
+    outline-offset: -3px;
+}
+
 .security-history > .security-history-table {
     width: auto;
     min-width: 0;
