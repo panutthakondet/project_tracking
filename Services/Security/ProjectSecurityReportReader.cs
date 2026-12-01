@@ -24,6 +24,7 @@ public static class ProjectSecurityReportReader
         var scanIds = runs.Select(row => row.Scan.Id).ToArray();
         var parts = await db.SecurityWebsiteScanParts.AsNoTracking()
             .Where(part => scanIds.Contains(part.ScanId)).ToListAsync(ct);
+        var kindByScan = runs.ToDictionary(row => row.Scan.Id, row => row.Kind);
         var scopeByScan = runs.ToDictionary(row => row.Scan.Id, row => (row.SystemId, row.Environment));
         var selectedAppIds = selectedRun?.IsApplicationBatch == true ? selectedRun.Ids.ToHashSet() : null;
         var comparisons = runs.Where(row => selectedRun == null || (selectedAppIds != null
@@ -90,8 +91,12 @@ public static class ProjectSecurityReportReader
                     var item = group.First();
                     var status = item.LatestIssueId is int issueId && issues.TryGetValue(issueId, out var issue)
                         ? SecurityIssueWorkflow.CurrentReviewStatus(issue) : item.ReviewStatus;
+                    var section = group.Key.Section;
+                    if (category == "Website" && string.IsNullOrEmpty(section))
+                        section = SecurityValues.LegacySection(kindByScan[item.ScanId]);
+
                     return new ProjectSecurityReportFinding(item.Title, item.Severity,
-                        SecurityValues.SectionLabel(group.Key.Section), status,
+                        SecurityValues.SectionLabel(section), status,
                         previousKeys == null ? null : !previousKeys.Contains(group.Key),
                         item.Location, item.Cwe, item.Description)
                     {

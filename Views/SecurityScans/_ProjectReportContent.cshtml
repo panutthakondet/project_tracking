@@ -106,15 +106,31 @@
                     </ul>
                 }
             </div>
-            @foreach (var findingGroup in group.Findings.GroupBy(item => item.IsNew)
-                .OrderByDescending(items => items.Key == true))
+            @{
+                var isWebsite = group.Category == "Website";
+                var tableHeadings = isWebsite
+                    ? new[] { "Website Admin", "Website Information", "Website Member" }
+                    : new[] { "รายการที่พบใหม่", "รายการที่ยังพบอยู่", "รายการจากรอบล่าสุด" };
+                string TableHeading(ProjectTracking.ViewModels.Security.ProjectSecurityReportFinding item) => isWebsite
+                    ? item.Section switch
+                    {
+                        "Web Admin" => "Website Admin",
+                        "Web Member" => "Website Member",
+                        _ => "Website Information"
+                    }
+                    : item.IsNew switch
+                    {
+                        true => "รายการที่พบใหม่",
+                        false => "รายการที่ยังพบอยู่",
+                        null => "รายการจากรอบล่าสุด"
+                    };
+                var tables = group.Findings.ToLookup(TableHeading);
+            }
+            @foreach (var heading in tableHeadings)
             {
-                var heading = findingGroup.Key switch
-                {
-                    true => "รายการที่พบใหม่",
-                    false => "รายการที่ยังพบอยู่",
-                    null => "รายการจากรอบล่าสุด"
-                };
+                var findingGroup = tables[heading];
+                if (!findingGroup.Any()) continue;
+
                 <h3 class="finding-group-title">@heading · @findingGroup.Count() รายการ</h3>
                 <table class="finding-table" aria-label="@heading">
                     <colgroup>
@@ -140,7 +156,11 @@
                                 <td>@item.Severity</td>
                                 <td>
                                     <strong>@item.Title</strong>
-                                    @if (!string.IsNullOrWhiteSpace(item.Section))
+                                    @if (isWebsite && item.IsNew.HasValue)
+                                    {
+                                        <div>@(item.IsNew.Value ? "พบใหม่" : "ยังพบอยู่")</div>
+                                    }
+                                    else if (!isWebsite && !string.IsNullOrWhiteSpace(item.Section))
                                     {
                                         <div>@item.Section</div>
                                     }
