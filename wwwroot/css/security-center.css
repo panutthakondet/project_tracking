@@ -322,8 +322,16 @@ html body main .security-center .security-website-part[data-section]>summary{bor
 .security-application-platforms {
     display: grid;
     min-width: 0;
-    gap: 12px;
+    gap: 8px;
     padding: 16px;
+}
+
+.security-application-platforms > section > .security-system {
+    margin-block: 0;
+}
+
+.security-application-platforms > section > .security-system + .security-system {
+    margin-block-start: 8px;
 }
 
 .security-application-platforms > section:empty {
