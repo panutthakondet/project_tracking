@@ -6,20 +6,16 @@
     var deleteFormId = $"website-target-delete-{t.SystemId}-{t.Section}";
     var canDelete = Model.CanDelete && !t.IsRemoved;
 }
-<details class="@(t.IsRemoved ? "security-disclosure" : "security-website-part")" data-section="@t.Section">
-    @if(t.IsRemoved){<summary>＋ เพิ่ม @SecurityValues.SectionLabel(t.Section)</summary>}
-    else
-    {
-        <summary>
-            <strong class="security-system-title security-website-part-title">
-                <partial name="_SystemIcon" model="t.Section" />
-                <span>@SecurityValues.SectionLabel(t.Section)</span>
-            </strong>
-            <div class="security-system-overview">
-                <span class="security-chip">@(t.Enabled ? "เปิดสแกน" : "ยังไม่เปิดสแกน")</span>
-            </div>
-        </summary>
-    }
+<details class="security-website-part" data-section="@t.Section">
+    <summary>
+        <strong class="security-system-title security-website-part-title">
+            <partial name="_SystemIcon" model="t.Section" />
+            <span>@(t.IsRemoved ? $"เพิ่ม {SecurityValues.SectionLabel(t.Section)}" : SecurityValues.SectionLabel(t.Section))</span>
+        </strong>
+        <div class="security-system-overview">
+            <span class="security-chip">@(t.IsRemoved ? "ยังไม่ได้ตั้งค่า" : t.Enabled ? "เปิดสแกน" : "ยังไม่เปิดสแกน")</span>
+        </div>
+    </summary>
     @if(t.Section!="WebInfo"){<div class="security-login-help"><a asp-action="LoginGuide" asp-route-systemId="@Model.System.Id" asp-route-section="@t.Section" target="_blank" rel="noopener" class="btn btn-outline-primary">คู่มือ Login @SecurityValues.SectionLabel(t.Section) (PDF)</a></div>}
     @if(Model.Unreadable){<p class="text-danger">อ่าน Login เดิมไม่ได้ กรุณากรอกและบันทึกข้อมูลใหม่</p>}
     @if(Model.CanManage){
