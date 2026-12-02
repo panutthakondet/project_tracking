@@ -37,7 +37,8 @@ namespace ProjectTracking.Models
         {
             ["Design"] = "งานออกแบบระบบ",
             ["Development"] = "งานพัฒนาระบบ",
-            ["Testing"] = "งานทดสอบระบบ"
+            ["Testing"] = "งานทดสอบระบบ",
+            ["ProductionInstall"] = "ติดตั้งบนระบบจริง"
         };
 
         [Column("work_type", TypeName = "varchar(20)")]
