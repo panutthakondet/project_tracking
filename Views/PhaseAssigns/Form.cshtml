@@ -229,11 +229,6 @@
             <span>ชื่อโครงการ</span> @ReportText(project?.ProjectDisplayName)
         </div>
 
-        <div class="row phase-period-row">
-            <span><span>ส่วนที่</span> @(phase?.PhaseOrder.ToString() ?? "-")</span>
-            <span><span>งวดที่</span> @(phase?.PeriodOrder.ToString() ?? "-")</span>
-        </div>
-
         <div class="memo-body">
             <p>ตามที่ทีมพัฒนาระบบได้รับมอบหมายให้ดำเนินการพัฒนาระบบภายใต้ @ReportText(project?.ProjectDisplayName) นั้น</p>
 
