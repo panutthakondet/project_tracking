@@ -1445,22 +1445,24 @@ main.route-action-edit img {
   white-space: normal;
 }
 
-main.route-controller-projectphases .project-board-card-detail,
-.phase-assign-detail-actions > .btn-outline-primary {
-  color: var(--pt-surface-contrast, #172b43) !important;
-  background: var(--pt-surface, #fff) !important;
-  border-color: var(--pt-accent, #0f766e) !important;
-}
-
-main.route-controller-projectphases .project-board-card-detail:is(:hover, :focus, :active),
-.phase-assign-detail-actions > .btn-outline-primary:is(:hover, :focus, :active) {
-  color: var(--pt-surface-contrast, #172b43) !important;
-  background: color-mix(in srgb, var(--pt-surface, #fff) 85%, var(--pt-accent, #0f766e)) !important;
+html body main.route-controller-projectphases .project-board-card-detail,
+html body main .phase-assign-detail-actions > .btn-outline-primary {
+  --phase-detail-text: var(--pt-surface-contrast, #172b43);
+  color: var(--phase-detail-text) !important;
+  -webkit-text-fill-color: var(--phase-detail-text) !important;
+  background: color-mix(in srgb, var(--pt-surface, #fff) 78%, var(--pt-accent, #0f766e)) !important;
   border-color: var(--pt-accent-dark, #0f766e) !important;
 }
 
-main.route-controller-projectphases .project-board-card-detail:focus-visible,
-.phase-assign-detail-actions > .btn-outline-primary:focus-visible {
+html body main.route-controller-projectphases .project-board-card-detail:not(:disabled):not(.disabled):is(:hover, :focus, :active, .active),
+html body main .phase-assign-detail-actions > .btn-outline-primary:not(:disabled):not(.disabled):is(:hover, :focus, :active, .active) {
+  color: var(--phase-detail-text) !important;
+  -webkit-text-fill-color: var(--phase-detail-text) !important;
+  background: color-mix(in srgb, var(--pt-surface, #fff) 68%, var(--pt-accent, #0f766e)) !important;
+}
+
+html body main.route-controller-projectphases .project-board-card-detail:focus-visible,
+html body main .phase-assign-detail-actions > .btn-outline-primary:focus-visible {
   outline: 2px solid var(--pt-accent, #0f766e);
   outline-offset: 2px;
 }
