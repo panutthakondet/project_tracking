@@ -35,6 +35,13 @@
     }).Where(item => item.Start.HasValue || item.End.HasValue || item.Due.HasValue)
         .GroupBy(item => (item.Start, item.End, item.Due)).ToList();
 
+    var hasPlanDates = schedules.Any(schedule => schedule.Key.Start.HasValue || schedule.Key.End.HasValue);
+    var dueDates = schedules.Select(schedule => schedule.Key.Due).Distinct().ToList();
+    var commonDueDate = dueDates.Count == 1 && schedules.Sum(schedule => schedule.Count()) == Model.Assignments.Count
+        ? dueDates[0]
+        : null;
+    var showDueDateColumn = !commonDueDate.HasValue && dueDates.Any(date => date.HasValue);
+
     string ReportDate(DateTime? date) => date?.ToString("dd MMMM yyyy", th) ?? "-";
     string? OptionalText(string? value)
     {
@@ -133,6 +140,7 @@
         .attachment-table th { text-align: left; background: #f0f3f6; }
         .attachment-table .work-number { text-align: center; }
         .attachment-table thead { display: table-header-group; }
+        .schedule-table th, .schedule-table td { padding-block: 3px; }
 
         @@media print {
             .sit-attachment { break-before: page; }
@@ -368,29 +376,62 @@
             <span><strong>ส่วนที่</strong> @(phase?.PhaseOrder.ToString() ?? "-")</span>
             <span><strong>งวดที่</strong> @(phase?.PeriodOrder.ToString() ?? "-")</span>
         </div>
-        @foreach (var schedule in schedules)
-        {
-            <div class="section">
-                @if (schedule.Count() != Model.Assignments.Count)
-                {
-                    <div class="row"><strong>รายการที่</strong> @string.Join(", ", schedule.Select(item => item.Number))</div>
-                }
-                @if (schedule.Key.Start.HasValue || schedule.Key.End.HasValue)
-                {
-                    var plan = schedule.Key.Start.HasValue && schedule.Key.End.HasValue
-                        ? $"{ReportDate(schedule.Key.Start)} ถึง {ReportDate(schedule.Key.End)}"
-                        : schedule.Key.Start.HasValue ? $"เริ่ม {ReportDate(schedule.Key.Start)}" : $"สิ้นสุด {ReportDate(schedule.Key.End)}";
-                    <div class="row"><strong>วันที่แผนงาน</strong> @plan</div>
-                }
-                @if (schedule.Key.Due.HasValue)
-                {
-                    <div class="row"><strong>วันที่กำหนดส่งงาน</strong> @ReportDate(schedule.Key.Due)</div>
-                }
-            </div>
-        }
         @if (singleOwner != null)
         {
             <div class="row"><strong>ผู้รับผิดชอบ</strong> @singleOwner.EmpName</div>
+        }
+        @if (commonDueDate.HasValue)
+        {
+            <div class="row"><strong>วันที่กำหนดส่งงาน</strong> @ReportDate(commonDueDate)</div>
+        }
+        @if (hasPlanDates || showDueDateColumn)
+        {
+            <table class="attachment-table schedule-table">
+                <colgroup>
+                    <col style="width: 18%;" />
+                    @if (hasPlanDates)
+                    {
+                        <col />
+                    }
+                    @if (showDueDateColumn)
+                    {
+                        <col />
+                    }
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th scope="col" class="work-number">รายการที่</th>
+                        @if (hasPlanDates)
+                        {
+                            <th scope="col">วันที่แผนงาน</th>
+                        }
+                        @if (showDueDateColumn)
+                        {
+                            <th scope="col">วันที่กำหนดส่งงาน</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var schedule in schedules)
+                    {
+                        var (start, end, due) = schedule.Key;
+                        var plan = start.HasValue && end.HasValue ? $"{ReportDate(start)} ถึง {ReportDate(end)}"
+                            : start.HasValue ? $"เริ่ม {ReportDate(start)}"
+                            : end.HasValue ? $"สิ้นสุด {ReportDate(end)}" : "-";
+                        <tr>
+                            <td class="work-number">@string.Join(", ", schedule.Select(item => item.Number))</td>
+                            @if (hasPlanDates)
+                            {
+                                <td>@plan</td>
+                            }
+                            @if (showDueDateColumn)
+                            {
+                                <td>@ReportDate(due)</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
         }
         <table class="attachment-table">
             <caption>รายละเอียดงานในงวด</caption>
