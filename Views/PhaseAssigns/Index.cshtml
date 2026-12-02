@@ -900,6 +900,10 @@ html body main.route-controller-phaseassigns :is(
                         </span>
                     </div>
                     <div class="assign-card-role"><strong class="assign-card-label">งานที่รับผิดชอบ :</strong> <span class="assign-card-role-text">@a.Role</span></div>
+                    @if (a.WorkTypeLabel is { } workTypeLabel)
+                    {
+                        <div class="assign-card-role"><strong class="assign-card-label">ประเภทงาน :</strong> @workTypeLabel</div>
+                    }
                     @if (!string.IsNullOrWhiteSpace(a.WorkDetail))
                     {
                         <div class="assign-card-role"><strong class="assign-card-label">รายละเอียดงาน :</strong> @Html.Raw(ProjectTracking.Services.ProjectRichText.ToHtml(a.WorkDetail))</div>

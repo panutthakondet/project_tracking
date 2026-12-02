@@ -33,6 +33,20 @@ namespace ProjectTracking.Models
         [Column("work_detail", TypeName = "longtext")]
         public string? WorkDetail { get; set; }
 
+        public static IReadOnlyDictionary<string, string> WorkTypes { get; } = new Dictionary<string, string>
+        {
+            ["Design"] = "งานออกแบบ",
+            ["Development"] = "งานพัฒนาระบบ",
+            ["Testing"] = "งานทดสอบระบบ"
+        };
+
+        [Column("work_type", TypeName = "varchar(20)")]
+        [MaxLength(20)]
+        public string? WorkType { get; set; }
+
+        [NotMapped]
+        public string? WorkTypeLabel => WorkType != null && WorkTypes.TryGetValue(WorkType, out var label) ? label : null;
+
         [Column("plan_start")]
         public DateTime? PlanStart { get; set; }
 

@@ -161,6 +161,7 @@ namespace ProjectTracking.Controllers
                     EmpId = a.EmpId,
                     Role = a.Role,
                     WorkDetail = a.WorkDetail,
+                    WorkType = a.WorkType,
                     PlanStart = a.PlanStart,
                     PlanEnd = a.PlanEnd,
                     CreatedAt = a.CreatedAt,
@@ -339,6 +340,7 @@ namespace ProjectTracking.Controllers
                 ModelState.AddModelError("Remark", "Remark ต้องไม่เกิน 1000 ตัวอักษร");
             }
 
+            ValidateWorkType(model);
             if (!ModelState.IsValid)
             {
                 await ReloadCreateDropdown(projectId, model);
@@ -503,6 +505,7 @@ namespace ProjectTracking.Controllers
                 ModelState.AddModelError("Remark", "Remark ต้องไม่เกิน 1000 ตัวอักษร");
             }
 
+            ValidateWorkType(model);
             if (!ModelState.IsValid)
             {
                 // Reload dropdowns for Edit view
@@ -562,6 +565,7 @@ namespace ProjectTracking.Controllers
                 db.Role = roleText;
             }
             db.WorkDetail = NormalizeWorkDetail(model.WorkDetail);
+            db.WorkType = model.WorkType;
 
             var requirePmApproval = StatusApprovalService.IsPhaseAssignCompletionStatus(requestedStatus)
                 && !StatusApprovalService.IsPhaseAssignCompletionStatus(oldStatus)
@@ -765,6 +769,12 @@ namespace ProjectTracking.Controllers
                 .ThenBy(a => a.PhaseSort ?? int.MaxValue)
                 .ThenBy(a => a.AssignId)
                 .ToList());
+        }
+
+        private void ValidateWorkType(PhaseAssign model)
+        {
+            if (model.WorkType != null && !PhaseAssign.WorkTypes.ContainsKey(model.WorkType))
+                ModelState.AddModelError(nameof(PhaseAssign.WorkType), "กรุณาเลือกประเภทงานจากรายการ");
         }
 
         private static string NormalizeWorkDetail(string? value)

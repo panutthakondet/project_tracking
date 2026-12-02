@@ -1,0 +1,13 @@
+@model ProjectTracking.Models.PhaseAssign
+
+<div class="col-md-6">
+    <label asp-for="WorkType" class="form-label fw-semibold">ประเภทงาน</label>
+    <select asp-for="WorkType" class="form-select">
+        <option value="">ไม่ระบุประเภทงาน</option>
+        @foreach (var option in ProjectTracking.Models.PhaseAssign.WorkTypes)
+        {
+            <option value="@option.Key">@option.Value</option>
+        }
+    </select>
+    <span asp-validation-for="WorkType" class="text-danger"></span>
+</div>

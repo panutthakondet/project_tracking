@@ -288,6 +288,10 @@
                     <li class="period-work-item">
                         <div><strong>@(item.Employee?.EmpName ?? "-")</strong></div>
                         <div class="report-multiline">งานที่รับผิดชอบ : @(item.Role ?? "-")</div>
+                        @if (item.WorkTypeLabel is { } workTypeLabel)
+                        {
+                            <div>ประเภทงาน : @workTypeLabel</div>
+                        }
                         @if (!string.IsNullOrWhiteSpace(item.WorkDetail))
                         {
                             <div>รายละเอียดงาน : @Html.Raw(ProjectTracking.Services.ProjectRichText.ToHtml(item.WorkDetail, includeFontSize: false))</div>

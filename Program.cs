@@ -4545,6 +4545,13 @@ static async Task EnsureProjectDetailColumnsAsync(IServiceProvider services)
             await command.ExecuteNonQueryAsync();
         }
 
+        command.CommandText = "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='phase_assign' AND COLUMN_NAME='work_type';";
+        if (Convert.ToInt32(await command.ExecuteScalarAsync() ?? 0) == 0)
+        {
+            command.CommandText = "ALTER TABLE `phase_assign` ADD COLUMN `work_type` VARCHAR(20) NULL;";
+            await command.ExecuteNonQueryAsync();
+        }
+
         command.CommandText = "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='phase_assign' AND COLUMN_NAME='work_detail';";
         if (Convert.ToInt32(await command.ExecuteScalarAsync() ?? 0) == 0)
         {
