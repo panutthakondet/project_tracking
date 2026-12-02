@@ -47,17 +47,7 @@
                     }
                 </div>
             </summary>
-        <div class="security-management-tools security-system-tools">
-        @if(workspace.CanManage){<details class="security-disclosure security-edit-system"><summary>แก้ไขระบบ</summary>
-            <form asp-action="EditSystem" method="post" asp-route-workflow="@workspace.Workflow" class="security-form">
-                <input type="hidden" name="systemId" value="@system.Id" />
-                <label>ชื่อระบบ<input class="form-control" name="name" value="@system.Name" maxlength="160" required /></label>
-                @if(!mobile){<label>URL หลัก<input type="url" class="form-control" name="targetUrl" value="@system.TargetUrl" maxlength="2000" required /></label>}
-                <button class="btn btn-primary" type="submit">บันทึกระบบ</button>
-            </form>
-        </details>}
-        @if(workspace.CanDeleteScans){<form asp-action="DeleteSystem" asp-route-workflow="@workspace.Workflow" method="post" class="security-delete-system" onsubmit="return confirm('ลบระบบนี้ รวมเวอร์ชัน ไฟล์ Login และประวัติสแกนทั้งหมด? Issue ที่สร้างไว้จะยังคงอยู่ และย้อนกลับไม่ได้');"><input type="hidden" name="systemId" value="@system.Id" /><button type="submit" class="btn btn-outline-danger btn-sm">ลบระบบ</button></form>}
-        </div>
+        <partial name="_SystemManagementTools" model="(workspace, system)" />
         @{var issueDefaults=workspace.IssueDefaults.FirstOrDefault(x=>x.SystemId==system.Id);}
         @if(issueDefaults!=null&&workspace.Workflow=="Formal"){
             <dl class="security-assignment-summary">

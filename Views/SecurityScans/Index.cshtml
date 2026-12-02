@@ -62,6 +62,10 @@
                     <span class="security-chip">@applicationSystems.Select(system => system.Kind).Distinct().Count() แพลตฟอร์ม</span>
                 </div>
             </summary>
+            @if (applicationGroup != null)
+            {
+                <partial name="_SystemManagementTools" model="(Model, applicationGroup)" />
+            }
             <div class="security-application-platforms">
                 @foreach (var platform in new[] { "Android", "iOS" })
                 {

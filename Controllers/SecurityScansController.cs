@@ -417,9 +417,14 @@ public class SecurityScansController(AppDbContext db,SecurityStorage storage,Sec
         if(system.Workflow!=SelectedWorkflow)return BadRequest();
         try{
             if(string.IsNullOrWhiteSpace(name)||name.Trim().Length>160)throw new InvalidOperationException("กรอกชื่อระบบไม่เกิน 160 ตัวอักษร");
-            if(!SecurityValues.IsMobile(system.Kind))SecurityScanService.ValidateUrl(targetUrl);
-            system.Name=name.Trim();system.TargetUrl=SecurityValues.IsMobile(system.Kind)?null:targetUrl?.Trim();
-            await db.SaveChangesAsync(ct);TempData["Success"]="แก้ไขระบบแล้ว กรุณาตรวจ URL และ Login ของแต่ละส่วนก่อนสแกนรอบใหม่";
+            var isWebsite = system.Kind != "Application" && !SecurityValues.IsMobile(system.Kind);
+            if (isWebsite) SecurityScanService.ValidateUrl(targetUrl);
+            system.Name = name.Trim();
+            system.TargetUrl = isWebsite ? targetUrl?.Trim() : null;
+            await db.SaveChangesAsync(ct);
+            TempData["Success"] = isWebsite
+                ? "แก้ไขระบบแล้ว กรุณาตรวจ URL และ Login ของแต่ละส่วนก่อนสแกนรอบใหม่"
+                : "แก้ไขระบบแล้ว";
         }catch(InvalidOperationException e){TempData["Error"]=e.Message;}
         return RedirectToAction(nameof(Index),new{projectId=system.ProjectId,workflow=SelectedWorkflow});
     }
@@ -467,21 +472,33 @@ public class SecurityScansController(AppDbContext db,SecurityStorage storage,Sec
         if(system==null||await AllowedProject(system.ProjectId,ct)==null)return NotFound();
         if(system.Workflow!=SelectedWorkflow)return BadRequest();
         await using var transaction=await db.Database.BeginTransactionAsync(ct);
-        await db.SecuritySystemRows.Where(x=>x.Id==systemId).ExecuteUpdateAsync(s=>s.SetProperty(x=>x.Name,x=>x.Name),ct);
-        var versionIds=await db.SecurityVersionRows.Where(x=>x.SystemId==systemId).Select(x=>x.Id).ToListAsync(ct);
+        var systemIds = new List<long> { systemId };
+        if (system.Kind == "Application")
+        {
+            await db.Projects.Where(project => project.ProjectId == system.ProjectId)
+                .ExecuteUpdateAsync(update => update.SetProperty(project => project.ProjectName, project => project.ProjectName), ct);
+            if (!await db.SecuritySystemRows.AnyAsync(row => row.Id == systemId, ct)) return NotFound();
+            systemIds.AddRange(await db.SecuritySystemRows
+                .Where(row => row.ProjectId == system.ProjectId && row.Workflow == system.Workflow
+                    && (row.Kind == "Android" || row.Kind == "iOS"))
+                .Select(row => row.Id).ToListAsync(ct));
+        }
+
+        await db.SecuritySystemRows.Where(x=>systemIds.Contains(x.Id)).ExecuteUpdateAsync(s=>s.SetProperty(x=>x.Name,x=>x.Name),ct);
+        var versionIds=await db.SecurityVersionRows.Where(x=>systemIds.Contains(x.SystemId)).Select(x=>x.Id).ToListAsync(ct);
         var scanIds=await db.SecurityScanRows.Where(x=>versionIds.Contains(x.VersionId)).Select(x=>x.Id).ToListAsync(ct);
         // Lock scans against worker claims before checking their terminal state.
         await db.SecurityScanRows.Where(x=>scanIds.Contains(x.Id)).ExecuteUpdateAsync(s=>s.SetProperty(x=>x.Status,x=>x.Status),ct);
-        if(await db.SecurityScanRows.AnyAsync(x=>scanIds.Contains(x.Id)&&(x.Status=="Queued"||x.Status=="Running"),ct)){
+        if(await db.SecurityScanRows.AnyAsync(x=>scanIds.Contains(x.Id)&&(x.Status=="Queued"||x.Status=="Running"||x.Status=="Processing"),ct)){
             TempData["Error"]="ระบบมีงานในคิวหรือกำลังสแกน กรุณายกเลิกหรือรอให้เสร็จก่อนลบ";
             return RedirectToAction(nameof(Index),new{projectId=system.ProjectId,workflow=SelectedWorkflow});
         }
         var files=await db.SecurityArtifactRows.Where(x=>versionIds.Contains(x.VersionId)).Select(x=>x.StorageKey).ToListAsync(ct);
         files.AddRange(await db.SecurityReportRows.Where(x=>scanIds.Contains(x.ScanId)).Select(x=>x.StorageKey).ToListAsync(ct));
-        var profiles=await db.SecurityWebsiteTargets.Where(x=>x.SystemId==systemId).Select(x=>x.AuthProfile).ToListAsync(ct);
-        profiles.Add(system.AuthProfile);
+        var profiles=await db.SecurityWebsiteTargets.Where(x=>systemIds.Contains(x.SystemId)).Select(x=>x.AuthProfile).ToListAsync(ct);
+        profiles.AddRange(await db.SecuritySystemRows.Where(x=>systemIds.Contains(x.Id)).Select(x=>x.AuthProfile).ToListAsync(ct));
         profiles.AddRange(await db.SecurityScanRows.Where(x=>scanIds.Contains(x.Id)).Select(x=>x.AuthProfile).ToListAsync(ct));
-        var findingIds=await db.SecurityFindingRows.Where(x=>x.SystemId==systemId).Select(x=>x.Id).ToListAsync(ct);
+        var findingIds=await db.SecurityFindingRows.Where(x=>systemIds.Contains(x.SystemId)).Select(x=>x.Id).ToListAsync(ct);
         await db.SecurityWebsiteScanParts.Where(x=>scanIds.Contains(x.ScanId)).ExecuteDeleteAsync(ct);
         await db.SecurityScanProgressRows.Where(x=>scanIds.Contains(x.ScanId)).ExecuteDeleteAsync(ct);
         await db.SecurityScanFindingRows.Where(x=>scanIds.Contains(x.ScanId)).ExecuteDeleteAsync(ct);
@@ -491,10 +508,10 @@ public class SecurityScansController(AppDbContext db,SecurityStorage storage,Sec
         await db.SecurityFindingIssueLinkRows.Where(x=>findingIds.Contains(x.FindingId)).ExecuteDeleteAsync(ct);
         await db.SecurityFindingRows.Where(x=>findingIds.Contains(x.Id)).ExecuteDeleteAsync(ct);
         await db.SecurityArtifactRows.Where(x=>versionIds.Contains(x.VersionId)).ExecuteDeleteAsync(ct);
-        await db.SecurityVersionRows.Where(x=>x.SystemId==systemId).ExecuteDeleteAsync(ct);
-        await db.SecurityWebsiteTargets.Where(x=>x.SystemId==systemId).ExecuteDeleteAsync(ct);
-        await db.SecurityIssueDefaults.Where(x=>x.SystemId==systemId).ExecuteDeleteAsync(ct);
-        await db.SecuritySystemRows.Where(x=>x.Id==systemId).ExecuteDeleteAsync(ct);
+        await db.SecurityVersionRows.Where(x=>systemIds.Contains(x.SystemId)).ExecuteDeleteAsync(ct);
+        await db.SecurityWebsiteTargets.Where(x=>systemIds.Contains(x.SystemId)).ExecuteDeleteAsync(ct);
+        await db.SecurityIssueDefaults.Where(x=>systemIds.Contains(x.SystemId)).ExecuteDeleteAsync(ct);
+        await db.SecuritySystemRows.Where(x=>systemIds.Contains(x.Id)).ExecuteDeleteAsync(ct);
         await transaction.CommitAsync(ct);
         files.AddRange(profiles.Where(SecurityLoginStore.IsManaged).Select(x=>x![4..]+".login"));
         var cleanupFailed=false;
