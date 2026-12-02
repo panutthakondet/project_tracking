@@ -237,6 +237,70 @@
         <p>จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติ</p>
     </div>
 
+    <!-- COMMENT -->
+    <div class="section">
+        <div class="label">ความคิดเห็น</div>
+        @{
+            var logs = Model.Assignments.SelectMany(item => (item.Logs ?? Array.Empty<ProjectTracking.Models.PhaseAssignLog>()).OrderBy(log => log.RoundNo)
+                .Select(log => (Owner: item.Employee?.EmpName, Log: log))).ToList();
+        }
+
+        @if (logs.Any())
+        {
+            <div class="text-value" style="margin-top:0; padding:0 8px 4px 8px; min-height:60px; line-height:1.0;">
+                @foreach (var log in logs)
+                {
+                    <div style="padding-left:20px; margin:0;">
+                        <strong>@(log.Owner ?? "-") · รอบ @log.Log.RoundNo</strong> @(string.IsNullOrWhiteSpace(log.Log.Remark) ? "-" : log.Log.Remark.Trim())
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div>
+                @for (int i = 0; i < 4; i++)
+                {
+                    <div class="comment-line"></div>
+                }
+            </div>
+        }
+    </div>
+
+
+
+    <!-- SIGNATURE -->
+    <div style="page-break-inside: avoid; break-inside: avoid; page-break-before: auto;">
+    <table class="sign-table">
+        <tr>
+            <td class="sign-cell">
+                @foreach (var developer in developers)
+                {
+                    <div class="period-work-item">
+                        ลงชื่อผู้พัฒนา<br /><br />
+                        ( @developer.EmpName )<br />
+                        ตำแหน่ง @(string.IsNullOrWhiteSpace(developer.DisplayPosition) ? "-" : developer.DisplayPosition)
+                    </div>
+                }
+            </td>
+
+            <td class="sign-cell">
+                ลงชื่อผู้รับเข้าทดสอบ<br /><br />
+                ( @ViewBag.BusinessAnalyst?.EmpName )<br />
+                ตำแหน่ง Business Analyst
+            </td>
+        </tr>
+
+        <tr>
+            <td class="sign-cell sign-full" colspan="2">
+                ลงชื่อผู้จัดการโครงการ<br /><br />
+                ( นายปณัฐกรณ์เดช เมืองจันทร์ )<br />
+                ตำแหน่ง ผู้จัดการโครงการ
+            </td>
+        </tr>
+    </table>
+    </div>
+
     <section class="sit-attachment" aria-labelledby="sit-attachment-title">
         <h1 id="sit-attachment-title" class="sit-attachment-title">เอกสารแนบ บันทึกขออนุมัติทดสอบระบบ</h1>
         <div class="row"><strong>ชื่อโครงการ</strong> @ReportText(project?.ProjectDisplayName)</div>
@@ -279,70 +343,6 @@
             <div class="row"><span class="label">ฐานข้อมูลที่ใช้ :</span><span class="text-value">@phase?.Project?.DatabaseName</span></div>
             <div class="row"><span class="label">ทะเบียนที่ใช้ทดสอบ :</span><span class="text-value">@phase?.Project?.TestAccount</span></div>
             <div class="row"><span class="label">Remote / URL / AnyDesk / IP :</span><span class="text-value">@phase?.Project?.RemoteUrl</span></div>
-        </div>
-
-        <!-- COMMENT -->
-        <div class="section">
-            <div class="label">ความคิดเห็น</div>
-            @{
-                var logs = Model.Assignments.SelectMany(item => (item.Logs ?? Array.Empty<ProjectTracking.Models.PhaseAssignLog>()).OrderBy(log => log.RoundNo)
-                    .Select(log => (Owner: item.Employee?.EmpName, Log: log))).ToList();
-            }
-
-            @if (logs.Any())
-            {
-                <div class="text-value" style="margin-top:0; padding:0 8px 4px 8px; min-height:60px; line-height:1.0;">
-                    @foreach (var log in logs)
-                    {
-                        <div style="padding-left:20px; margin:0;">
-                            <strong>@(log.Owner ?? "-") · รอบ @log.Log.RoundNo</strong> @(string.IsNullOrWhiteSpace(log.Log.Remark) ? "-" : log.Log.Remark.Trim())
-                        </div>
-                    }
-                </div>
-            }
-            else
-            {
-                <div>
-                    @for (int i = 0; i < 4; i++)
-                    {
-                        <div class="comment-line"></div>
-                    }
-                </div>
-            }
-        </div>
-
-
-
-        <!-- SIGNATURE -->
-        <div style="page-break-inside: avoid; break-inside: avoid; page-break-before: auto;">
-        <table class="sign-table">
-            <tr>
-                <td class="sign-cell">
-                    @foreach (var developer in developers)
-                    {
-                        <div class="period-work-item">
-                            ลงชื่อผู้พัฒนา<br /><br />
-                            ( @developer.EmpName )<br />
-                            ตำแหน่ง @(string.IsNullOrWhiteSpace(developer.DisplayPosition) ? "-" : developer.DisplayPosition)
-                        </div>
-                    }
-                </td>
-
-                <td class="sign-cell">
-                    ลงชื่อผู้รับเข้าทดสอบ<br /><br />
-                    ( @ViewBag.BusinessAnalyst?.EmpName )<br />
-                    ตำแหน่ง Business Analyst
-                </td>
-            </tr>
-
-            <tr>
-                <td class="sign-cell sign-full" colspan="2">
-                    ลงชื่อผู้จัดการโครงการ<br /><br />
-                    ( นายปณัฐกรณ์เดช เมืองจันทร์ )<br />
-                    ตำแหน่ง ผู้จัดการโครงการ
-                </td>
-            </tr>
-        </table>
         </div>
     </section>
 
