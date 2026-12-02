@@ -65,7 +65,13 @@
 
         .memo-body p { margin: 0 0 10px; text-indent: 2em; }
         .memo-body { margin-top: 14px; }
-        .sit-attachment-title { margin: 0 0 12px; font-size: 16pt; }
+        .sit-attachment { line-height: 1.2; }
+        .sit-attachment-title { margin: 0 0 6px; font-size: 16pt; }
+        .sit-attachment .row { margin-bottom: 2px; line-height: inherit; }
+        .sit-attachment .section { margin-top: 5px; }
+        .sit-attachment .period-work-list { margin: 3px 0 5px; padding-inline-start: 1.6em; }
+        .sit-attachment .period-work-item { margin-bottom: 4px; }
+        .sit-attachment .period-work-item:last-child { margin-bottom: 0; }
 
         @@media print {
             .sit-attachment { break-before: page; }
@@ -280,7 +286,7 @@
         </div>
         <div class="section">
             <div class="label">รายละเอียดงานในงวด</div>
-            <ol>
+            <ol class="period-work-list">
                 @foreach (var item in Model.Assignments)
                 {
                     var hasPlan = item.PlanStart.HasValue || item.PlanEnd.HasValue;
