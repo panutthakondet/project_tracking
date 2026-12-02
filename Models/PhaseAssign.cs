@@ -27,9 +27,7 @@ namespace ProjectTracking.Models
         [Column("emp_id")]
         public int EmpId { get; set; }
 
-        // role ใน MySQL เป็น varchar(500) และอนุญาตให้เป็น NULL
-        [MaxLength(500)]
-        [Column("role")]
+        [Column("role", TypeName = "longtext")]
         public string? Role { get; set; }
 
         [Column("plan_start")]

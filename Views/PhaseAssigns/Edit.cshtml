@@ -104,14 +104,11 @@
                 </div>
 
                 <!-- ================= ROLE ================= -->
-                <div class="col-md-6">
+                <div class="col-12">
                     <label class="form-label fw-semibold">
                         งานที่รับผิดชอบ
                     </label>
-                    <input asp-for="Role"
-                           type="text"
-                           class="form-control"
-                           placeholder="ระบุงานที่รับผิดชอบ" />
+                    <textarea asp-for="Role" class="form-control" rows="12" style="min-height: 280px; resize: vertical;" placeholder="ระบุงานที่รับผิดชอบ"></textarea>
                     <span asp-validation-for="Role" class="text-danger"></span>
                     <small class="text-muted">
                         * งานที่รับผิดชอบจะเปลี่ยนตามชื่อส่วนงานอัตโนมัติ ถ้ายังไม่ได้แก้เอง และสามารถแก้ไขเองได้
@@ -213,7 +210,7 @@
     <script>
         (function () {
             const phaseSelect = document.querySelector('select[name="PhaseId"], select#PhaseId');
-            const roleInput = document.querySelector('input[name="Role"], input#Role');
+            const roleInput = document.getElementById('Role');
             if (!phaseSelect || !roleInput) return;
 
             // Track whether the user manually customized Role.

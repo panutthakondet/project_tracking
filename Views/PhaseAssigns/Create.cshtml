@@ -106,9 +106,9 @@
                 </div>
 
                 <!-- ROLE SHOW -->
-                <div class="col-md-6">
+                <div class="col-12">
                     <label class="form-label fw-semibold">งานที่รับผิดชอบ</label>
-                    <input asp-for="Role" type="text" class="form-control" id="roleDisplay" placeholder="ระบุงานที่รับผิดชอบ" autocomplete="off" />
+                    <textarea asp-for="Role" id="roleDisplay" class="form-control" rows="12" style="min-height: 280px; resize: vertical;" placeholder="ระบุงานที่รับผิดชอบ"></textarea>
                     <span asp-validation-for="Role" class="text-danger"></span>
                 </div>
 

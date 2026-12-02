@@ -4537,6 +4537,13 @@ static async Task EnsureProjectDetailColumnsAsync(IServiceProvider services)
                 await command.ExecuteNonQueryAsync();
             }
         }
+
+        command.CommandText = "SELECT DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='phase_assign' AND COLUMN_NAME='role';";
+        if (await command.ExecuteScalarAsync() is string roleType && !roleType.Equals("longtext", StringComparison.OrdinalIgnoreCase))
+        {
+            command.CommandText = "ALTER TABLE `phase_assign` MODIFY COLUMN `role` LONGTEXT NULL;";
+            await command.ExecuteNonQueryAsync();
+        }
     }
     finally { if (shouldClose) await connection.CloseAsync(); }
 }
