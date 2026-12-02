@@ -1145,15 +1145,30 @@ namespace ProjectTracking.Controllers
             var projectNotes = projects.ToDictionary(p => p.ProjectId, p => ProjectRichText.PlainText(p.ProjectDetail));
             var phases = await _context.ProjectPhases.AsNoTracking().Include(p => p.StatusDefinition).Where(p => ids.Contains(p.ProjectId)).ToListAsync();
             var phaseMap = phases.ToDictionary(p => p.PhaseId);
-            var assigns = await _context.PhaseAssigns.AsNoTracking().Include(a => a.Employee).Include(a => a.StatusDefinition)
-                .Where(a => a.Phase != null && ids.Contains(a.Phase.ProjectId)).ToListAsync();
+            var assignsQuery = _context.PhaseAssigns.AsNoTracking().Include(a => a.Employee).Include(a => a.StatusDefinition)
+                .Where(a => a.Phase != null && ids.Contains(a.Phase.ProjectId));
+            var excludedEmployeeIds = new List<int>();
+            if (projectSummaryOnly)
+            {
+                excludedEmployeeIds = await _context.Employees.AsNoTracking()
+                    .Where(e => e.PositionDefinition != null
+                        && e.PositionDefinition.PositionName.Trim().ToUpper() == "BUSINESS DEVELOPMENT MANAGER")
+                    .Select(e => e.EmpId)
+                    .ToListAsync();
+                if (excludedEmployeeIds.Count > 0)
+                    assignsQuery = assignsQuery.Where(a => !excludedEmployeeIds.Contains(a.EmpId));
+            }
+            var assigns = await assignsQuery.ToListAsync();
             var thaiComparer = StringComparer.Create(CultureInfo.GetCultureInfo("th-TH"), true);
             var employeeOptions = assigns.Where(a => a.Employee != null).DistinctBy(a => a.EmpId)
                 .Select(a => new EmployeeReportOptionViewModel { EmpId = a.EmpId, EmpName = a.Employee!.EmpName }).ToList();
             if (projectSummaryOnly)
             {
-                var activeEmployees = await _context.Employees.AsNoTracking()
-                    .Where(e => e.Status == "ACTIVE" && (!departmentId.HasValue || e.DepartmentId == departmentId.Value))
+                var activeEmployeesQuery = _context.Employees.AsNoTracking()
+                    .Where(e => e.Status == "ACTIVE" && (!departmentId.HasValue || e.DepartmentId == departmentId.Value));
+                if (excludedEmployeeIds.Count > 0)
+                    activeEmployeesQuery = activeEmployeesQuery.Where(e => !excludedEmployeeIds.Contains(e.EmpId));
+                var activeEmployees = await activeEmployeesQuery
                     .Select(e => new EmployeeReportOptionViewModel { EmpId = e.EmpId, EmpName = e.EmpName })
                     .ToListAsync();
                 var assignedEmployeeIds = assigns
