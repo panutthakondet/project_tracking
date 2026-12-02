@@ -28,12 +28,13 @@
         return new
         {
             Number = index + 1,
+            Role = item.Role?.Trim(),
             Start = (hasPlan ? item.PlanStart : item.Phase?.PlanStart)?.Date,
             End = (hasPlan ? item.PlanEnd : item.Phase?.PlanEnd)?.Date,
             Due = item.Phase?.PeriodEndDate?.Date
         };
     }).Where(item => item.Start.HasValue || item.End.HasValue || item.Due.HasValue)
-        .GroupBy(item => (item.Start, item.End, item.Due)).ToList();
+        .GroupBy(item => (item.Role, item.Start, item.End, item.Due)).ToList();
 
     var hasPlanDates = schedules.Any(schedule => schedule.Key.Start.HasValue || schedule.Key.End.HasValue);
     var dueDates = schedules.Select(schedule => schedule.Key.Due).Distinct().ToList();
@@ -388,19 +389,21 @@
         {
             <table class="attachment-table schedule-table">
                 <colgroup>
-                    <col style="width: 18%;" />
+                    <col style="width: 12%;" />
+                    <col />
                     @if (hasPlanDates)
                     {
-                        <col />
+                        <col style="width: 38%;" />
                     }
                     @if (showDueDateColumn)
                     {
-                        <col />
+                        <col style="width: 23%;" />
                     }
                 </colgroup>
                 <thead>
                     <tr>
                         <th scope="col" class="work-number">รายการที่</th>
+                        <th scope="col">งานที่รับผิดชอบ</th>
                         @if (hasPlanDates)
                         {
                             <th scope="col">วันที่แผนงาน</th>
@@ -414,12 +417,13 @@
                 <tbody>
                     @foreach (var schedule in schedules)
                     {
-                        var (start, end, due) = schedule.Key;
+                        var (role, start, end, due) = schedule.Key;
                         var plan = start.HasValue && end.HasValue ? $"{ReportDate(start)} ถึง {ReportDate(end)}"
                             : start.HasValue ? $"เริ่ม {ReportDate(start)}"
                             : end.HasValue ? $"สิ้นสุด {ReportDate(end)}" : "-";
                         <tr>
                             <td class="work-number">@string.Join(", ", schedule.Select(item => item.Number))</td>
+                            <td class="report-multiline">@ReportText(role)</td>
                             @if (hasPlanDates)
                             {
                                 <td>@plan</td>
