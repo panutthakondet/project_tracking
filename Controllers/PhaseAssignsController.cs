@@ -912,7 +912,6 @@ namespace ProjectTracking.Controllers
             var assign = await _context.PhaseAssigns
                 .AsNoTracking()
                 .Include(a => a.Employee)
-                .Include(a => a.Logs)
                 .FirstOrDefaultAsync(a => a.AssignId == id);
 
             if (assign == null)
@@ -932,6 +931,8 @@ namespace ProjectTracking.Controllers
                 var project = await _context.Projects
                     .AsNoTracking()
                     .Include(pr => pr.Coop)
+                    .Include(pr => pr.BA)
+                    .Include(pr => pr.TeamMembers).ThenInclude(member => member.Employee)
                     .FirstOrDefaultAsync(pr => pr.ProjectId == phase.ProjectId);
 
                 if (project != null)
@@ -940,10 +941,10 @@ namespace ProjectTracking.Controllers
                 }
             }
 
-            // ดึง BA ของโครงการนี้ (อิงจาก PhaseAssign ของ project เดียวกัน)
-            if (phase != null)
+            var testRecipient = phase?.Project?.BusinessAnalysts.FirstOrDefault();
+            if (testRecipient == null && phase != null)
             {
-                ViewBag.BusinessAnalyst = await (
+                testRecipient = await (
                     from a in _context.PhaseAssigns.AsNoTracking()
                     join ph in _context.ProjectPhases.AsNoTracking() on a.PhaseId equals ph.PhaseId
                     join e in _context.Employees.AsNoTracking() on a.EmpId equals e.EmpId
@@ -951,12 +952,9 @@ namespace ProjectTracking.Controllers
                           && e.PositionDefinition != null
                           && e.PositionDefinition.PositionName == "Business Analyst"
                           && e.Status == "ACTIVE"
+                    orderby e.EmpId
                     select e
                 ).FirstOrDefaultAsync();
-            }
-            else
-            {
-                ViewBag.BusinessAnalyst = null;
             }
 
             var assignments = new List<PhaseAssign> { assign };
@@ -970,14 +968,13 @@ namespace ProjectTracking.Controllers
                 assignments = await _context.PhaseAssigns.AsNoTracking()
                     .Where(a => phaseIds.Contains(a.PhaseId))
                     .Include(a => a.Employee).ThenInclude(e => e!.PositionDefinition)
-                    .Include(a => a.Logs)
                     .OrderBy(a => a.PhaseSort ?? int.MaxValue).ThenBy(a => a.AssignId)
                     .ToListAsync();
                 foreach (var item in assignments)
                     item.Phase = periodPhases[item.PhaseId];
             }
 
-            return View((Anchor: assign, Assignments: assignments));
+            return View((Anchor: assign, Assignments: assignments, TestRecipient: testRecipient));
         }
 
         // =====================================================

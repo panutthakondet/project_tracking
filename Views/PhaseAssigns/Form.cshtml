@@ -1,4 +1,4 @@
-@model (ProjectTracking.Models.PhaseAssign Anchor, List<ProjectTracking.Models.PhaseAssign> Assignments)
+@model (ProjectTracking.Models.PhaseAssign Anchor, List<ProjectTracking.Models.PhaseAssign> Assignments, ProjectTracking.Models.Employee? TestRecipient)
 @using System.Globalization
 
 @{
@@ -139,13 +139,6 @@
             margin-top: 8px;
         }
 
-        .comment-line {
-            border-bottom: 1px dotted #000;
-            height: 24px;
-            margin-bottom: 6px;
-        }
-
-
         .checkbox-row {
             margin: 8px 0;
         }
@@ -245,38 +238,6 @@
             <p>จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติ</p>
         </div>
 
-        <!-- COMMENT -->
-        <div class="section">
-            <div class="label">ความคิดเห็น</div>
-            @{
-                var logs = Model.Assignments.SelectMany(item => (item.Logs ?? Array.Empty<ProjectTracking.Models.PhaseAssignLog>()).OrderBy(log => log.RoundNo)
-                    .Select(log => (Owner: item.Employee?.EmpName, Log: log))).ToList();
-            }
-
-            @if (logs.Any())
-            {
-                <div class="text-value" style="margin-top:0; padding:0 8px 4px 8px; min-height:60px; line-height:1.0;">
-                    @foreach (var log in logs)
-                    {
-                        <div style="padding-left:20px; margin:0;">
-                            <strong>@(log.Owner ?? "-") · รอบ @log.Log.RoundNo</strong> @(string.IsNullOrWhiteSpace(log.Log.Remark) ? "-" : log.Log.Remark.Trim())
-                        </div>
-                    }
-                </div>
-            }
-            else
-            {
-                <div>
-                    @for (int i = 0; i < 4; i++)
-                    {
-                        <div class="comment-line"></div>
-                    }
-                </div>
-            }
-        </div>
-
-
-
         <!-- SIGNATURE -->
         <div style="page-break-inside: avoid; break-inside: avoid; page-break-before: auto;">
         <table class="sign-table">
@@ -294,7 +255,7 @@
 
                 <td class="sign-cell">
                     ลงชื่อผู้รับเข้าทดสอบ<br /><br />
-                    ( @ViewBag.BusinessAnalyst?.EmpName )<br />
+                    ( @(Model.TestRecipient?.EmpName ?? "ยังไม่ระบุผู้รับเข้าทดสอบ") )<br />
                     ตำแหน่ง Business Analyst
                 </td>
             </tr>
