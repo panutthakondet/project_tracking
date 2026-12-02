@@ -959,7 +959,25 @@ namespace ProjectTracking.Controllers
                 ViewBag.BusinessAnalyst = null;
             }
 
-            return View(assign);
+            var assignments = new List<PhaseAssign> { assign };
+            if (phase != null)
+            {
+                var periodPhases = await _context.ProjectPhases.AsNoTracking()
+                    .Where(p => p.ProjectId == phase.ProjectId && p.PhaseOrder == phase.PhaseOrder
+                        && p.PeriodOrder == phase.PeriodOrder)
+                    .ToDictionaryAsync(p => p.PhaseId);
+                var phaseIds = periodPhases.Keys.ToList();
+                assignments = await _context.PhaseAssigns.AsNoTracking()
+                    .Where(a => phaseIds.Contains(a.PhaseId))
+                    .Include(a => a.Employee).ThenInclude(e => e!.PositionDefinition)
+                    .Include(a => a.Logs)
+                    .OrderBy(a => a.PhaseSort ?? int.MaxValue).ThenBy(a => a.AssignId)
+                    .ToListAsync();
+                foreach (var item in assignments)
+                    item.Phase = periodPhases[item.PhaseId];
+            }
+
+            return View((Anchor: assign, Assignments: assignments));
         }
 
         // =====================================================

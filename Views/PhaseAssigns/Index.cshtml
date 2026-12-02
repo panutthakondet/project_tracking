@@ -802,6 +802,8 @@ html body main.route-controller-phaseassigns :is(
         @foreach (var group in groups)
         {
             var row = 1;
+            var orderedCards = group.OrderBy(a => a.PhaseSort ?? int.MaxValue).ThenBy(a => a.AssignId).ToList();
+            var lastCardId = orderedCards[^1].AssignId;
             var (phaseOrder, periodOrder) = group.Key;
             var heading = phaseOrder.HasValue && periodOrder.HasValue
                 ? $"ส่วนที่ {phaseOrder} / งวดที่ {periodOrder}"
@@ -829,7 +831,7 @@ html body main.route-controller-phaseassigns :is(
                 }
             </h2>
             <div class="assign-card-list">
-            @foreach (var a in group.OrderBy(a => a.PhaseSort ?? int.MaxValue).ThenBy(a => a.AssignId))
+            @foreach (var a in orderedCards)
             {
             var lastLog = a.Logs?.OrderByDescending(l => l.RoundNo).FirstOrDefault();
             var presentationResultClass = lastLog?.Status switch
@@ -963,7 +965,7 @@ html body main.route-controller-phaseassigns :is(
                         <button class="btn btn-sm btn-secondary" disabled title="ไม่มีสิทธิ์บันทึกปรับปรุง">ปรับปรุง</button>
                     }
 
-                    @if (CanMenu("PhaseAssigns.Print"))
+                    @if (a.AssignId == lastCardId && CanMenu("PhaseAssigns.Print"))
                     {
                         <a asp-action="Form" asp-route-id="@a.AssignId"
                            class="btn btn-sm btn-outline-secondary"

@@ -1,14 +1,13 @@
-@model ProjectTracking.Models.PhaseAssign
+@model (ProjectTracking.Models.PhaseAssign Anchor, List<ProjectTracking.Models.PhaseAssign> Assignments)
 @using System.Globalization
 
 @{
     Layout = null;
     var th = new CultureInfo("th-TH");
-    var phase = Model.Phase;
+    var phase = Model.Anchor.Phase;
     var project = phase?.Project;
-    var hasAssignmentPlan = Model.PlanStart.HasValue || Model.PlanEnd.HasValue;
-    var planStart = hasAssignmentPlan ? Model.PlanStart : phase?.PlanStart;
-    var planEnd = hasAssignmentPlan ? Model.PlanEnd : phase?.PlanEnd;
+    var developers = Model.Assignments.Where(item => item.Employee != null)
+        .Select(item => item.Employee!).DistinctBy(employee => employee.EmpId).ToList();
 
     string ReportDate(DateTime? date) => date?.ToString("dd MMMM yyyy", th) ?? "-";
     string ReportText(string? value)
@@ -110,6 +109,7 @@
             font-weight: 400;
         }
 
+        .period-work-item { margin-bottom: 8px; }
         .report-multiline {
             white-space: pre-wrap;
             overflow-wrap: anywhere;
@@ -188,7 +188,7 @@
 
 <body>
     <nav class="project-report-toolbar" aria-label="เครื่องมือรายงาน">
-        <a asp-controller="Projects" asp-action="Index" asp-route-projectId="@Model.Phase?.ProjectId" class="project-report-button"><span aria-hidden="true">←</span> กลับหน้าโครงการ</a>
+        <a asp-controller="Projects" asp-action="Index" asp-route-projectId="@phase?.ProjectId" class="project-report-button"><span aria-hidden="true">←</span> กลับหน้าโครงการ</a>
         <button type="button" class="project-report-button project-report-button--primary" onclick="document.fonts.ready.then(() => window.print())">พิมพ์รายงาน</button>
     </nav>
 <main class="phase-assign-report">
@@ -215,28 +215,42 @@
     <div class="row">
         <span class="label">เรื่อง</span>
         ขออนุมัติตรวจงานการพัฒนาระบบ เพื่อขอเข้าทดสอบระบบ
-        <span class="text-value report-multiline">@Html.Raw(ProjectTracking.Services.EmployeeNoteRichText.ToHtml(Model.RoleFormatting ?? Model.Role ?? "", Model.RoleFormatting != null))</span>
     </div>
 
     <div class="row">
         <span class="label">ชื่อโครงการ :</span>
-        <span class="text-value">@Model.Phase?.Project?.ProjectDisplayName</span>
+        <span class="text-value">@phase?.Project?.ProjectDisplayName</span>
     </div>
 
     <div class="row phase-period-row">
         <span class="phase-period-item">
             <span class="label">ส่วนที่ :</span>
-            <span class="text-value">@Model.Phase?.PhaseOrder</span>
+            <span class="text-value">@phase?.PhaseOrder</span>
         </span>
         <span class="phase-period-item">
             <span class="label">งวดที่ :</span>
-            <span class="text-value">@Model.Phase?.PeriodOrder</span>
+            <span class="text-value">@phase?.PeriodOrder</span>
         </span>
     </div>
 
-    <div class="row">
-        <span class="label">รายละเอียดงานในงวด :</span>
-        <span class="text-value report-multiline">@Html.Raw(ProjectTracking.Services.EmployeeNoteRichText.ToHtml(Model.RoleFormatting ?? Model.Role ?? "", Model.RoleFormatting != null))</span>
+    <div class="section">
+        <div class="label">รายละเอียดงานในงวด</div>
+        <ol>
+            @foreach (var item in Model.Assignments)
+            {
+                var hasPlan = item.PlanStart.HasValue || item.PlanEnd.HasValue;
+                <li class="period-work-item">
+                    <div><strong>@(item.Employee?.EmpName ?? "-")</strong></div>
+                    <div class="report-multiline">@Html.Raw(ProjectTracking.Services.EmployeeNoteRichText.ToHtml(item.RoleFormatting ?? item.Role ?? "-", item.RoleFormatting != null))</div>
+                    <div>วันที่แผนงาน @ReportDate(hasPlan ? item.PlanStart : item.Phase?.PlanStart) ถึง @ReportDate(hasPlan ? item.PlanEnd : item.Phase?.PlanEnd)</div>
+                    <div>วันที่กำหนดส่งงาน @ReportDate(item.Phase?.PeriodEndDate)</div>
+                    @if (!string.IsNullOrWhiteSpace(item.Remark))
+                    {
+                        <div class="report-multiline">หมายเหตุ @item.Remark</div>
+                    }
+                </li>
+            }
+        </ol>
     </div>
 
     <div class="row">
@@ -249,37 +263,19 @@
         <span class="text-value report-multiline">@ReportText(project?.ExtraTorDetail)</span>
     </div>
 
-    <div class="row">
-        <span class="label">วันที่แผนงาน :</span>
-        <span class="text-value">@ReportDate(planStart) ถึง @ReportDate(planEnd)</span>
-    </div>
-
-    <div class="row">
-        <span class="label">วันที่กำหนดส่งงาน :</span>
-        <span class="text-value">@ReportDate(phase?.PeriodEndDate)</span>
-    </div>
-
-    <div class="row">
-        <span class="label">ชื่อผู้รับผิดชอบโครงการ :</span>
-        <span class="text-value">@Model.Employee?.EmpName</span>
-    </div>
-
     <div class="section">
-        <div class="row"><span class="label">ชื่อลิงก์ :</span><span class="text-value">@Model.Phase?.Project?.LinkName</span></div>
-        <div class="row"><span class="label">ฐานข้อมูลที่ใช้ :</span><span class="text-value">@Model.Phase?.Project?.DatabaseName</span></div>
-        <div class="row"><span class="label">ทะเบียนที่ใช้ทดสอบ :</span><span class="text-value">@Model.Phase?.Project?.TestAccount</span></div>
-        <div class="row"><span class="label">Remote / URL / AnyDesk / IP :</span><span class="text-value">@Model.Phase?.Project?.RemoteUrl</span></div>
+        <div class="row"><span class="label">ชื่อลิงก์ :</span><span class="text-value">@phase?.Project?.LinkName</span></div>
+        <div class="row"><span class="label">ฐานข้อมูลที่ใช้ :</span><span class="text-value">@phase?.Project?.DatabaseName</span></div>
+        <div class="row"><span class="label">ทะเบียนที่ใช้ทดสอบ :</span><span class="text-value">@phase?.Project?.TestAccount</span></div>
+        <div class="row"><span class="label">Remote / URL / AnyDesk / IP :</span><span class="text-value">@phase?.Project?.RemoteUrl</span></div>
     </div>
 
     <!-- COMMENT -->
     <div class="section">
         <div class="label">ความคิดเห็น</div>
         @{
-            var logs = Model.Logs != null
-                ? ((IEnumerable<ProjectTracking.Models.PhaseAssignLog>)Model.Logs)
-                    .OrderBy(l => l.RoundNo)
-                    .ToList()
-                : new List<ProjectTracking.Models.PhaseAssignLog>();
+            var logs = Model.Assignments.SelectMany(item => (item.Logs ?? Array.Empty<ProjectTracking.Models.PhaseAssignLog>()).OrderBy(log => log.RoundNo)
+                .Select(log => (Owner: item.Employee?.EmpName, Log: log))).ToList();
         }
 
         @if (logs.Any())
@@ -288,7 +284,7 @@
                 @foreach (var log in logs)
                 {
                     <div style="padding-left:20px; margin:0;">
-                        @(string.IsNullOrWhiteSpace(log?.Remark) ? "-" : log?.Remark.Trim())
+                        <strong>@(log.Owner ?? "-") · รอบ @log.Log.RoundNo</strong> @(string.IsNullOrWhiteSpace(log.Log.Remark) ? "-" : log.Log.Remark.Trim())
                     </div>
                 }
             </div>
@@ -311,9 +307,14 @@
     <table class="sign-table">
         <tr>
             <td class="sign-cell">
-                ลงชื่อผู้พัฒนา<br /><br />
-                ( @Model.Employee?.EmpName )<br />
-                ตำแหน่ง @(string.IsNullOrWhiteSpace(Model.Employee?.DisplayPosition) ? "-" : Model.Employee.DisplayPosition)
+                @foreach (var developer in developers)
+                {
+                    <div class="period-work-item">
+                        ลงชื่อผู้พัฒนา<br /><br />
+                        ( @developer.EmpName )<br />
+                        ตำแหน่ง @(string.IsNullOrWhiteSpace(developer.DisplayPosition) ? "-" : developer.DisplayPosition)
+                    </div>
+                }
             </td>
 
             <td class="sign-cell">
