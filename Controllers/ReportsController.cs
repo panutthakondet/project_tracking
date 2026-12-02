@@ -1221,7 +1221,8 @@ namespace ProjectTracking.Controllers
                     .Where(e => !empId.HasValue || e.EmpId == empId.Value)
                     .Concat(workByEmployee.Where(group => !listedEmployeeIds.Contains(group.Key))
                         .Select(group => new EmployeeReportOptionViewModel { EmpId = group.Key, EmpName = group.First().OwnerName }))
-                    .OrderBy(e => e.EmpName, thaiComparer)
+                    .OrderBy(e => !workByEmployee.Contains(e.EmpId))
+                    .ThenBy(e => e.EmpName, thaiComparer)
                     .ThenBy(e => e.EmpId)
                     .Select(e => new ExecutiveEmployeeProjectSummary(e.EmpName, SummarizeProjects(workByEmployee[e.EmpId])))
                     .ToList();
