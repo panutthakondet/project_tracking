@@ -18,7 +18,7 @@ public static class ExecutiveWorkSchedule
             .ThenBy(x => x.PhaseOrder).ThenBy(x => x.PeriodOrder)
             .ThenBy(x => x.EndDate ?? DateTime.MaxValue)
             .ThenBy(x => x.ProjectName, thaiComparer).ThenBy(x => x.Title, thaiComparer)
-            .ThenBy(x => x.OwnerName, thaiComparer).ToList();
+            .ThenBy(x => x.Responsibility, thaiComparer).ThenBy(x => x.OwnerName, thaiComparer).ToList();
         // Carry unresolved overdue work into the current week. Undated work stays in the full list.
         var current = all.Where(x => (x.StartDate.HasValue || x.EndDate.HasValue)
             && (x.StartDate?.Date ?? x.EndDate!.Value.Date) < next).ToList();

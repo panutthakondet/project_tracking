@@ -33,6 +33,8 @@ namespace ProjectTracking.ViewModels
         public string Type { get; set; } = "";
         public string ProjectName { get; set; } = "";
         public string Title { get; set; } = "";
+        public string? Responsibility { get; set; }
+        public string? WorkDetail { get; set; }
         public string OwnerName { get; set; } = "";
         public string Status { get; set; } = "";
         public string StatusCode { get; set; } = "";

@@ -128,6 +128,7 @@
         .project-summary table { min-width:620px; }
         .project-summary .numeric { text-align:center; white-space:nowrap; }
         .work-note { white-space:normal; overflow-wrap:anywhere; }
+        .work-note-text { white-space:pre-wrap; }
         .work-note-row td { padding:6px 10px 12px; color:#54677b; }
         .work-entry { break-inside:avoid; page-break-inside:avoid; }
         .work-entry.cooperative-end > tr:last-child > td { border-bottom:3px solid #74899f; }
@@ -197,9 +198,32 @@
                             <tr><td>@(index + 1)</td><td>@item.ProjectName</td><td>@item.Title<br /><span class="period-deadline @(item.PeriodEndDate?.Date < Model.GeneratedAt.Date ? "is-overdue" : "")">กำหนดส่งงวด: @DateText(item.PeriodEndDate)</span></td><td>@(string.IsNullOrWhiteSpace(item.OwnerName) ? "ยังไม่ระบุ" : item.OwnerName)</td><td>@DateText(item.StartDate)<br />ถึง @DateText(item.EndDate)
                             @if (item.EndDate?.Date < Model.GeneratedAt.Date) { <span class="late">เกินกำหนด @((Model.GeneratedAt.Date - item.EndDate.Value.Date).Days) วัน</span> }
                             </td><td><span class="work-status status-@StatusTone(string.IsNullOrWhiteSpace(item.StatusCode) ? item.Status : item.StatusCode)">@item.Status</span></td></tr>
-                            @if (!string.IsNullOrWhiteSpace(item.Note) && !block.Items.Skip(index + 1).Any(later => later.ProjectId == item.ProjectId))
+                            @{
+                                var hasResponsibility = !string.IsNullOrWhiteSpace(item.Responsibility);
+                                var hasWorkDetail = !string.IsNullOrWhiteSpace(ProjectTracking.Services.ProjectRichText.PlainText(item.WorkDetail));
+                                var showProjectNote = !string.IsNullOrWhiteSpace(item.Note)
+                                    && !block.Items.Skip(index + 1).Any(later => later.ProjectId == item.ProjectId);
+                            }
+                            @if (hasResponsibility || hasWorkDetail || showProjectNote)
                             {
-                                <tr class="work-note-row"><td colspan="6"><div class="work-note"><strong>หมายเหตุ ของโครงการ:</strong> @item.Note</div></td></tr>
+                                <tr class="work-note-row">
+                                    <td colspan="6">
+                                        <div class="work-note">
+                                            @if (hasResponsibility)
+                                            {
+                                                <div><strong>งานที่รับผิดชอบ :</strong> <span class="work-note-text">@item.Responsibility</span></div>
+                                            }
+                                            @if (hasWorkDetail)
+                                            {
+                                                <div><strong>รายละเอียดงาน :</strong> @Html.Raw(ProjectTracking.Services.ProjectRichText.ToHtml(item.WorkDetail, includeFontSize: false))</div>
+                                            }
+                                            @if (showProjectNote)
+                                            {
+                                                <div><strong>หมายเหตุ ของโครงการ :</strong> @item.Note</div>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
                             }
                             </tbody>
                         }
