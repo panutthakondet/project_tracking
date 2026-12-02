@@ -1147,9 +1147,22 @@ namespace ProjectTracking.Controllers
             var phaseMap = phases.ToDictionary(p => p.PhaseId);
             var assigns = await _context.PhaseAssigns.AsNoTracking().Include(a => a.Employee).Include(a => a.StatusDefinition)
                 .Where(a => a.Phase != null && ids.Contains(a.Phase.ProjectId)).ToListAsync();
+            var thaiComparer = StringComparer.Create(CultureInfo.GetCultureInfo("th-TH"), true);
             var employeeOptions = assigns.Where(a => a.Employee != null).DistinctBy(a => a.EmpId)
-                .OrderBy(a => a.Employee!.EmpName, StringComparer.Create(CultureInfo.GetCultureInfo("th-TH"), true))
                 .Select(a => new EmployeeReportOptionViewModel { EmpId = a.EmpId, EmpName = a.Employee!.EmpName }).ToList();
+            if (projectSummaryOnly)
+            {
+                var activeEmployees = await _context.Employees.AsNoTracking()
+                    .Where(e => e.Status == "ACTIVE" && (!departmentId.HasValue || e.DepartmentId == departmentId.Value))
+                    .Select(e => new EmployeeReportOptionViewModel { EmpId = e.EmpId, EmpName = e.EmpName })
+                    .ToListAsync();
+                var assignedEmployeeIds = assigns
+                    .Where(a => !ExecutiveWorkSchedule.IsClosed(a.StatusDefinition?.StatusCode ?? a.WorkStatus))
+                    .Select(a => a.EmpId).ToHashSet();
+                employeeOptions = activeEmployees.UnionBy(
+                    employeeOptions.Where(e => assignedEmployeeIds.Contains(e.EmpId)), e => e.EmpId).ToList();
+            }
+            employeeOptions = employeeOptions.OrderBy(e => e.EmpName, thaiComparer).ThenBy(e => e.EmpId).ToList();
             if (empId.HasValue && !employeeOptions.Any(e => e.EmpId == empId.Value)) empId = null;
             var work = new List<ExecutiveWorkItemViewModel>();
             foreach (var assign in assigns.Where(a => (!empId.HasValue || a.EmpId == empId.Value)
@@ -1186,7 +1199,6 @@ namespace ProjectTracking.Controllers
             report.EmpId = empId;
             report.EmployeeOptions = employeeOptions;
             var projectsById = projects.ToDictionary(project => project.ProjectId);
-            var thaiComparer = StringComparer.Create(CultureInfo.GetCultureInfo("th-TH"), true);
 
             List<ExecutiveProjectSummaryRow> SummarizeProjects(IEnumerable<ExecutiveWorkItemViewModel> items) => items
                 .GroupBy(item => item.ProjectId)
@@ -1203,9 +1215,15 @@ namespace ProjectTracking.Controllers
             report.ProjectSummaryOnly = projectSummaryOnly;
             if (projectSummaryOnly)
             {
-                report.EmployeeProjectSummaries = report.AllWork.GroupBy(item => item.EmpId)
-                    .Select(group => new ExecutiveEmployeeProjectSummary(group.First().OwnerName, SummarizeProjects(group)))
-                    .OrderBy(group => group.OwnerName, thaiComparer)
+                var workByEmployee = report.AllWork.ToLookup(item => item.EmpId);
+                var listedEmployeeIds = employeeOptions.Select(e => e.EmpId).ToHashSet();
+                report.EmployeeProjectSummaries = employeeOptions
+                    .Where(e => !empId.HasValue || e.EmpId == empId.Value)
+                    .Concat(workByEmployee.Where(group => !listedEmployeeIds.Contains(group.Key))
+                        .Select(group => new EmployeeReportOptionViewModel { EmpId = group.Key, EmpName = group.First().OwnerName }))
+                    .OrderBy(e => e.EmpName, thaiComparer)
+                    .ThenBy(e => e.EmpId)
+                    .Select(e => new ExecutiveEmployeeProjectSummary(e.EmpName, SummarizeProjects(workByEmployee[e.EmpId])))
                     .ToList();
             }
             else

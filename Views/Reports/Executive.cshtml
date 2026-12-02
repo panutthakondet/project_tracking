@@ -211,37 +211,41 @@
     }
     @foreach (var summary in projectSummaries)
     {
+        var noQueue = Model.ProjectSummaryOnly && summary.Projects.Count == 0;
         <section class="section project-summary">
             <div class="section-head">
-                <div><h2>@summary.OwnerName</h2><div class="period">งานที่กำลังดำเนินการทั้งหมด</div></div>
+                <div><h2>@summary.OwnerName</h2><div class="period">@(noQueue ? "ไม่มีคิวงาน" : "งานที่กำลังดำเนินการทั้งหมด")</div></div>
                 <span>@summary.Projects.Count.ToString("N0") โครงการ</span>
             </div>
-            <div class="table-wrap">
-                <table>
-                    <colgroup><col style="width:6%" /><col style="width:25%" /><col style="width:35%" /><col style="width:12%" /><col style="width:12%" /><col style="width:10%" /></colgroup>
-                    <thead>
-                        <tr><th class="numeric" scope="col">ลำดับ</th><th scope="col">สหกรณ์</th><th scope="col">โครงการ</th><th class="numeric" scope="col">วันที่เริ่ม</th><th class="numeric" scope="col">วันที่สิ้นสุด</th><th class="numeric" scope="col">งานคงค้าง</th></tr>
-                    </thead>
-                    <tbody>
-                        @for (var index = 0; index < summary.Projects.Count; index++)
-                        {
-                            var project = summary.Projects[index];
-                            <tr>
-                                <td class="numeric">@(index + 1)</td>
-                                <td>@(string.IsNullOrWhiteSpace(project.CooperativeName) ? "ไม่ระบุ" : project.CooperativeName)</td>
-                                <td>@project.ProjectName</td>
-                                <td class="numeric">@DateText(project.StartDate)</td>
-                                <td class="numeric">@DateText(project.EndDate)</td>
-                                <td class="numeric">@project.WorkCount.ToString("N0")</td>
-                            </tr>
-                        }
-                        @if (summary.Projects.Count == 0)
-                        {
-                            <tr><td colspan="6" class="empty">ไม่มีโครงการที่มีงานกำลังดำเนินการ</td></tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+            @if (!noQueue)
+            {
+                <div class="table-wrap">
+                    <table>
+                        <colgroup><col style="width:6%" /><col style="width:25%" /><col style="width:35%" /><col style="width:12%" /><col style="width:12%" /><col style="width:10%" /></colgroup>
+                        <thead>
+                            <tr><th class="numeric" scope="col">ลำดับ</th><th scope="col">สหกรณ์</th><th scope="col">โครงการ</th><th class="numeric" scope="col">วันที่เริ่ม</th><th class="numeric" scope="col">วันที่สิ้นสุด</th><th class="numeric" scope="col">งานคงค้าง</th></tr>
+                        </thead>
+                        <tbody>
+                            @for (var index = 0; index < summary.Projects.Count; index++)
+                            {
+                                var project = summary.Projects[index];
+                                <tr>
+                                    <td class="numeric">@(index + 1)</td>
+                                    <td>@(string.IsNullOrWhiteSpace(project.CooperativeName) ? "ไม่ระบุ" : project.CooperativeName)</td>
+                                    <td>@project.ProjectName</td>
+                                    <td class="numeric">@DateText(project.StartDate)</td>
+                                    <td class="numeric">@DateText(project.EndDate)</td>
+                                    <td class="numeric">@project.WorkCount.ToString("N0")</td>
+                                </tr>
+                            }
+                            @if (summary.Projects.Count == 0)
+                            {
+                                <tr><td colspan="6" class="empty">ไม่มีโครงการที่มีงานกำลังดำเนินการ</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
         </section>
     }
 </main>
