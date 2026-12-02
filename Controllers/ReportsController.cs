@@ -210,9 +210,7 @@ namespace ProjectTracking.Controllers
         [RequireMenu("Reports.Executive")]
         public async Task<IActionResult> ExecutiveProjectSummary(int? departmentId, int? empId)
         {
-            var report = await BuildExecutiveReportAsync(departmentId, empId);
-            report.ProjectSummaryOnly = true;
-            return View(nameof(Executive), report);
+            return View(nameof(Executive), await BuildExecutiveReportAsync(departmentId, empId, projectSummaryOnly: true));
         }
 
         [RequireMenu("Home.Index")]
@@ -1131,7 +1129,7 @@ namespace ProjectTracking.Controllers
                 && end >= reportStart.Date;
         }
 
-        private async Task<ExecutiveReportViewModel> BuildExecutiveReportAsync(int? departmentId, int? empId)
+        private async Task<ExecutiveReportViewModel> BuildExecutiveReportAsync(int? departmentId, int? empId, bool projectSummaryOnly = false)
         {
             var options = await GetDepartmentOptionsAsync();
             departmentId = ValidateDepartmentId(departmentId, options);
@@ -1159,7 +1157,7 @@ namespace ProjectTracking.Controllers
             {
                 if (!phaseMap.TryGetValue(assign.PhaseId, out var phase)) continue;
                 work.Add(new() { ProjectName = projectNames[phase.ProjectId],
-                    ProjectId = phase.ProjectId,
+                    ProjectId = phase.ProjectId, EmpId = assign.EmpId,
                     CooperativeName = cooperativeNames[phase.ProjectId], PhaseOrder = assign.PhaseOrder ?? phase.PhaseOrder, PeriodOrder = phase.PeriodOrder,
                     PeriodEndDate = phase.PeriodEndDate, Note = projectNotes[phase.ProjectId],
                     Title = $"ส่วนที่ {assign.PhaseOrder ?? phase.PhaseOrder} / งวดที่ {phase.PeriodOrder} / {phase.PhaseName}"
@@ -1187,15 +1185,33 @@ namespace ProjectTracking.Controllers
             report.GeneratedByPosition = string.IsNullOrWhiteSpace(author?.Position) ? "ยังไม่ระบุตำแหน่ง" : author.Position;
             report.EmpId = empId;
             report.EmployeeOptions = employeeOptions;
-            var workCounts = report.AllWork.ToLookup(item => item.ProjectId);
+            var projectsById = projects.ToDictionary(project => project.ProjectId);
             var thaiComparer = StringComparer.Create(CultureInfo.GetCultureInfo("th-TH"), true);
-            report.ProjectSummary = projects
-                .Where(project => workCounts.Contains(project.ProjectId))
-                .Select(project => new ExecutiveProjectSummaryRow(cooperativeNames[project.ProjectId],
-                    project.ProjectName.Trim(), project.StartDate, project.EndDate, workCounts[project.ProjectId].Count()))
+
+            List<ExecutiveProjectSummaryRow> SummarizeProjects(IEnumerable<ExecutiveWorkItemViewModel> items) => items
+                .GroupBy(item => item.ProjectId)
+                .Select(group =>
+                {
+                    var project = projectsById[group.Key];
+                    return new ExecutiveProjectSummaryRow(cooperativeNames[group.Key],
+                        project.ProjectName.Trim(), project.StartDate, project.EndDate, group.Count());
+                })
                 .OrderBy(row => row.CooperativeName, thaiComparer)
                 .ThenBy(row => row.ProjectName, thaiComparer)
                 .ToList();
+
+            report.ProjectSummaryOnly = projectSummaryOnly;
+            if (projectSummaryOnly)
+            {
+                report.EmployeeProjectSummaries = report.AllWork.GroupBy(item => item.EmpId)
+                    .Select(group => new ExecutiveEmployeeProjectSummary(group.First().OwnerName, SummarizeProjects(group)))
+                    .OrderBy(group => group.OwnerName, thaiComparer)
+                    .ToList();
+            }
+            else
+            {
+                report.ProjectSummary = SummarizeProjects(report.AllWork);
+            }
             return report;
         }
 

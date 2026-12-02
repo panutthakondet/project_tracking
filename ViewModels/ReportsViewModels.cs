@@ -26,6 +26,7 @@ namespace ProjectTracking.ViewModels
     public class ExecutiveWorkItemViewModel
     {
         public int ProjectId { get; set; }
+        public int EmpId { get; set; }
         public string CooperativeName { get; set; } = "";
         public int PhaseOrder { get; set; }
         public int PeriodOrder { get; set; }
@@ -50,6 +51,7 @@ namespace ProjectTracking.ViewModels
         public List<ExecutiveWorkItemViewModel> NextWeek { get; set; } = new();
         public List<ExecutiveWorkItemViewModel> AllWork { get; set; } = new();
         public bool ProjectSummaryOnly { get; set; }
+        public List<ExecutiveEmployeeProjectSummary> EmployeeProjectSummaries { get; set; } = new();
         public List<ExecutiveProjectSummaryRow> ProjectSummary { get; set; } = new();
         public int? DepartmentId { get; set; }
         public List<DepartmentReportOptionViewModel> DepartmentOptions { get; set; } = new();
@@ -62,6 +64,8 @@ namespace ProjectTracking.ViewModels
         public List<ExecutiveAgingItemViewModel> AgingItems { get; set; } = new();
         public List<ExecutiveWorkloadRowViewModel> TeamWorkload { get; set; } = new();
     }
+
+    public sealed record ExecutiveEmployeeProjectSummary(string OwnerName, List<ExecutiveProjectSummaryRow> Projects);
 
     public sealed record ExecutiveProjectSummaryRow(string CooperativeName, string ProjectName,
         DateTime? StartDate, DateTime? EndDate, int WorkCount);
