@@ -126,23 +126,28 @@
                     <div class="memo-stack-label">รายละเอียดสัญญา</div>
                 </div>
 
-                <div class="phase-list">
-                    @if (Model.Phases.Any())
-                    {
-                        foreach (var phase in Model.Phases)
+                <table class="owner-table contract-table" aria-label="รายละเอียดสัญญา">
+                    <colgroup><col style="width: 9%;" /><col style="width: 9%;" /><col style="width: 44%;" /><col style="width: 22%;" /><col style="width: 16%;" /></colgroup>
+                    <thead>
+                        <tr><th scope="col">ส่วนที่</th><th scope="col">งวดที่</th><th scope="col">ชื่องวดงาน</th><th scope="col">กำหนดส่งมอบ</th><th scope="col">ระยะเวลา (วัน)</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var phase in Model.Phases)
                         {
-                            var due = phase.PeriodEndDate ?? phase.PlanEnd;
-                            <div class="phase-line">
-                                ส่วนที่ @phase.PhaseOrder งวดที่ @phase.PeriodOrder @phase.PhaseName
-                                · กำหนดส่งมอบงานวันที่ @DateText(due) · ระยะเวลาดำเนินงาน @(phase.DurationDays?.ToString("N0") ?? "-") วัน
-                            </div>
+                            <tr>
+                                <td>@phase.PhaseOrder</td>
+                                <td>@phase.PeriodOrder</td>
+                                <td>@phase.PhaseName</td>
+                                <td>@DateText(phase.PeriodEndDate ?? phase.PlanEnd)</td>
+                                <td>@(phase.DurationDays?.ToString("N0") ?? "-")</td>
+                            </tr>
                         }
-                    }
-                    else
-                    {
-                        <div class="phase-line">-</div>
-                    }
-                </div>
+                        @if (Model.Phases.Count == 0)
+                        {
+                            <tr><td colspan="5">ยังไม่มีรายละเอียดงวดงาน</td></tr>
+                        }
+                    </tbody>
+                </table>
 
                 RenderOwners();
             }
@@ -153,7 +158,17 @@
                     <div class="memo-stack-value production-installation-plan">@Model.ProductionInstallationPlan</div>
                 </section>
             }
-            <div class="memo-stack"><div class="memo-stack-label">รายละเอียดตาม TOR</div><div class="memo-stack-value">@Html.Raw(ReportDetail(Model.TorDetail))</div></div>
+            @if (Model.IsDepartmentTransfer)
+            {
+                <div class="memo-stack"><div class="memo-stack-label">รายละเอียดตาม TOR</div><div class="memo-stack-value">@Html.Raw(ReportDetail(Model.TorDetail))</div></div>
+            }
+            else
+            {
+                <table class="owner-table tor-table" aria-label="รายละเอียดตาม TOR">
+                    <thead><tr><th scope="col">รายละเอียดตาม TOR</th></tr></thead>
+                    <tbody><tr><td>@Html.Raw(ReportDetail(Model.TorDetail))</td></tr></tbody>
+                </table>
+            }
             @if (hasExtraTorDetail)
             {
             <div class="memo-stack"><div class="memo-stack-label">รายละเอียดงานนอกเหนือ TOR</div><div class="memo-stack-value">@Html.Raw(ReportDetail(Model.ExtraTorDetail))</div></div>
@@ -330,19 +345,6 @@
             overflow-wrap: anywhere;
         }
 
-        .phase-list {
-            margin: 1px 0 6px;
-            padding-inline: 10px;
-            font-size: inherit;
-            line-height: 1.3;
-        }
-
-        .phase-line {
-            margin-bottom: 7px;
-            line-height: 1.28;
-            overflow-wrap: anywhere;
-        }
-
         .owner-list {
             margin: 1px 0 10px 32px;
             font-size: inherit;
@@ -356,6 +358,9 @@
         .transfer-report .owner-table td { width: 50%; }
         .owner-table tr { break-inside: avoid; page-break-inside: avoid; }
         .owner-table thead { display: table-header-group; }
+        .contract-table :is(th, td):is(:nth-child(1), :nth-child(2), :nth-child(5)) { text-align: center; }
+        .contract-table td[colspan] { text-align: left; }
+        .tor-table tbody tr { break-inside: auto; page-break-inside: auto; }
         .owner-line {
             margin-bottom: 3px;
         }
