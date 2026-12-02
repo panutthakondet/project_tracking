@@ -88,11 +88,13 @@
                             {
                                 var phaseStart = ph.PlanStart == null ? "" : ((DateTime)ph.PlanStart).ToString("yyyy-MM-dd");
                                 var phaseEnd = ph.PlanEnd == null ? "" : ((DateTime)ph.PlanEnd).ToString("yyyy-MM-dd");
+                                var periodDueDate = ph.PeriodEndDate == null ? "" : ((DateTime)ph.PeriodEndDate).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
                                 <option value="@ph.PhaseId"
                                         selected="@(Model?.PhaseId == ph.PhaseId)"
                                         data-role="@ph.PhaseName"
                                         data-plan-start="@phaseStart"
                                         data-plan-end="@phaseEnd"
+                                        data-period-due-date="@periodDueDate"
                                         data-phase-order="@ph.PhaseOrder"
                                         data-period-order="@ph.PeriodOrder">
                                     @ph.PhaseDisplayName
@@ -100,6 +102,7 @@
                             }
                         }
                     </select>
+                    <partial name="_PhaseSchedulePreview" />
                     <span asp-validation-for="PhaseId" class="text-danger"></span>
                 </div>
 
@@ -215,6 +218,7 @@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/project-rich-editor.js" asp-append-version="true"></script>
+    <script src="~/js/phase-assign-schedule-preview.js" asp-append-version="true"></script>
 
     <script>
         (function () {

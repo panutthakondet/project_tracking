@@ -81,10 +81,12 @@
                             {
                                 var ps = ph.PlanStart == null ? "" : ((DateTime)ph.PlanStart).ToString("yyyy-MM-dd");
                                 var pe = ph.PlanEnd == null ? "" : ((DateTime)ph.PlanEnd).ToString("yyyy-MM-dd");
+                                var periodDueDate = ph.PeriodEndDate == null ? "" : ((DateTime)ph.PeriodEndDate).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
                                 <option value="@ph.PhaseId"
                                         data-role="@ph.PhaseName"
                                         data-plan-start="@ps"
                                         data-plan-end="@pe"
+                                        data-period-due-date="@periodDueDate"
                                         data-phase-order="@ph.PhaseOrder"
                                         data-period-order="@ph.PeriodOrder">
                                     @ph.PhaseDisplayName
@@ -103,6 +105,7 @@
                             }
                         }
                     </select>
+                    <partial name="_PhaseSchedulePreview" />
                 </div>
 
                 <!-- ROLE SHOW -->
@@ -398,3 +401,4 @@
     update();
 })();
 </script>
+<script src="~/js/phase-assign-schedule-preview.js" asp-append-version="true"></script>
