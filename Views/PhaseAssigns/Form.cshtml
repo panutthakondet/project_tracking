@@ -82,9 +82,12 @@
         .sit-attachment-title { margin: 0 0 6px; }
         .sit-attachment .row { margin-bottom: 2px; line-height: inherit; }
         .sit-attachment .section { margin-top: 5px; }
-        .sit-attachment .period-work-list { margin: 3px 0 5px; padding-inline-start: 1.6em; }
-        .sit-attachment .period-work-item { margin-bottom: 4px; }
-        .sit-attachment .period-work-item:last-child { margin-bottom: 0; }
+        .attachment-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: inherit; margin: 6px 0 10px; }
+        .attachment-table caption { text-align: left; font-weight: 700; padding-bottom: 4px; break-after: avoid; }
+        .attachment-table th, .attachment-table td { border: 1px solid #a8b2bd; padding: 5px 8px; vertical-align: top; overflow-wrap: anywhere; }
+        .attachment-table th { text-align: left; background: #f0f3f6; }
+        .attachment-table .work-number { text-align: center; }
+        .attachment-table thead { display: table-header-group; }
 
         @@media print {
             .sit-attachment { break-before: page; }
@@ -302,40 +305,50 @@
                 <div class="row"><strong>วันที่กำหนดส่งงาน</strong> @ReportDate(schedule.Key.Due)</div>
             </div>
         }
-        <div class="section">
-            <div class="label">รายละเอียดงานในงวด</div>
-            <ol class="period-work-list">
-                @foreach (var item in Model.Assignments)
+        <table class="attachment-table">
+            <caption>รายละเอียดงานในงวด</caption>
+            <colgroup><col style="width: 10%;" /><col style="width: 24%;" /><col /></colgroup>
+            <thead>
+                <tr><th scope="col" class="work-number">ลำดับ</th><th scope="col">ผู้รับผิดชอบ</th><th scope="col">งานและรายละเอียด</th></tr>
+            </thead>
+            <tbody>
+                @for (var index = 0; index < Model.Assignments.Count; index++)
                 {
-                    <li class="period-work-item">
-                        <div><strong>@(item.Employee?.EmpName ?? "-")</strong></div>
-                        <div class="report-multiline">งานที่รับผิดชอบ : @(item.Role ?? "-")</div>
-                        @if (item.WorkTypeLabel is { } workTypeLabel)
-                        {
-                            <div>ประเภทงาน : @workTypeLabel</div>
-                        }
-                        @if (!string.IsNullOrWhiteSpace(item.WorkDetail))
-                        {
-                            <div>รายละเอียดงาน : @Html.Raw(ProjectTracking.Services.ProjectRichText.ToHtml(item.WorkDetail, includeFontSize: false))</div>
-                        }
-                        @if (!string.IsNullOrWhiteSpace(item.Remark))
-                        {
-                            <div class="report-multiline">หมายเหตุ @item.Remark</div>
-                        }
-                    </li>
+                    var item = Model.Assignments[index];
+                    <tr>
+                        <td class="work-number">@(index + 1)</td>
+                        <td>@(item.Employee?.EmpName ?? "-")</td>
+                        <td>
+                            <div class="report-multiline">งานที่รับผิดชอบ : @(item.Role ?? "-")</div>
+                            @if (item.WorkTypeLabel is { } workTypeLabel)
+                            {
+                                <div>ประเภทงาน : @workTypeLabel</div>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(item.WorkDetail))
+                            {
+                                <div>รายละเอียดงาน : @Html.Raw(ProjectTracking.Services.ProjectRichText.ToHtml(item.WorkDetail, includeFontSize: false))</div>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(item.Remark))
+                            {
+                                <div class="report-multiline">หมายเหตุ : @item.Remark</div>
+                            }
+                        </td>
+                    </tr>
                 }
-            </ol>
-        </div>
+            </tbody>
+        </table>
 
         <div class="row">
             <span class="label">รายละเอียด :</span>
             <span class="text-value report-multiline">@ReportText(project?.ProjectDetail)</span>
         </div>
 
-        <div class="row">
-            <span class="label">รายละเอียดตาม TOR :</span>
-            <span class="text-value report-multiline">@ReportText(project?.TorDetail)</span>
-        </div>
+        <table class="attachment-table">
+            <caption>รายละเอียดตาม TOR</caption>
+            <tbody>
+                <tr><td class="report-multiline">@ReportText(project?.TorDetail)</td></tr>
+            </tbody>
+        </table>
 
         <div class="row">
             <span class="label">งานนอกเหนือ TOR :</span>
