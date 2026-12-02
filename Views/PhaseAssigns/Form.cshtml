@@ -48,19 +48,27 @@
         }
 
         .phase-assign-report {
-            background: #fff;
             max-width: 210mm;
-            margin: 0 auto 24px;
-            padding: 14mm clamp(16px, 4vw, 16mm);
+            margin: 0 auto;
+        }
+
+        @@media screen {
+            .phase-assign-report { padding: 0 0 24px; }
+            .sit-sheet {
+                min-height: 297mm;
+                padding: 14mm clamp(12px, 4vw, 16mm) 12mm clamp(12px, 4vw, 18mm);
+                background: #fff;
+                box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
+            }
+            .sit-sheet + .sit-sheet { margin-top: 24px; }
         }
 
         .memo-body p { margin: 0 0 10px; text-indent: 2em; }
         .memo-body { margin-top: 14px; }
-        .sit-attachment { margin-top: 24px; padding-top: 16px; border-top: 1px solid #111; }
         .sit-attachment-title { margin: 0 0 12px; font-size: 16pt; }
 
         @@media print {
-            .sit-attachment { break-before: page; margin-top: 0; padding-top: 0; border-top: 0; }
+            .sit-attachment { break-before: page; }
             body { background: #fff; }
             .phase-assign-report { padding: 0; margin: 0; max-width: none; }
         }
@@ -193,115 +201,116 @@
         <button type="button" class="project-report-button project-report-button--primary" onclick="document.fonts.ready.then(() => window.print())">พิมพ์รายงาน</button>
     </nav>
 <main class="phase-assign-report">
-
-    <!-- HEADER -->
-    <div class="header">
-        <img src="@Url.Content("~/images/auth/logosoat.png")" class="logo" />
-        <div class="company">
-            <span class="company-name">SO-AT SOLUTION COMPANY LIMITED</span><br />
-            165/57 Ramindra Road, Monument Sub-District, Bangkhen District, Bangkok 10220<br />
-            Tel. 0-2059-0511
+    <section class="sit-sheet" aria-label="บันทึกขออนุมัติทดสอบระบบ">
+        <!-- HEADER -->
+        <div class="header">
+            <img src="@Url.Content("~/images/auth/logosoat.png")" class="logo" />
+            <div class="company">
+                <span class="company-name">SO-AT SOLUTION COMPANY LIMITED</span><br />
+                165/57 Ramindra Road, Monument Sub-District, Bangkhen District, Bangkok 10220<br />
+                Tel. 0-2059-0511
+            </div>
         </div>
-    </div>
 
-    <hr />
+        <hr />
 
-    <div class="title">บันทึกภายใน</div>
+        <div class="title">บันทึกภายใน</div>
 
-    <div class="date">
-        วันที่ @DateTime.Now.ToString("dd MMMM yyyy", th)
-    </div>
+        <div class="date">
+            วันที่ @DateTime.Now.ToString("dd MMMM yyyy", th)
+        </div>
 
-    <div class="row">
-        <strong>เรื่อง</strong> ขออนุมัติตรวจสอบงานพัฒนาระบบ เพื่อเข้าสู่ขั้นตอนการทดสอบระบบ (SIT Test)
-    </div>
+        <div class="row">
+            <strong>เรื่อง</strong> ขออนุมัติตรวจสอบงานพัฒนาระบบ เพื่อเข้าสู่ขั้นตอนการทดสอบระบบ (SIT Test)
+        </div>
 
-    <div class="row"><strong>เรียน</strong> ผู้จัดการโครงการ</div>
+        <div class="row"><strong>เรียน</strong> ผู้จัดการโครงการ</div>
 
-    <div class="row">
-        <strong>ชื่อโครงการ</strong> @ReportText(project?.ProjectDisplayName)
-    </div>
+        <div class="row">
+            <strong>ชื่อโครงการ</strong> @ReportText(project?.ProjectDisplayName)
+        </div>
 
-    <div class="row phase-period-row">
-        <span><strong>ส่วนที่</strong> @(phase?.PhaseOrder.ToString() ?? "-")</span>
-        <span><strong>งวดที่</strong> @(phase?.PeriodOrder.ToString() ?? "-")</span>
-    </div>
+        <div class="row phase-period-row">
+            <span><strong>ส่วนที่</strong> @(phase?.PhaseOrder.ToString() ?? "-")</span>
+            <span><strong>งวดที่</strong> @(phase?.PeriodOrder.ToString() ?? "-")</span>
+        </div>
 
-    <div class="memo-body">
-        <p>ตามที่ทีมพัฒนาระบบได้รับมอบหมายให้ดำเนินการพัฒนาระบบภายใต้ @ReportText(project?.ProjectDisplayName) นั้น</p>
+        <div class="memo-body">
+            <p>ตามที่ทีมพัฒนาระบบได้รับมอบหมายให้ดำเนินการพัฒนาระบบภายใต้ @ReportText(project?.ProjectDisplayName) นั้น</p>
 
-        <p>บัดนี้ ทีมพัฒนาระบบได้ดำเนินการพัฒนาระบบตามขอบเขตงานที่ได้รับมอบหมาย และมีความพร้อมที่จะเข้าสู่กระบวนการตรวจสอบและทดสอบการทำงานร่วมกันของระบบ (System Integration Testing: SIT) เพื่อประเมินความถูกต้อง ความครบถ้วน และความพร้อมของระบบก่อนดำเนินการในขั้นตอนถัดไป</p>
+            <p>บัดนี้ ทีมพัฒนาระบบได้ดำเนินการพัฒนาระบบตามขอบเขตงานที่ได้รับมอบหมาย และมีความพร้อมที่จะเข้าสู่กระบวนการตรวจสอบและทดสอบการทำงานร่วมกันของระบบ (System Integration Testing: SIT) เพื่อประเมินความถูกต้อง ความครบถ้วน และความพร้อมของระบบก่อนดำเนินการในขั้นตอนถัดไป</p>
 
-        <p>ในการนี้ ทีมพัฒนาระบบจึงขอเสนอผู้จัดการโครงการพิจารณาอนุมัติให้ดำเนินการตรวจสอบงานพัฒนาระบบ และเข้าสู่กระบวนการทดสอบ SIT โดยมีรายละเอียดงานพัฒนา ข้อมูลระบบ และแผนการดำเนินงานตามเอกสารแนบ</p>
+            <p>ในการนี้ ทีมพัฒนาระบบจึงขอเสนอผู้จัดการโครงการพิจารณาอนุมัติให้ดำเนินการตรวจสอบงานพัฒนาระบบ และเข้าสู่กระบวนการทดสอบ SIT โดยมีรายละเอียดงานพัฒนา ข้อมูลระบบ และแผนการดำเนินงานตามเอกสารแนบ</p>
 
-        <p>จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติ</p>
-    </div>
+            <p>จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติ</p>
+        </div>
 
-    <!-- COMMENT -->
-    <div class="section">
-        <div class="label">ความคิดเห็น</div>
-        @{
-            var logs = Model.Assignments.SelectMany(item => (item.Logs ?? Array.Empty<ProjectTracking.Models.PhaseAssignLog>()).OrderBy(log => log.RoundNo)
-                .Select(log => (Owner: item.Employee?.EmpName, Log: log))).ToList();
-        }
+        <!-- COMMENT -->
+        <div class="section">
+            <div class="label">ความคิดเห็น</div>
+            @{
+                var logs = Model.Assignments.SelectMany(item => (item.Logs ?? Array.Empty<ProjectTracking.Models.PhaseAssignLog>()).OrderBy(log => log.RoundNo)
+                    .Select(log => (Owner: item.Employee?.EmpName, Log: log))).ToList();
+            }
 
-        @if (logs.Any())
-        {
-            <div class="text-value" style="margin-top:0; padding:0 8px 4px 8px; min-height:60px; line-height:1.0;">
-                @foreach (var log in logs)
-                {
-                    <div style="padding-left:20px; margin:0;">
-                        <strong>@(log.Owner ?? "-") · รอบ @log.Log.RoundNo</strong> @(string.IsNullOrWhiteSpace(log.Log.Remark) ? "-" : log.Log.Remark.Trim())
-                    </div>
-                }
-            </div>
-        }
-        else
-        {
-            <div>
-                @for (int i = 0; i < 4; i++)
-                {
-                    <div class="comment-line"></div>
-                }
-            </div>
-        }
-    </div>
-
+            @if (logs.Any())
+            {
+                <div class="text-value" style="margin-top:0; padding:0 8px 4px 8px; min-height:60px; line-height:1.0;">
+                    @foreach (var log in logs)
+                    {
+                        <div style="padding-left:20px; margin:0;">
+                            <strong>@(log.Owner ?? "-") · รอบ @log.Log.RoundNo</strong> @(string.IsNullOrWhiteSpace(log.Log.Remark) ? "-" : log.Log.Remark.Trim())
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div>
+                    @for (int i = 0; i < 4; i++)
+                    {
+                        <div class="comment-line"></div>
+                    }
+                </div>
+            }
+        </div>
 
 
-    <!-- SIGNATURE -->
-    <div style="page-break-inside: avoid; break-inside: avoid; page-break-before: auto;">
-    <table class="sign-table">
-        <tr>
-            <td class="sign-cell">
-                @foreach (var developer in developers)
-                {
-                    <div class="period-work-item">
-                        ลงชื่อผู้พัฒนา<br /><br />
-                        ( @developer.EmpName )<br />
-                        ตำแหน่ง @(string.IsNullOrWhiteSpace(developer.DisplayPosition) ? "-" : developer.DisplayPosition)
-                    </div>
-                }
-            </td>
 
-            <td class="sign-cell">
-                ลงชื่อผู้รับเข้าทดสอบ<br /><br />
-                ( @ViewBag.BusinessAnalyst?.EmpName )<br />
-                ตำแหน่ง Business Analyst
-            </td>
-        </tr>
+        <!-- SIGNATURE -->
+        <div style="page-break-inside: avoid; break-inside: avoid; page-break-before: auto;">
+        <table class="sign-table">
+            <tr>
+                <td class="sign-cell">
+                    @foreach (var developer in developers)
+                    {
+                        <div class="period-work-item">
+                            ลงชื่อผู้พัฒนา<br /><br />
+                            ( @developer.EmpName )<br />
+                            ตำแหน่ง @(string.IsNullOrWhiteSpace(developer.DisplayPosition) ? "-" : developer.DisplayPosition)
+                        </div>
+                    }
+                </td>
 
-        <tr>
-            <td class="sign-cell sign-full" colspan="2">
-                ลงชื่อผู้จัดการโครงการ<br /><br />
-                ( นายปณัฐกรณ์เดช เมืองจันทร์ )<br />
-                ตำแหน่ง ผู้จัดการโครงการ
-            </td>
-        </tr>
-    </table>
-    </div>
+                <td class="sign-cell">
+                    ลงชื่อผู้รับเข้าทดสอบ<br /><br />
+                    ( @ViewBag.BusinessAnalyst?.EmpName )<br />
+                    ตำแหน่ง Business Analyst
+                </td>
+            </tr>
 
-    <section class="sit-attachment" aria-labelledby="sit-attachment-title">
+            <tr>
+                <td class="sign-cell sign-full" colspan="2">
+                    ลงชื่อผู้จัดการโครงการ<br /><br />
+                    ( นายปณัฐกรณ์เดช เมืองจันทร์ )<br />
+                    ตำแหน่ง ผู้จัดการโครงการ
+                </td>
+            </tr>
+        </table>
+        </div>
+    </section>
+
+    <section class="sit-sheet sit-attachment" aria-labelledby="sit-attachment-title">
         <h1 id="sit-attachment-title" class="sit-attachment-title">เอกสารแนบ บันทึกขออนุมัติทดสอบระบบ</h1>
         <div class="row"><strong>ชื่อโครงการ</strong> @ReportText(project?.ProjectDisplayName)</div>
         <div class="row phase-period-row">
