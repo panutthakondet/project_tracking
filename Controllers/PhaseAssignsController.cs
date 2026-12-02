@@ -228,6 +228,7 @@ namespace ProjectTracking.Controllers
 
             ViewBag.ProjectId = projectId;
             ViewBag.ProjectName = project.ProjectDisplayName;
+            ViewBag.ProjectTorDetail = project.TorDetail;
 
             var phases = await _context.ProjectPhases
                 .AsNoTracking()
@@ -394,6 +395,7 @@ namespace ProjectTracking.Controllers
                 .FirstOrDefaultAsync();
 
             ViewBag.ProjectId = projectId;
+            ViewBag.ProjectTorDetail = await LoadProjectTorDetailAsync(projectId);
 
             // ✅ For Edit view: allow changing Phase
             if (projectId.HasValue)
@@ -521,6 +523,7 @@ namespace ProjectTracking.Controllers
                         .ToListAsync();
 
                     ViewBag.ProjectId = projectIdOfAssign;
+                    ViewBag.ProjectTorDetail = await LoadProjectTorDetailAsync(projectIdOfAssign);
                     ViewBag.Phases = new SelectList(phases, "PhaseId", "PhaseDisplayName", model.PhaseId);
                     ViewBag.PhaseItems = phases;
                 }
@@ -1523,9 +1526,17 @@ namespace ProjectTracking.Controllers
         // =====================================================
         // HELPER
         // =====================================================
+        private Task<string?> LoadProjectTorDetailAsync(int? projectId)
+            => !projectId.HasValue ? Task.FromResult<string?>(null)
+                : _context.Projects.AsNoTracking()
+                    .Where(project => project.ProjectId == projectId.Value)
+                    .Select(project => project.TorDetail)
+                    .FirstOrDefaultAsync(HttpContext.RequestAborted);
+
         private async Task ReloadCreateDropdown(int projectId, PhaseAssign model)
         {
             ViewBag.ProjectId = projectId;
+            ViewBag.ProjectTorDetail = await LoadProjectTorDetailAsync(projectId);
 
             var phases = await _context.ProjectPhases
                 .AsNoTracking()

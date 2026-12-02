@@ -43,13 +43,16 @@
             <!-- ส่งค่า phase_order กลับ Controller: ดึงจากส่วนงานที่เลือก (มาจาก project_phase) -->
             <input asp-for="PhaseOrder" type="hidden" id="phaseOrderHidden" />
 
-            <div class="project-board-card-picker project-board-card-picker--button mb-3">
+            <div class="project-board-card-picker project-board-card-picker--button d-flex flex-wrap gap-2 mb-3">
                 <button id="RequirementCardDetailButton"
                         type="button"
                         class="btn btn-outline-primary project-board-card-detail"
                         data-detail-project-url-template="@requirementProjectCardDetailUrlTemplate"
                         data-project-field-id="ProjectId">
                     ดูรายละเอียด Project Board
+                </button>
+                <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#PhaseAssignTorModal">
+                    ดูรายละเอียดตาม TOR
                 </button>
             </div>
 
@@ -179,6 +182,7 @@
 </div>
 
 <partial name="_RequirementCardDetailModal" />
+<partial name="_ProjectTorModal" />
 <script src="~/js/project-rich-editor.js" asp-append-version="true"></script>
 
 <script>

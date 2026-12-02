@@ -1,0 +1,26 @@
+@using ProjectTracking.Services
+@{
+    var torDetail = ViewBag.ProjectTorDetail as string;
+    var hasTorDetail = !string.IsNullOrWhiteSpace(ProjectRichText.PlainText(torDetail).Replace("\u200B", "").Replace("\uFEFF", ""));
+}
+
+<div class="modal fade" id="PhaseAssignTorModal" tabindex="-1" aria-labelledby="PhaseAssignTorModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="PhaseAssignTorModalTitle">รายละเอียดตาม TOR</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button>
+            </div>
+            <div class="modal-body">
+                @if (hasTorDetail)
+                {
+                    @Html.Raw(ProjectRichText.ToHtml(torDetail, includeFontSize: false))
+                }
+                else
+                {
+                    <p class="mb-0">ยังไม่ได้ระบุรายละเอียดตาม TOR สำหรับโครงการนี้</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
