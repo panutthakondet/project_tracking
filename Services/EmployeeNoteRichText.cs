@@ -34,12 +34,18 @@ public static class EmployeeNoteRichText
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException or FormatException) { return content; }
     }
-    public static string ToHtml(string content, bool rich, bool includeFontSize = true)
+    public static string ToHtml(string content, bool rich, bool includeFontSize = true, bool preserveLineBreaks = true)
     {
+        string Encode(string text)
+        {
+            var encoded = WebUtility.HtmlEncode(text);
+            return preserveLineBreaks ? encoded.Replace("\n", "<br>") : encoded;
+        }
+
         var normalized = rich ? Normalize(content) : null;
-        if (normalized == null) return WebUtility.HtmlEncode(rich ? PlainText(content) : content).Replace("\n", "<br>");
+        if (normalized == null) return Encode(rich ? PlainText(content) : content);
         using var doc = JsonDocument.Parse(normalized);
         var runs = JsonSerializer.Deserialize<List<Run>>(doc.RootElement.GetProperty("runs").GetRawText(), Options)!;
-        return string.Concat(runs.Select(r => $"<span style=\"font-weight:{(r.Bold ? 700 : 400)} !important;font-style:{(r.Italic ? "italic" : "normal")} !important;text-decoration:{(r.Underline ? "underline" : "none")} !important;{(includeFontSize ? $"font-size:{r.Size}px !important;" : "")}{(r.Color == null ? "" : $"color:{r.Color} !important;-webkit-text-fill-color:{r.Color} !important;")}{(r.Highlight == null ? "" : $"background-color:{r.Highlight} !important;")}\">{WebUtility.HtmlEncode(r.Text).Replace("\n", "<br>")}</span>"));
+        return string.Concat(runs.Select(r => $"<span style=\"font-weight:{(r.Bold ? 700 : 400)} !important;font-style:{(r.Italic ? "italic" : "normal")} !important;text-decoration:{(r.Underline ? "underline" : "none")} !important;{(includeFontSize ? $"font-size:{r.Size}px !important;" : "")}{(r.Color == null ? "" : $"color:{r.Color} !important;-webkit-text-fill-color:{r.Color} !important;")}{(r.Highlight == null ? "" : $"background-color:{r.Highlight} !important;")}\">{Encode(r.Text)}</span>"));
     }
 }

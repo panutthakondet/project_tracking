@@ -216,7 +216,7 @@
                                             }
                                             @if (hasWorkDetail)
                                             {
-                                                <div><strong>รายละเอียดงาน :</strong> @Html.Raw(ProjectTracking.Services.ProjectRichText.ToHtml(item.WorkDetail, includeFontSize: false))</div>
+                                                <div><strong>รายละเอียดงาน :</strong> @Html.Raw(ProjectTracking.Services.ProjectRichText.ToHtml(item.WorkDetail, includeFontSize: false, preserveLineBreaks: false))</div>
                                             }
                                             @if (hasPeriodNote)
                                             {
