@@ -1168,6 +1168,15 @@ namespace ProjectTracking.Controllers
             report.GeneratedByPosition = string.IsNullOrWhiteSpace(author?.Position) ? "ยังไม่ระบุตำแหน่ง" : author.Position;
             report.EmpId = empId;
             report.EmployeeOptions = employeeOptions;
+            var workCounts = report.AllWork.ToLookup(item => item.ProjectId);
+            var thaiComparer = StringComparer.Create(CultureInfo.GetCultureInfo("th-TH"), true);
+            report.ProjectSummary = projects
+                .Where(project => workCounts.Contains(project.ProjectId))
+                .Select(project => new ExecutiveProjectSummaryRow(cooperativeNames[project.ProjectId],
+                    project.ProjectName.Trim(), project.StartDate, project.EndDate, workCounts[project.ProjectId].Count()))
+                .OrderBy(row => row.CooperativeName, thaiComparer)
+                .ThenBy(row => row.ProjectName, thaiComparer)
+                .ToList();
             return report;
         }
 

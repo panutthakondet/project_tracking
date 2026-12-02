@@ -124,6 +124,8 @@
         .pt-standalone-report .status-delayed { color:#b42318 !important; }
         .pt-standalone-report .status-review { color:#7044a0 !important; }
         .pt-standalone-report .status-other { color:#175ca6 !important; }
+        .project-summary table { min-width:620px; }
+        .project-summary .numeric { text-align:center; white-space:nowrap; }
         .work-note { white-space:normal; overflow-wrap:anywhere; }
         .work-note-row td { padding:6px 10px 12px; color:#54677b; }
         .work-entry { break-inside:avoid; page-break-inside:avoid; }
@@ -131,7 +133,7 @@
         .empty { text-align:center; padding:28px; color:#54677b; } footer { color:#54677b; font-size:13px; }
         @@media(max-width:700px) { body { padding:12px; } .summary { grid-template-columns:1fr; gap:8px; } .summary a { padding:10px 14px; } .summary strong { display:inline; margin-right:8px; } .section { padding:12px; } table { min-width:850px; } h1 { font-size:24px; } }
         @@page { size:A4 landscape; margin:12mm; }
-        @@media print { body { background:white; padding:0; font-size:11pt; } .actions { display:none; } .summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-bottom:16px; break-inside:avoid; page-break-inside:avoid; print-color-adjust:exact; -webkit-print-color-adjust:exact; } .summary a { padding:10px 12px; } .summary strong { display:block; margin-right:0; font-size:20pt; } .section { border:0; padding:0; border-radius:0; } .section + .section { break-before:page; } table { font-size:10pt; min-width:0; } thead { display:table-header-group; } tr { break-inside:avoid; } .table-wrap { overflow:visible; } a { color:inherit; } }
+        @@media print { body { background:white; padding:0; font-size:11pt; } .actions { display:none; } .summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-bottom:16px; break-inside:avoid; page-break-inside:avoid; print-color-adjust:exact; -webkit-print-color-adjust:exact; } .summary a { padding:10px 12px; } .summary strong { display:block; margin-right:0; font-size:20pt; } .section { border:0; padding:0; border-radius:0; } .section + .section { break-before:page; } table, .project-summary table { font-size:10pt; min-width:0; } thead { display:table-header-group; } tr { break-inside:avoid; } .table-wrap { overflow:visible; } a { color:inherit; } }
     </style>
     @await Html.PartialAsync("_StandaloneTheme")
 </head>
@@ -198,6 +200,38 @@
             </div>
         </section>
     }
+    <section class="section project-summary" id="project-summary">
+        <div class="section-head">
+            <div><h2>สรุปสหกรณ์ / โครงการ</h2><div class="period">งานที่กำลังดำเนินการทั้งหมด</div></div>
+            <span>@Model.ProjectSummary.Count.ToString("N0") โครงการ</span>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <colgroup><col style="width:6%" /><col style="width:25%" /><col style="width:35%" /><col style="width:12%" /><col style="width:12%" /><col style="width:10%" /></colgroup>
+                <thead>
+                    <tr><th class="numeric" scope="col">ลำดับ</th><th scope="col">สหกรณ์</th><th scope="col">โครงการ</th><th class="numeric" scope="col">วันที่เริ่ม</th><th class="numeric" scope="col">วันที่สิ้นสุด</th><th class="numeric" scope="col">งานคงค้าง</th></tr>
+                </thead>
+                <tbody>
+                    @for (var index = 0; index < Model.ProjectSummary.Count; index++)
+                    {
+                        var project = Model.ProjectSummary[index];
+                        <tr>
+                            <td class="numeric">@(index + 1)</td>
+                            <td>@(string.IsNullOrWhiteSpace(project.CooperativeName) ? "ไม่ระบุ" : project.CooperativeName)</td>
+                            <td>@project.ProjectName</td>
+                            <td class="numeric">@DateText(project.StartDate)</td>
+                            <td class="numeric">@DateText(project.EndDate)</td>
+                            <td class="numeric">@project.WorkCount.ToString("N0")</td>
+                        </tr>
+                    }
+                    @if (Model.ProjectSummary.Count == 0)
+                    {
+                        <tr><td colspan="6" class="empty">ไม่มีโครงการที่มีงานกำลังดำเนินการ</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
 </main>
 <script src="~/js/executive-report-filters.js" asp-append-version="true"></script>
 </body>

@@ -49,6 +49,7 @@ namespace ProjectTracking.ViewModels
         public List<ExecutiveWorkItemViewModel> ThisWeek { get; set; } = new();
         public List<ExecutiveWorkItemViewModel> NextWeek { get; set; } = new();
         public List<ExecutiveWorkItemViewModel> AllWork { get; set; } = new();
+        public List<ExecutiveProjectSummaryRow> ProjectSummary { get; set; } = new();
         public int? DepartmentId { get; set; }
         public List<DepartmentReportOptionViewModel> DepartmentOptions { get; set; } = new();
         public DateTime GeneratedAt { get; set; }
@@ -60,6 +61,9 @@ namespace ProjectTracking.ViewModels
         public List<ExecutiveAgingItemViewModel> AgingItems { get; set; } = new();
         public List<ExecutiveWorkloadRowViewModel> TeamWorkload { get; set; } = new();
     }
+
+    public sealed record ExecutiveProjectSummaryRow(string CooperativeName, string ProjectName,
+        DateTime? StartDate, DateTime? EndDate, int WorkCount);
 
     public class ExecutiveKpiViewModel
     {
