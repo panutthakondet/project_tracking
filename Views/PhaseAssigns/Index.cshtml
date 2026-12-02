@@ -941,36 +941,30 @@ html body main.route-controller-phaseassigns :is(
                         </form>
                     }
 
-                    @* ===== PASS ===== *@
-                    @if (CanMenu("PhaseAssigns.Edit"))
+                    @if (a.WorkType is "Design" or "Development")
                     {
-                        <button type="button"
-                                class="btn btn-sm btn-outline-success"
-                                title="บันทึกผล: ผ่าน"
-                                data-result-button
-                                onclick="confirmLog(this, @a.AssignId, 'PASS')">
-                            ผ่าน
-                        </button>
-                    }
-                    else
-                    {
-                        <button class="btn btn-sm btn-secondary" disabled title="ไม่มีสิทธิ์บันทึกผ่าน">ผ่าน</button>
-                    }
-
-                    @* ===== REWORK ===== *@
-                    @if (CanMenu("PhaseAssigns.Edit"))
-                    {
-                        <button type="button"
-                                class="btn btn-sm btn-outline-warning"
-                                title="บันทึกผล: ปรับปรุง"
-                                data-result-button
-                                onclick="confirmLog(this, @a.AssignId, 'REWORK')">
-                            ปรับปรุง
-                        </button>
-                    }
-                    else
-                    {
-                        <button class="btn btn-sm btn-secondary" disabled title="ไม่มีสิทธิ์บันทึกปรับปรุง">ปรับปรุง</button>
+                        if (CanMenu("PhaseAssigns.Edit"))
+                        {
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-success"
+                                    title="บันทึกผล: ผ่าน"
+                                    data-result-button
+                                    onclick="confirmLog(this, @a.AssignId, 'PASS')">
+                                ผ่าน
+                            </button>
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-warning"
+                                    title="บันทึกผล: ปรับปรุง"
+                                    data-result-button
+                                    onclick="confirmLog(this, @a.AssignId, 'REWORK')">
+                                ปรับปรุง
+                            </button>
+                        }
+                        else
+                        {
+                            <button class="btn btn-sm btn-secondary" disabled title="ไม่มีสิทธิ์บันทึกผ่าน">ผ่าน</button>
+                            <button class="btn btn-sm btn-secondary" disabled title="ไม่มีสิทธิ์บันทึกปรับปรุง">ปรับปรุง</button>
+                        }
                     }
 
                     @if (a.AssignId == lastCardId && CanMenu("PhaseAssigns.Print"))
