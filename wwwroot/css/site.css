@@ -1430,11 +1430,19 @@ main.route-action-edit img {
   margin-top: 10px;
 }
 
-.project-board-card-detail {
+.project-board-card-detail,
+.phase-assign-detail-actions > .btn {
   min-height: 52px;
   padding-inline: 18px;
   border-radius: 14px !important;
   white-space: nowrap;
+}
+
+.phase-assign-detail-actions > .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: normal;
 }
 
 .project-board-card-detail.is-hidden {
@@ -1857,7 +1865,8 @@ main.route-action-edit img {
     grid-template-columns: 1fr;
   }
 
-  .project-board-card-detail {
+  .project-board-card-detail,
+  .phase-assign-detail-actions > .btn {
     width: 100%;
   }
 
