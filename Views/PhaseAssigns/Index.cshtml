@@ -864,10 +864,10 @@ html body main.route-controller-phaseassigns :is(
                              alt="@(a.Employee?.EmpName ?? "ผู้รับผิดชอบ")"
                              loading="lazy"
                              onerror="this.onerror=null;this.src='/images/Profile/profile.png';" />
-                        <span><strong class="assign-card-label">ผู้รับผิดชอบ:</strong> @(a.Employee?.EmpName ?? "-")</span>
+                        <span><strong class="assign-card-label">ผู้รับผิดชอบ :</strong> @(a.Employee?.EmpName ?? "-")</span>
                     </span>
                     <span class="assign-status-row">
-                        <strong class="assign-card-label">สถานะงาน:</strong>
+                        <strong class="assign-card-label">สถานะงาน :</strong>
                         <span class="assign-status-badges">
                             @if (workStatusCode == "DONE")
                             {
@@ -893,19 +893,19 @@ html body main.route-controller-phaseassigns :is(
                 <section class="assign-card-left">
                     <div class="assign-card-dates">
                         <span class="assign-meta-text">
-                            <strong class="assign-card-label">กำหนดวันที่:</strong>
+                            <strong class="assign-card-label">กำหนดวันที่ :</strong>
                             @(a.PlanStart?.ToString("dd MMM yyyy", th) ?? "-")
                             -
                             @(a.PlanEnd?.ToString("dd MMM yyyy", th) ?? "-")
                         </span>
                     </div>
-                    <div class="assign-card-role"><strong class="assign-card-label">งานที่รับผิดชอบ:</strong> <span class="assign-card-role-text">@Html.Raw(ProjectTracking.Services.EmployeeNoteRichText.ToHtml(a.RoleFormatting ?? a.Role ?? "", a.RoleFormatting != null))</span></div>
+                    <div class="assign-card-role"><strong class="assign-card-label">งานที่รับผิดชอบ :</strong> <span class="assign-card-role-text">@Html.Raw(ProjectTracking.Services.EmployeeNoteRichText.ToHtml(a.RoleFormatting ?? a.Role ?? "", a.RoleFormatting != null))</span></div>
 
                 </section>
 
                 <div class="assign-card-footer assign-card-remark">
                     <div class="assign-footer-presentation">
-                        <strong class="assign-card-label">สถานะนำเสนองาน:</strong>
+                        <strong class="assign-card-label">สถานะนำเสนองาน :</strong>
                         @if (!string.IsNullOrWhiteSpace(presentationRemark))
                         {
                             <span>@presentationRemark</span>
@@ -920,7 +920,7 @@ html body main.route-controller-phaseassigns :is(
                             <text>-</text>
                         }
                     </div>
-                    <div><strong class="assign-card-label">หมายเหตุ:</strong> @(string.IsNullOrWhiteSpace(a.Remark) ? "-" : a.Remark)</div>
+                    <div><strong class="assign-card-label">หมายเหตุ :</strong> @(string.IsNullOrWhiteSpace(a.Remark) ? "-" : a.Remark)</div>
                 </div>
                 <div class="assign-card-actions phase-work-card-actions">
                     @if (CanMenu("PhaseAssigns.Edit") && workStatusCode == "IN_PROGRESS" && !hasPendingApproval)
