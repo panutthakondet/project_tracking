@@ -6,6 +6,13 @@
     var th = new CultureInfo("th-TH");
     var phase = Model.Anchor.Phase;
     var project = phase?.Project;
+    var hasDesign = Model.Assignments.Any(item => item.WorkType == "Design");
+    var hasDevelopment = Model.Assignments.Any(item => item.WorkType == "Development");
+    var designOnly = hasDesign && !hasDevelopment;
+    var attachmentTitle = designOnly
+        ? "เอกสารแนบ บันทึกขออนุมัติตรวจสอบงานออกแบบระบบ"
+        : hasDesign ? "เอกสารแนบ บันทึกขออนุมัติตรวจสอบงานออกแบบและพัฒนาระบบ"
+        : "เอกสารแนบ บันทึกขออนุมัติทดสอบระบบ";
     var developers = Model.Assignments.Where(item => item.Employee != null)
         .Select(item => item.Employee!).DistinctBy(employee => employee.EmpId).ToList();
 
@@ -228,7 +235,7 @@
         <button type="button" class="project-report-button project-report-button--primary" onclick="document.fonts.ready.then(() => window.print())">พิมพ์รายงาน</button>
     </nav>
 <main class="phase-assign-report">
-    <section class="sit-sheet" aria-label="บันทึกขออนุมัติทดสอบระบบ">
+    <section class="sit-sheet" aria-label="บันทึกภายใน">
         <!-- HEADER -->
         <div class="header">
             <img src="@Url.Content("~/images/auth/logosoat.png")" class="logo" />
@@ -247,9 +254,14 @@
             วันที่ @DateTime.Now.ToString("dd MMMM yyyy", th)
         </div>
 
-        <div class="row">
-            <span>เรื่อง</span> ขออนุมัติตรวจสอบงานพัฒนาระบบ เพื่อเข้าสู่ขั้นตอนการทดสอบระบบ (SIT Test)
-        </div>
+        @if (hasDesign)
+        {
+            <div class="row"><span>เรื่อง</span> ขออนุมัติตรวจสอบงานออกแบบระบบ เพื่อเข้าสู่ขั้นตอนพัฒนาระบบ (System Development)</div>
+        }
+        @if (!designOnly)
+        {
+            <div class="row"><span>เรื่อง</span> ขออนุมัติตรวจสอบงานพัฒนาระบบ เพื่อเข้าสู่ขั้นตอนการทดสอบระบบ (SIT Test)</div>
+        }
 
         <div class="row"><span>เรียน</span> ผู้จัดการโครงการ</div>
 
@@ -258,11 +270,25 @@
         </div>
 
         <div class="memo-body">
-            <p>ตามที่ทีมพัฒนาระบบได้รับมอบหมายให้ดำเนินการพัฒนาระบบภายใต้ @ReportText(project?.ProjectDisplayName) นั้น</p>
+            @if (designOnly)
+            {
+                <p>ตามที่ทีมงานได้รับมอบหมายให้ดำเนินการออกแบบระบบภายใต้ @ReportText(project?.ProjectDisplayName) นั้น</p>
+                <p>บัดนี้ ทีมงานได้ดำเนินการออกแบบระบบตามขอบเขตงานที่ได้รับมอบหมาย และพร้อมนำเสนอให้ตรวจสอบก่อนเข้าสู่ขั้นตอนพัฒนาระบบ</p>
+                <p>ในการนี้ ทีมงานจึงขอเสนอผู้จัดการโครงการพิจารณาอนุมัติให้ตรวจสอบงานออกแบบระบบและเข้าสู่ขั้นตอนพัฒนาระบบ โดยมีรายละเอียดงานและแผนการดำเนินงานตามเอกสารแนบ</p>
+            }
+            else if (hasDesign)
+            {
+                <p>ตามที่ทีมงานได้รับมอบหมายให้ดำเนินการออกแบบและพัฒนาระบบภายใต้ @ReportText(project?.ProjectDisplayName) นั้น</p>
+                <p>ทีมงานจึงขอเสนอผู้จัดการโครงการพิจารณาอนุมัติให้ตรวจสอบงานออกแบบเพื่อเข้าสู่ขั้นตอนพัฒนาระบบ และตรวจสอบงานพัฒนาเพื่อเข้าสู่ขั้นตอนทดสอบ SIT ตามประเภทของแต่ละรายการ โดยมีรายละเอียดงาน ข้อมูลระบบ และแผนการดำเนินงานตามเอกสารแนบ</p>
+            }
+            else
+            {
+                <p>ตามที่ทีมพัฒนาระบบได้รับมอบหมายให้ดำเนินการพัฒนาระบบภายใต้ @ReportText(project?.ProjectDisplayName) นั้น</p>
 
-            <p>บัดนี้ ทีมพัฒนาระบบได้ดำเนินการพัฒนาระบบตามขอบเขตงานที่ได้รับมอบหมาย และมีความพร้อมที่จะเข้าสู่กระบวนการตรวจสอบและทดสอบการทำงานร่วมกันของระบบ (System Integration Testing: SIT) เพื่อประเมินความถูกต้อง ความครบถ้วน และความพร้อมของระบบก่อนดำเนินการในขั้นตอนถัดไป</p>
+                <p>บัดนี้ ทีมพัฒนาระบบได้ดำเนินการพัฒนาระบบตามขอบเขตงานที่ได้รับมอบหมาย และมีความพร้อมที่จะเข้าสู่กระบวนการตรวจสอบและทดสอบการทำงานร่วมกันของระบบ (System Integration Testing: SIT) เพื่อประเมินความถูกต้อง ความครบถ้วน และความพร้อมของระบบก่อนดำเนินการในขั้นตอนถัดไป</p>
 
-            <p>ในการนี้ ทีมพัฒนาระบบจึงขอเสนอผู้จัดการโครงการพิจารณาอนุมัติให้ดำเนินการตรวจสอบงานพัฒนาระบบ และเข้าสู่กระบวนการทดสอบ SIT โดยมีรายละเอียดงานพัฒนา ข้อมูลระบบ และแผนการดำเนินงานตามเอกสารแนบ</p>
+                <p>ในการนี้ ทีมพัฒนาระบบจึงขอเสนอผู้จัดการโครงการพิจารณาอนุมัติให้ดำเนินการตรวจสอบงานพัฒนาระบบ และเข้าสู่กระบวนการทดสอบ SIT โดยมีรายละเอียดงานพัฒนา ข้อมูลระบบ และแผนการดำเนินงานตามเอกสารแนบ</p>
+            }
 
             <p>จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติ</p>
         </div>
@@ -301,7 +327,7 @@
     </section>
 
     <section class="sit-sheet sit-attachment" aria-labelledby="sit-attachment-title">
-        <h1 id="sit-attachment-title" class="sit-attachment-title">เอกสารแนบ บันทึกขออนุมัติทดสอบระบบ</h1>
+        <h1 id="sit-attachment-title" class="sit-attachment-title">@attachmentTitle</h1>
         <div class="row"><strong>ชื่อโครงการ</strong> @ReportText(project?.ProjectDisplayName)</div>
         <div class="row phase-period-row">
             <span><strong>ส่วนที่</strong> @(phase?.PhaseOrder.ToString() ?? "-")</span>
