@@ -8,7 +8,8 @@
     var project = phase?.Project;
     var designAssignments = Model.Assignments.Where(item => item.WorkType == "Design").ToList();
     var hasDesign = designAssignments.Count > 0;
-    var hasDevelopment = Model.Assignments.Any(item => item.WorkType == "Development");
+    var developmentAssignments = Model.Assignments.Where(item => item.WorkType == "Development").ToList();
+    var hasDevelopment = developmentAssignments.Count > 0;
     var designOnly = hasDesign && !hasDevelopment;
     var attachmentTitle = designOnly
         ? "เอกสารแนบ บันทึกขออนุมัติตรวจสอบงานออกแบบระบบ"
@@ -39,17 +40,24 @@
 
     string ReportText(string? value) => OptionalText(value) ?? "-";
 
-    var designProjectName = OptionalText(project?.ProjectName);
-    var designCooperativeName = OptionalText(project?.Coop?.CoopName);
-    var designProjectText = designProjectName != null && designCooperativeName != null
-        ? $"{designProjectName} ของ{designCooperativeName}"
+    var projectName = OptionalText(project?.ProjectName);
+    var cooperativeName = OptionalText(project?.Coop?.CoopName);
+    var memoProjectText = projectName != null && cooperativeName != null
+        ? $"{projectName} ของ{cooperativeName}"
         : ReportText(project?.ProjectDisplayName);
-    var designerNames = designAssignments.Where(item => item.Employee != null)
-        .Select(item => item.Employee!).DistinctBy(employee => employee.EmpId)
-        .Select(employee => $"{employee.EmpName} ตำแหน่ง {OptionalText(employee.DisplayPosition) ?? "……………………"}")
-        .ToList();
-    var designResponsibles = designerNames.Count > 0 ? string.Join(" และ ", designerNames)
-        : "นาย/นางสาว ………………………………………… ตำแหน่ง …………………………………………";
+
+    string ResponsibleNames(IEnumerable<ProjectTracking.Models.PhaseAssign> assignments)
+    {
+        var names = assignments.Where(item => item.Employee != null)
+            .Select(item => item.Employee!).DistinctBy(employee => employee.EmpId)
+            .Select(employee => $"{employee.EmpName} ตำแหน่ง {OptionalText(employee.DisplayPosition) ?? "……………………"}")
+            .ToList();
+        return names.Count > 0 ? string.Join(" และ ", names)
+            : "นาย/นางสาว ………………………………………… ตำแหน่ง …………………………………………";
+    }
+
+    var designResponsibles = ResponsibleNames(designAssignments);
+    var developmentResponsibles = ResponsibleNames(hasDevelopment ? developmentAssignments : Model.Assignments);
 
     var torDetail = OptionalText(project?.TorDetail);
     var projectDetail = OptionalText(project?.ProjectDetail);
@@ -282,10 +290,18 @@
             <span>ชื่อโครงการ</span> @ReportText(project?.ProjectDisplayName)
         </div>
 
+        @if (hasDevelopment)
+        {
+            <div class="row phase-period-row">
+                <span>ส่วนที่ @(phase?.PhaseOrder.ToString() ?? "-")</span>
+                <span>งวดที่ @(phase?.PeriodOrder.ToString() ?? "-")</span>
+            </div>
+        }
+
         <div class="memo-body">
             @if (hasDesign)
             {
-                <p>ตามที่ทีมงานพัฒนาระบบได้รับมอบหมายให้ดำเนินการออกแบบระบบ ภายใต้ @designProjectText นั้น</p>
+                <p>ตามที่ทีมงานพัฒนาระบบได้รับมอบหมายให้ดำเนินการออกแบบระบบ ภายใต้ @memoProjectText นั้น</p>
 
                 <p>บัดนี้ ทีมงานพัฒนาระบบ โดย @designResponsibles ซึ่งเป็นผู้รับผิดชอบการออกแบบระบบ ได้ดำเนินงานตามขอบเขตที่ได้รับมอบหมายแล้ว และมีความพร้อมนำเสนอผลงานเพื่อให้ผู้จัดการโครงการพิจารณาตรวจสอบความถูกต้องและความครบถ้วน ก่อนเข้าสู่ขั้นตอนการพัฒนาระบบ (System Development)</p>
 
@@ -293,16 +309,16 @@
 
                 if (hasDevelopment)
                 {
-                    <p>สำหรับงานพัฒนาระบบในงวดเดียวกัน ทีมงานขอเสนอให้พิจารณาอนุมัติการตรวจสอบงานพัฒนาเพื่อเข้าสู่ขั้นตอนการทดสอบระบบ (SIT Test) ตามรายละเอียดในเอกสารแนบ</p>
+                    <p>สำหรับงานพัฒนาระบบในงวดเดียวกัน ผู้รับผิดชอบการพัฒนาระบบ ได้แก่ @developmentResponsibles ทีมงานขอเสนอให้พิจารณาอนุมัติการตรวจสอบงานพัฒนาเพื่อเข้าสู่ขั้นตอนการทดสอบระบบ (SIT Test) ตามรายละเอียดในเอกสารแนบ</p>
                 }
             }
             else
             {
-                <p>ตามที่ทีมพัฒนาระบบได้รับมอบหมายให้ดำเนินการพัฒนาระบบภายใต้ @ReportText(project?.ProjectDisplayName) นั้น</p>
+                <p>ตามที่ทีมงานพัฒนาระบบได้รับมอบหมายให้ดำเนินการพัฒนาระบบ ภายใต้ @memoProjectText นั้น</p>
 
-                <p>บัดนี้ ทีมพัฒนาระบบได้ดำเนินการพัฒนาระบบตามขอบเขตงานที่ได้รับมอบหมาย และมีความพร้อมที่จะเข้าสู่กระบวนการตรวจสอบและทดสอบการทำงานร่วมกันของระบบ (System Integration Testing: SIT) เพื่อประเมินความถูกต้อง ความครบถ้วน และความพร้อมของระบบก่อนดำเนินการในขั้นตอนถัดไป</p>
+                <p>บัดนี้ ทีมงานพัฒนาระบบ โดย @developmentResponsibles ซึ่งเป็นผู้รับผิดชอบการพัฒนาระบบ ได้ดำเนินงานตามขอบเขตที่ได้รับมอบหมายแล้ว และมีความพร้อมนำเสนอผลงานเพื่อให้ผู้จัดการโครงการพิจารณาตรวจสอบความถูกต้องและความครบถ้วน ก่อนเข้าสู่ขั้นตอนการทดสอบการทำงานร่วมกันของระบบ (System Integration Testing: SIT)</p>
 
-                <p>ในการนี้ ทีมพัฒนาระบบจึงขอเสนอผู้จัดการโครงการพิจารณาอนุมัติให้ดำเนินการตรวจสอบงานพัฒนาระบบ และเข้าสู่กระบวนการทดสอบ SIT โดยมีรายละเอียดงานพัฒนา ข้อมูลระบบ และแผนการดำเนินงานตามเอกสารแนบ</p>
+                <p>ในการนี้ ทีมงานพัฒนาระบบจึงขอเสนอผู้จัดการโครงการพิจารณาอนุมัติให้ดำเนินการตรวจสอบผลงานพัฒนาระบบ และพิจารณาความพร้อมในการเข้าสู่ขั้นตอนการทดสอบระบบ SIT โดยมีรายละเอียดงานพัฒนา ข้อมูลระบบ และแผนการดำเนินงานตามเอกสารแนบ</p>
             }
 
             <p>จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติ</p>
