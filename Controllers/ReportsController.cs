@@ -1189,7 +1189,7 @@ namespace ProjectTracking.Controllers
                     CooperativeName = cooperativeNames[phase.ProjectId], PhaseOrder = assign.PhaseOrder ?? phase.PhaseOrder, PeriodOrder = phase.PeriodOrder,
                     PeriodEndDate = phase.PeriodEndDate, Note = projectNotes[phase.ProjectId],
                     Title = $"ส่วนที่ {assign.PhaseOrder ?? phase.PhaseOrder} / งวดที่ {phase.PeriodOrder} / {phase.PhaseName}",
-                    Responsibility = assign.Role, WorkDetail = assign.WorkDetail,
+                    Responsibility = assign.Role, WorkDetail = assign.WorkDetail, PeriodNote = assign.Remark,
                     OwnerName = assign.Employee?.EmpName ?? "ยังไม่ระบุ", Status = assign.StatusDescription,
                     StatusCode = assign.StatusDefinition?.StatusCode ?? assign.WorkStatus ?? "",
                     StartDate = assign.ActualStart ?? assign.PlanStart, EndDate = assign.PlanEnd });

@@ -201,10 +201,11 @@
                             @{
                                 var hasResponsibility = !string.IsNullOrWhiteSpace(item.Responsibility);
                                 var hasWorkDetail = !string.IsNullOrWhiteSpace(ProjectTracking.Services.ProjectRichText.PlainText(item.WorkDetail));
+                                var hasPeriodNote = !string.IsNullOrWhiteSpace(item.PeriodNote);
                                 var showProjectNote = !string.IsNullOrWhiteSpace(item.Note)
                                     && !block.Items.Skip(index + 1).Any(later => later.ProjectId == item.ProjectId);
                             }
-                            @if (hasResponsibility || hasWorkDetail || showProjectNote)
+                            @if (hasResponsibility || hasWorkDetail || hasPeriodNote || showProjectNote)
                             {
                                 <tr class="work-note-row">
                                     <td colspan="6">
@@ -217,9 +218,13 @@
                                             {
                                                 <div><strong>รายละเอียดงาน :</strong> @Html.Raw(ProjectTracking.Services.ProjectRichText.ToHtml(item.WorkDetail, includeFontSize: false))</div>
                                             }
+                                            @if (hasPeriodNote)
+                                            {
+                                                <div><strong>หมายเหตุในงวดงาน :</strong> <span class="work-note-text">@item.PeriodNote</span></div>
+                                            }
                                             @if (showProjectNote)
                                             {
-                                                <div><strong>หมายเหตุ ของโครงการ :</strong> @item.Note</div>
+                                                <div><strong>หมายเหตุในโครงการ :</strong> @item.Note</div>
                                             }
                                         </div>
                                     </td>
