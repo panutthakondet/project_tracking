@@ -511,7 +511,7 @@ namespace ProjectTracking.Controllers
                     .Select((p, index) => new
                     {
                         Phase = p,
-                        DurationStart = index == 0
+                        DurationStart = p.PeriodOrder == 1 || index == 0
                             ? project.StartDate
                             : phases[index - 1].PeriodEndDate
                     })
