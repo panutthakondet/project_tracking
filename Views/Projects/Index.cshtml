@@ -335,7 +335,7 @@
                                 {
                                     <span class="project-person is-profile">
                                         <img class="pt-owner-avatar" src="@ProfileImage(member)" alt="@member.EmpName" loading="lazy" onerror="this.onerror=null;this.src='/images/Profile/profile.png';" />
-                                        <span class="project-person-text"><strong>PM:</strong> @member.EmpName</span>
+                                        <span class="project-person-text"><strong>PM :</strong> @member.EmpName</span>
                                     </span>
                                 }
                             </span>
@@ -421,22 +421,22 @@
                     <section class="project-summary-panel" aria-label="ข้อมูลโครงการ">
                         <div class="project-summary-row">
                             <span class="project-summary-icon project-local-icon project-local-icon--building" aria-hidden="true"></span>
-                            <span class="project-summary-label">สหกรณ์:</span>
+                            <span class="project-summary-label">สหกรณ์ :</span>
                             <span class="project-summary-value">@(string.IsNullOrWhiteSpace(coopName) ? "-" : coopName)</span>
                         </div>
                         <div class="project-summary-row">
                             <span class="project-summary-icon project-local-icon project-local-icon--project" aria-hidden="true"></span>
-                            <span class="project-summary-label">โครงการ:</span>
+                            <span class="project-summary-label">โครงการ :</span>
                             <span class="project-summary-value">@(string.IsNullOrWhiteSpace(p.ProjectName) ? "-" : p.ProjectName)</span>
                         </div>
                         <div class="project-summary-row">
                             <span class="project-summary-icon project-local-icon project-local-icon--department" aria-hidden="true"></span>
-                            <span class="project-summary-label">ฝ่าย:</span>
+                            <span class="project-summary-label">ฝ่าย :</span>
                             <span class="project-summary-value">@p.DepartmentNames</span>
                         </div>
                         <div class="project-summary-row">
                             <span class="project-summary-icon project-local-icon project-local-icon--status" aria-hidden="true"></span>
-                            <span class="project-summary-label">สถานะ:</span>
+                            <span class="project-summary-label">สถานะ :</span>
                             <span class="project-summary-value project-status">
                                 <span class="project-summary-status @(projectStatusCode == "DONE" ? "is-done" : projectStatusCode == "IN_PROGRESS" ? "is-progress" : "is-other")">
                                     @p.StatusDescription
@@ -777,7 +777,7 @@
                     <div class="project-tech-column">
                         <div class="project-tech-row project-tech-system-row">
                             <span class="project-tech-icon project-local-icon project-local-icon--system" aria-hidden="true"></span>
-                            <span class="project-tech-label">ระบบ:</span>
+                            <span class="project-tech-label">ระบบ :</span>
                             <span class="project-tech-value project-system-value">
                                 @if (cardSystemItems.Count > 0)
                                 {
@@ -804,35 +804,35 @@
                         </div>
                         <div class="project-tech-row">
                             <span class="project-tech-icon project-local-icon project-local-icon--database" aria-hidden="true"></span>
-                            <span class="project-tech-label">ฐานข้อมูล:</span>
+                            <span class="project-tech-label">ฐานข้อมูล :</span>
                             <span class="project-tech-value">@(string.IsNullOrWhiteSpace(p.DatabaseName) ? "-" : p.DatabaseName)</span>
                         </div>
                     </div>
                     <div class="project-tech-column">
                         <div class="project-tech-row">
                             <span class="project-tech-icon project-local-icon project-local-icon--remote" aria-hidden="true"></span>
-                            <span class="project-tech-label">รีโมท:</span>
+                            <span class="project-tech-label">รีโมท :</span>
                             <span class="project-tech-value project-preserve-lines">@(string.IsNullOrWhiteSpace(p.RemoteUrl) ? "-" : p.RemoteUrl)</span>
                         </div>
                         <div class="project-tech-row project-tech-date-row">
                             <span class="project-tech-icon project-local-icon project-local-icon--calendar" aria-hidden="true"></span>
-                            <span class="project-tech-label">วันที่เริ่ม:</span>
+                            <span class="project-tech-label">วันที่เริ่ม :</span>
                             <span class="project-tech-value">@(p.StartDate?.ToString("dd MMM yyyy", th) ?? "-")</span>
-                            <span class="project-tech-label project-tech-end-label">วันที่สิ้นสุด:</span>
+                            <span class="project-tech-label project-tech-end-label">วันที่สิ้นสุด :</span>
                             <span class="project-tech-value">@(p.EndDate?.ToString("dd MMM yyyy", th) ?? "-")</span>
                         </div>
                         @if (p.WarrantyStartDate.HasValue || p.WarrantyEndDate.HasValue)
                         {
                             <div class="project-tech-row project-tech-date-row">
                                 <span class="project-tech-icon project-local-icon project-local-icon--calendar" aria-hidden="true"></span>
-                                <span class="project-tech-label">เริ่มรับประกัน:</span>
+                                <span class="project-tech-label">เริ่มรับประกัน :</span>
                                 <span class="project-tech-value">@(p.WarrantyStartDate?.ToString("dd MMM yyyy", th) ?? "-")</span>
-                                <span class="project-tech-label project-tech-end-label">สิ้นสุดรับประกัน:</span>
+                                <span class="project-tech-label project-tech-end-label">สิ้นสุดรับประกัน :</span>
                                 <span class="project-tech-value">@(p.WarrantyEndDate?.ToString("dd MMM yyyy", th) ?? "-")</span>
                             </div>
                             <div class="project-tech-row">
                                 <span class="project-tech-icon project-local-icon project-local-icon--status" aria-hidden="true"></span>
-                                <span class="project-tech-label">สถานะรับประกัน:</span>
+                                <span class="project-tech-label">สถานะรับประกัน :</span>
                                 <span class="project-tech-value">
                                     <span class="project-warranty-status @(p.IsWarrantyActive ? "is-active" : "is-expired")">@p.WarrantyStatusDescription</span>
                                 </span>
