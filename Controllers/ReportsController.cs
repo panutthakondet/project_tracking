@@ -51,6 +51,17 @@ namespace ProjectTracking.Controllers
                     },
                     new()
                     {
+                        Group = "Executive",
+                        Title = "สรุปสหกรณ์ / โครงการ",
+                        Description = "โครงการที่ยังมีงานค้าง พร้อมวันที่เริ่มและสิ้นสุดโครงการ",
+                        Controller = "Reports",
+                        Action = "ExecutiveProjectSummary",
+                        PermissionKey = "Reports.Executive",
+                        Icon = "/images/menu-icons/reports.svg",
+                        Tone = "teal"
+                    },
+                    new()
+                    {
                         Group = "Projects",
                         Title = "Projects Report",
                         Description = "รายงานข้อมูลโครงการ BA ระบบ ฐานข้อมูล บัญชีทดสอบ Remote/Figma และช่วงเวลาโครงการ",
@@ -194,6 +205,14 @@ namespace ProjectTracking.Controllers
         public async Task<IActionResult> Executive(int? departmentId, int? empId)
         {
             return View(await BuildExecutiveReportAsync(departmentId, empId));
+        }
+
+        [RequireMenu("Reports.Executive")]
+        public async Task<IActionResult> ExecutiveProjectSummary(int? departmentId, int? empId)
+        {
+            var report = await BuildExecutiveReportAsync(departmentId, empId);
+            report.ProjectSummaryOnly = true;
+            return View(nameof(Executive), report);
         }
 
         [RequireMenu("Home.Index")]

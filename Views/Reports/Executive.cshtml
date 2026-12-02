@@ -2,6 +2,7 @@
 @using System.Globalization
 @{
     Layout = null;
+    var reportTitle = Model.ProjectSummaryOnly ? "รายงานสรุปสหกรณ์ / โครงการ" : "รายงานงานประจำสัปดาห์";
     var th = CultureInfo.GetCultureInfo("th-TH");
     string DateText(DateTime? date) => date?.ToString("d MMM yyyy", th) ?? "ไม่กำหนด";
     string StatusTone(string status)
@@ -26,7 +27,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>รายงานงานประจำสัปดาห์ - @DateText(Model.WeekStart)</title>
+    <title>@reportTitle - @DateText(Model.WeekStart)</title>
     <style>
         @@import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap');
         * { box-sizing:border-box; }
@@ -162,43 +163,46 @@
         <a asp-action="Index" class="button">ศูนย์รายงาน</a>
     </div>
     <header>
-        <h1>รายงานงานประจำสัปดาห์</h1>
+        <h1>@reportTitle</h1>
         <div class="muted">ฝ่าย: @(Model.DepartmentOptions.FirstOrDefault(d => d.DepartmentId == Model.DepartmentId)?.DepartmentName ?? "ทุกฝ่าย")</div>
         <div class="muted">ข้อมูล ณ @Model.GeneratedAt.ToString("d MMM yyyy HH:mm", th) น.</div>
         <div class="muted">ผู้จัดทำ: @Model.GeneratedBy · ตำแหน่ง: @Model.GeneratedByPosition</div>
     </header>
-    <div class="summary">
+    @if (!Model.ProjectSummaryOnly)
+    {
+        <div class="summary">
+            @foreach (var block in sections)
+            {
+                <a href="#@block.Tone"><strong>@block.Items.Count.ToString("N0")</strong>@block.Title</a>
+            }
+        </div>
         @foreach (var block in sections)
         {
-            <a href="#@block.Tone"><strong>@block.Items.Count.ToString("N0")</strong>@block.Title</a>
-        }
-    </div>
-    @foreach (var block in sections)
-    {
-        <section class="section" id="@block.Tone">
-            <div class="section-head"><div><h2>@block.Title</h2><div class="period">@block.Period</div></div><span>@block.Items.Count.ToString("N0") รายการ</span></div>
-            <div class="table-wrap">
-                <table>
-                    <colgroup><col style="width:5%" /><col style="width:24%" /><col style="width:27%" /><col style="width:16%" /><col style="width:15%" /><col style="width:13%" /></colgroup>
-                    <thead><tr><th>ลำดับ</th><th>สหกรณ์ / โครงการ</th><th>งาน</th><th>ผู้รับผิดชอบ</th><th>กำหนดเริ่ม–สิ้นสุด</th><th>สถานะ</th></tr></thead>
-                    @for (var index = 0; index < block.Items.Count; index++)
-                    {
-                        var item = block.Items[index];
-                        var cooperativeEnd = index == block.Items.Count - 1 || !string.Equals(item.CooperativeName, block.Items[index + 1].CooperativeName, StringComparison.OrdinalIgnoreCase);
-                        <tbody class="work-entry @(cooperativeEnd ? "cooperative-end" : "")">
-                        <tr><td>@(index + 1)</td><td>@item.ProjectName</td><td>@item.Title<br /><span class="period-deadline @(item.PeriodEndDate?.Date < Model.GeneratedAt.Date ? "is-overdue" : "")">กำหนดส่งงวด: @DateText(item.PeriodEndDate)</span></td><td>@(string.IsNullOrWhiteSpace(item.OwnerName) ? "ยังไม่ระบุ" : item.OwnerName)</td><td>@DateText(item.StartDate)<br />ถึง @DateText(item.EndDate)
-                        @if (item.EndDate?.Date < Model.GeneratedAt.Date) { <span class="late">เกินกำหนด @((Model.GeneratedAt.Date - item.EndDate.Value.Date).Days) วัน</span> }
-                        </td><td><span class="work-status status-@StatusTone(string.IsNullOrWhiteSpace(item.StatusCode) ? item.Status : item.StatusCode)">@item.Status</span></td></tr>
-                        @if (!string.IsNullOrWhiteSpace(item.Note) && !block.Items.Skip(index + 1).Any(later => later.ProjectId == item.ProjectId))
+            <section class="section" id="@block.Tone">
+                <div class="section-head"><div><h2>@block.Title</h2><div class="period">@block.Period</div></div><span>@block.Items.Count.ToString("N0") รายการ</span></div>
+                <div class="table-wrap">
+                    <table>
+                        <colgroup><col style="width:5%" /><col style="width:24%" /><col style="width:27%" /><col style="width:16%" /><col style="width:15%" /><col style="width:13%" /></colgroup>
+                        <thead><tr><th>ลำดับ</th><th>สหกรณ์ / โครงการ</th><th>งาน</th><th>ผู้รับผิดชอบ</th><th>กำหนดเริ่ม–สิ้นสุด</th><th>สถานะ</th></tr></thead>
+                        @for (var index = 0; index < block.Items.Count; index++)
                         {
-                            <tr class="work-note-row"><td colspan="6"><div class="work-note"><strong>หมายเหตุ ของโครงการ:</strong> @item.Note</div></td></tr>
+                            var item = block.Items[index];
+                            var cooperativeEnd = index == block.Items.Count - 1 || !string.Equals(item.CooperativeName, block.Items[index + 1].CooperativeName, StringComparison.OrdinalIgnoreCase);
+                            <tbody class="work-entry @(cooperativeEnd ? "cooperative-end" : "")">
+                            <tr><td>@(index + 1)</td><td>@item.ProjectName</td><td>@item.Title<br /><span class="period-deadline @(item.PeriodEndDate?.Date < Model.GeneratedAt.Date ? "is-overdue" : "")">กำหนดส่งงวด: @DateText(item.PeriodEndDate)</span></td><td>@(string.IsNullOrWhiteSpace(item.OwnerName) ? "ยังไม่ระบุ" : item.OwnerName)</td><td>@DateText(item.StartDate)<br />ถึง @DateText(item.EndDate)
+                            @if (item.EndDate?.Date < Model.GeneratedAt.Date) { <span class="late">เกินกำหนด @((Model.GeneratedAt.Date - item.EndDate.Value.Date).Days) วัน</span> }
+                            </td><td><span class="work-status status-@StatusTone(string.IsNullOrWhiteSpace(item.StatusCode) ? item.Status : item.StatusCode)">@item.Status</span></td></tr>
+                            @if (!string.IsNullOrWhiteSpace(item.Note) && !block.Items.Skip(index + 1).Any(later => later.ProjectId == item.ProjectId))
+                            {
+                                <tr class="work-note-row"><td colspan="6"><div class="work-note"><strong>หมายเหตุ ของโครงการ:</strong> @item.Note</div></td></tr>
+                            }
+                            </tbody>
                         }
-                        </tbody>
-                    }
-                    @if (!block.Items.Any()) { <tbody><tr><td colspan="6" class="empty">ไม่มีรายการในส่วนนี้</td></tr></tbody> }
-                </table>
-            </div>
-        </section>
+                        @if (!block.Items.Any()) { <tbody><tr><td colspan="6" class="empty">ไม่มีรายการในส่วนนี้</td></tr></tbody> }
+                    </table>
+                </div>
+            </section>
+        }
     }
     <section class="section project-summary" id="project-summary">
         <div class="section-head">

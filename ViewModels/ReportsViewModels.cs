@@ -49,6 +49,7 @@ namespace ProjectTracking.ViewModels
         public List<ExecutiveWorkItemViewModel> ThisWeek { get; set; } = new();
         public List<ExecutiveWorkItemViewModel> NextWeek { get; set; } = new();
         public List<ExecutiveWorkItemViewModel> AllWork { get; set; } = new();
+        public bool ProjectSummaryOnly { get; set; }
         public List<ExecutiveProjectSummaryRow> ProjectSummary { get; set; } = new();
         public int? DepartmentId { get; set; }
         public List<DepartmentReportOptionViewModel> DepartmentOptions { get; set; } = new();
