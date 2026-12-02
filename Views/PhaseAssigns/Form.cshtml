@@ -9,6 +9,18 @@
     var developers = Model.Assignments.Where(item => item.Employee != null)
         .Select(item => item.Employee!).DistinctBy(employee => employee.EmpId).ToList();
 
+    var schedules = Model.Assignments.Select((item, index) =>
+    {
+        var hasPlan = item.PlanStart.HasValue || item.PlanEnd.HasValue;
+        return new
+        {
+            Number = index + 1,
+            Start = (hasPlan ? item.PlanStart : item.Phase?.PlanStart)?.Date,
+            End = (hasPlan ? item.PlanEnd : item.Phase?.PlanEnd)?.Date,
+            Due = item.Phase?.PeriodEndDate?.Date
+        };
+    }).GroupBy(item => (item.Start, item.End, item.Due)).ToList();
+
     string ReportDate(DateTime? date) => date?.ToString("dd MMMM yyyy", th) ?? "-";
     string ReportText(string? value)
     {
@@ -279,12 +291,22 @@
             <span><strong>ส่วนที่</strong> @(phase?.PhaseOrder.ToString() ?? "-")</span>
             <span><strong>งวดที่</strong> @(phase?.PeriodOrder.ToString() ?? "-")</span>
         </div>
+        @foreach (var schedule in schedules)
+        {
+            <div class="section">
+                @if (schedules.Count > 1)
+                {
+                    <div class="row"><strong>รายการที่</strong> @string.Join(", ", schedule.Select(item => item.Number))</div>
+                }
+                <div class="row"><strong>วันที่แผนงาน</strong> @ReportDate(schedule.Key.Start) ถึง @ReportDate(schedule.Key.End)</div>
+                <div class="row"><strong>วันที่กำหนดส่งงาน</strong> @ReportDate(schedule.Key.Due)</div>
+            </div>
+        }
         <div class="section">
             <div class="label">รายละเอียดงานในงวด</div>
             <ol class="period-work-list">
                 @foreach (var item in Model.Assignments)
                 {
-                    var hasPlan = item.PlanStart.HasValue || item.PlanEnd.HasValue;
                     <li class="period-work-item">
                         <div><strong>@(item.Employee?.EmpName ?? "-")</strong></div>
                         <div class="report-multiline">งานที่รับผิดชอบ : @(item.Role ?? "-")</div>
@@ -296,8 +318,6 @@
                         {
                             <div>รายละเอียดงาน : @Html.Raw(ProjectTracking.Services.ProjectRichText.ToHtml(item.WorkDetail, includeFontSize: false))</div>
                         }
-                        <div>วันที่แผนงาน @ReportDate(hasPlan ? item.PlanStart : item.Phase?.PlanStart) ถึง @ReportDate(hasPlan ? item.PlanEnd : item.Phase?.PlanEnd)</div>
-                        <div>วันที่กำหนดส่งงาน @ReportDate(item.Phase?.PeriodEndDate)</div>
                         @if (!string.IsNullOrWhiteSpace(item.Remark))
                         {
                             <div class="report-multiline">หมายเหตุ @item.Remark</div>
