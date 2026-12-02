@@ -446,11 +446,6 @@
         text-transform: none;
     }
 
-    .phase-info-label::after,
-    .phase-status-row small::after {
-        content: ":";
-    }
-
     .phase-info-value {
         color: #0f172a;
         font-size: .92rem;
@@ -1310,18 +1305,18 @@ else
 
                 <div class="phase-info-grid">
                     <div class="phase-info-box">
-                        <span class="phase-info-label">กำหนดวันที่</span>
+                        <span class="phase-info-label">กำหนดวันที่ :</span>
                         <span class="phase-info-value">@DateRange(phase.PlanStart, phase.PlanEnd)</span>
                     </div>
                     <div class="phase-info-box">
-                        <span class="phase-info-label">กำหนดส่งวันที่</span>
+                        <span class="phase-info-label">กำหนดส่งวันที่ :</span>
                         <span class="phase-info-value">@(phase.PeriodEndDate?.ToString("dd MMM yyyy", th) ?? "-")</span>
                     </div>
                 </div>
 
                 <div class="phase-status-grid">
                     <div class="phase-status-row">
-                        <small>ประเภท</small>
+                        <small>ประเภท :</small>
                         <span class="badge @(phase.PhaseType == "SUPPORT" ? "bg-warning text-dark" : "bg-info text-dark")">
                             @PhaseTypeText(phase.PhaseType)
                         </span>
@@ -1433,7 +1428,7 @@ else
                                             <small class="phase-assign-remark">หมายเหตุ : @(string.IsNullOrWhiteSpace(assign.Remark) ? "-" : assign.Remark)</small>
                                         </div>
                                         <div class="phase-assign-date">
-                                            <strong>กำหนดวันที่</strong>
+                                            <strong>กำหนดวันที่ :</strong>
                                             @(assign.PlanStart?.ToString("dd MMM yyyy", th) ?? "-") - @(assign.PlanEnd?.ToString("dd MMM yyyy", th) ?? "-")
                                         </div>
                                         <span class="phase-assign-state @(assignDone ? "is-done" : "")">@AssignStatusText(assign)</span>
