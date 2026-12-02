@@ -35,7 +35,7 @@ namespace ProjectTracking.Models
 
         public static IReadOnlyDictionary<string, string> WorkTypes { get; } = new Dictionary<string, string>
         {
-            ["Design"] = "งานออกแบบ",
+            ["Design"] = "งานออกแบบระบบ",
             ["Development"] = "งานพัฒนาระบบ",
             ["Testing"] = "งานทดสอบระบบ"
         };
