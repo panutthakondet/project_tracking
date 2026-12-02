@@ -127,16 +127,15 @@
                 </div>
 
                 <table class="owner-table contract-table" aria-label="รายละเอียดสัญญา">
-                    <colgroup><col style="width: 9%;" /><col style="width: 9%;" /><col style="width: 44%;" /><col style="width: 22%;" /><col style="width: 16%;" /></colgroup>
+                    <colgroup><col style="width: 18%;" /><col style="width: 44%;" /><col style="width: 22%;" /><col style="width: 16%;" /></colgroup>
                     <thead>
-                        <tr><th scope="col">ส่วนที่</th><th scope="col">งวดที่</th><th scope="col">ชื่องวดงาน</th><th scope="col">กำหนดส่งมอบ</th><th scope="col">ระยะเวลา (วัน)</th></tr>
+                        <tr><th scope="col">ส่วนที่-งวดที่</th><th scope="col">ชื่องวดงาน</th><th scope="col">กำหนดส่งมอบ</th><th scope="col">ระยะเวลา (วัน)</th></tr>
                     </thead>
                     <tbody>
                         @foreach (var phase in Model.Phases)
                         {
                             <tr>
-                                <td>@phase.PhaseOrder</td>
-                                <td>@phase.PeriodOrder</td>
+                                <td>@(phase.PhaseOrder)-@(phase.PeriodOrder)</td>
                                 <td>@phase.PhaseName</td>
                                 <td>@DateText(phase.PeriodEndDate ?? phase.PlanEnd)</td>
                                 <td>@(phase.DurationDays?.ToString("N0") ?? "-")</td>
@@ -144,7 +143,7 @@
                         }
                         @if (Model.Phases.Count == 0)
                         {
-                            <tr><td colspan="5">ยังไม่มีรายละเอียดงวดงาน</td></tr>
+                            <tr><td colspan="4">ยังไม่มีรายละเอียดงวดงาน</td></tr>
                         }
                     </tbody>
                 </table>
@@ -358,7 +357,7 @@
         .transfer-report .owner-table td { width: 50%; }
         .owner-table tr { break-inside: avoid; page-break-inside: avoid; }
         .owner-table thead { display: table-header-group; }
-        .contract-table :is(th, td):is(:nth-child(1), :nth-child(2), :nth-child(5)) { text-align: center; }
+        .contract-table :is(th, td):is(:first-child, :last-child) { text-align: center; }
         .contract-table td[colspan] { text-align: left; }
         .tor-table tbody tr { break-inside: auto; page-break-inside: auto; }
         .owner-line {
