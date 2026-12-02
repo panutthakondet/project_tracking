@@ -1,9 +1,10 @@
 (() => {
     'use strict';
     const prefix = 'PT-RICH-1:';
-    ['ProjectDetail', 'TorDetail', 'ExtraTorDetail'].forEach(id => {
-        const input = document.getElementById(id);
-        if (!input) return;
+    document.querySelectorAll('#ProjectDetail, #TorDetail, #ExtraTorDetail, [data-rich-format-field]').forEach(input => {
+        const formatField = input.dataset.richFormatField
+            ? input.form.elements.namedItem(input.dataset.richFormatField)
+            : null;
         const wrapper = document.createElement('div');
         const toolbar = document.createElement('div');
         toolbar.className = 'd-flex flex-wrap gap-2 mb-2';
@@ -16,11 +17,12 @@
         editor.setAttribute('aria-multiline', 'true');
         editor.setAttribute('aria-label', input.placeholder);
         editor.style.cssText = 'min-height:280px;max-height:70vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;resize:vertical;font-weight:400;';
-        const initial = input.value;
+        const initial = formatField?.value ? prefix + formatField.value : input.value;
         try {
             if (!initial.startsWith(prefix)) throw new Error('plain');
             const data = JSON.parse(initial.slice(prefix.length));
-            if (data.version !== 2 || !Array.isArray(data.runs)) throw new Error('plain');
+            if (data.version !== 2 || !Array.isArray(data.runs) ||
+                (formatField && data.runs.map(run => run.text).join('').trim() !== input.value.trim())) throw new Error('plain');
             data.runs.forEach(run => {
                 const span = document.createElement('span');
                 span.textContent = run.text;
@@ -29,7 +31,13 @@
                 span.style.textDecoration = run.underline ? 'underline' : 'none';
                 editor.append(span);
             });
-        } catch { editor.textContent = initial; }
+        } catch { editor.textContent = formatField ? input.value : initial; }
+        if (formatField) {
+            input.addEventListener('rich-text-reset', () => {
+                editor.textContent = input.value;
+                formatField.value = '';
+            });
+        }
         const sync = () => {
             const runs = [];
             const visit = node => {
@@ -45,9 +53,19 @@
                 }
             };
             editor.childNodes.forEach(visit);
-            input.value = prefix + JSON.stringify({version:2,runs});
+            const formatted = JSON.stringify({ version: 2, runs });
+            if (formatField) {
+                input.value = runs.map(run => run.text).join('');
+                formatField.value = runs.some(run => run.bold || run.italic || run.underline) ? formatted : '';
+            } else {
+                input.value = prefix + formatted;
+            }
         };
-        const command = (name,value) => { editor.focus(); document.execCommand(name,false,value); sync(); };
+        const syncEdit = () => {
+            sync();
+            if (formatField) input.dispatchEvent(new Event('input', { bubbles: true }));
+        };
+        const command = (name,value) => { editor.focus(); document.execCommand(name,false,value); syncEdit(); };
         [['ตัวหนา (Ctrl/⌘+B)','bold'],['ตัวปกติ','removeFormat'],['ตัวเอียง (Ctrl/⌘+I)','italic'],['ขีดเส้นใต้ (Ctrl/⌘+U)','underline'],['ย่อหน้า','indent']].forEach(([label,cmd]) => {
             const button = document.createElement('button');
             button.type = 'button'; button.className = 'btn btn-outline-secondary btn-sm'; button.textContent = label;
@@ -58,7 +76,7 @@
             });
             toolbar.append(button);
         });
-        editor.addEventListener('input',sync);
+        editor.addEventListener('input',syncEdit);
         editor.addEventListener('keydown',e=> {
             if ((e.ctrlKey || e.metaKey) && ['b','i','u'].includes(e.key.toLowerCase())) {
                 e.preventDefault(); command({b:'bold',i:'italic',u:'underline'}[e.key.toLowerCase()]);

@@ -108,7 +108,8 @@
                 <!-- ROLE SHOW -->
                 <div class="col-12">
                     <label class="form-label fw-semibold">งานที่รับผิดชอบ</label>
-                    <textarea asp-for="Role" id="roleDisplay" class="form-control" rows="12" style="min-height: 280px; resize: vertical;" placeholder="ระบุงานที่รับผิดชอบ"></textarea>
+                    <input asp-for="RoleFormatting" type="hidden" />
+                    <textarea asp-for="Role" data-rich-format-field="RoleFormatting" id="roleDisplay" class="form-control" rows="12" style="min-height: 280px; resize: vertical;" placeholder="ระบุงานที่รับผิดชอบ"></textarea>
                     <span asp-validation-for="Role" class="text-danger"></span>
                 </div>
 
@@ -168,6 +169,7 @@
 </div>
 
 <partial name="_RequirementCardDetailModal" />
+<script src="~/js/project-rich-editor.js" asp-append-version="true"></script>
 
 <script>
 (function () {
@@ -246,8 +248,8 @@
         const phaseOrderHidden = document.getElementById("phaseOrderHidden");
 
         // Track whether user manually edited Role; keep auto-follow if Role still equals last auto value
-        let roleTouched = false;
-        let lastAutoRole = (roleDisplay && roleDisplay.value) ? roleDisplay.value.trim() : "";
+        let roleTouched = Boolean(document.getElementById("RoleFormatting")?.value);
+        let lastAutoRole = roleTouched ? "" : (roleDisplay?.value || "").trim();
 
         if (roleDisplay) {
             roleDisplay.addEventListener('input', function () {
@@ -279,7 +281,10 @@
         function clearAll() {
             if (planStart) planStart.value = "";
             if (planEnd) planEnd.value = "";
-            if (roleDisplay) roleDisplay.value = "";
+            if (roleDisplay) {
+                roleDisplay.value = "";
+                roleDisplay.dispatchEvent(new Event("rich-text-reset"));
+            }
             if (phaseOrderHidden) phaseOrderHidden.value = "";
         }
 
@@ -307,6 +312,7 @@
                 const curRole = (roleDisplay.value || "").toString().trim();
                 if (!roleTouched || curRole === "" || (lastAutoRole && curRole === lastAutoRole)) {
                     roleDisplay.value = roleDefault;
+                    roleDisplay.dispatchEvent(new Event("rich-text-reset"));
                     lastAutoRole = roleDefault;
                 }
             }

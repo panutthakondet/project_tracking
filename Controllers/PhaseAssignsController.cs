@@ -160,6 +160,7 @@ namespace ProjectTracking.Controllers
                     PhaseSort = a.PhaseSort,
                     EmpId = a.EmpId,
                     Role = a.Role,
+                    RoleFormatting = a.RoleFormatting,
                     PlanStart = a.PlanStart,
                     PlanEnd = a.PlanEnd,
                     CreatedAt = a.CreatedAt,
@@ -359,6 +360,7 @@ namespace ProjectTracking.Controllers
             SyncActualPeriod(model);
             model.CreatedAt = DateTime.Now;
             model.EntryId = await GetCurrentEntryIdAsync();
+            model.RoleFormatting = NormalizeRoleFormatting(model.Role, model.RoleFormatting);
             _context.PhaseAssigns.Add(model);
             await _context.SaveChangesAsync();
             await SendCreatedPhaseAssignNotificationSafelyAsync(model.AssignId);
@@ -555,10 +557,15 @@ namespace ProjectTracking.Controllers
             if (!string.IsNullOrWhiteSpace(roleText))
             {
                 db.Role = roleText;
+                db.RoleFormatting = NormalizeRoleFormatting(roleText, model.RoleFormatting);
             }
             else
             {
-                db.Role = selectedPhase?.PhaseName ?? db.Role;
+                if (selectedPhase != null && db.Role != selectedPhase.PhaseName)
+                {
+                    db.Role = selectedPhase.PhaseName;
+                    db.RoleFormatting = null;
+                }
             }
 
             var requirePmApproval = StatusApprovalService.IsPhaseAssignCompletionStatus(requestedStatus)
@@ -763,6 +770,15 @@ namespace ProjectTracking.Controllers
                 .ThenBy(a => a.PhaseSort ?? int.MaxValue)
                 .ThenBy(a => a.AssignId)
                 .ToList());
+        }
+
+        private static string? NormalizeRoleFormatting(string? role, string? formatting)
+        {
+            if (string.IsNullOrWhiteSpace(formatting) || string.IsNullOrWhiteSpace(role)) return null;
+            var normalized = EmployeeNoteRichText.Normalize(formatting);
+            return normalized != null && EmployeeNoteRichText.PlainText(normalized).ReplaceLineEndings("\n").Trim() == role.ReplaceLineEndings("\n").Trim()
+                ? normalized
+                : null;
         }
 
         private static bool IsDelayFilter(string? status)

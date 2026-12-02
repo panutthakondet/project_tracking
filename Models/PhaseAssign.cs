@@ -30,6 +30,9 @@ namespace ProjectTracking.Models
         [Column("role", TypeName = "longtext")]
         public string? Role { get; set; }
 
+        [Column("role_formatting", TypeName = "longtext")]
+        public string? RoleFormatting { get; set; }
+
         [Column("plan_start")]
         public DateTime? PlanStart { get; set; }
 

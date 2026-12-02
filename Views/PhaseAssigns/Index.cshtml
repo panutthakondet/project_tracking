@@ -897,7 +897,7 @@ html body main.route-controller-phaseassigns :is(
                             @(a.PlanEnd?.ToString("dd MMM yyyy", th) ?? "-")
                         </span>
                     </div>
-                    <div class="assign-card-role"><strong class="assign-card-label">งานที่รับผิดชอบ:</strong> <span class="assign-card-role-text">@a.Role</span></div>
+                    <div class="assign-card-role"><strong class="assign-card-label">งานที่รับผิดชอบ:</strong> <span class="assign-card-role-text">@Html.Raw(ProjectTracking.Services.EmployeeNoteRichText.ToHtml(a.RoleFormatting ?? a.Role ?? "", a.RoleFormatting != null))</span></div>
 
                 </section>
 

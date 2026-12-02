@@ -108,7 +108,8 @@
                     <label class="form-label fw-semibold">
                         งานที่รับผิดชอบ
                     </label>
-                    <textarea asp-for="Role" class="form-control" rows="12" style="min-height: 280px; resize: vertical;" placeholder="ระบุงานที่รับผิดชอบ"></textarea>
+                    <input asp-for="RoleFormatting" type="hidden" />
+                    <textarea asp-for="Role" data-rich-format-field="RoleFormatting" class="form-control" rows="12" style="min-height: 280px; resize: vertical;" placeholder="ระบุงานที่รับผิดชอบ"></textarea>
                     <span asp-validation-for="Role" class="text-danger"></span>
                     <small class="text-muted">
                         * งานที่รับผิดชอบจะเปลี่ยนตามชื่อส่วนงานอัตโนมัติ ถ้ายังไม่ได้แก้เอง และสามารถแก้ไขเองได้
@@ -206,6 +207,7 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/project-rich-editor.js" asp-append-version="true"></script>
 
     <script>
         (function () {
@@ -261,6 +263,7 @@
                 // - Role equals the previous auto-filled value
                 if (force || !roleTouched || cur === '' || (lastAutoRole && cur === lastAutoRole)) {
                     roleInput.value = name;
+                    roleInput.dispatchEvent(new Event("rich-text-reset"));
                     lastAutoRole = name;
                 }
             }
@@ -276,7 +279,9 @@
             // Sync once on load IF Role empty OR equals selected Phase name
             const initialPhaseName = getSelectedPhaseName();
             const initialRole = (roleInput.value || '').trim();
-            if (initialRole === '' || (initialPhaseName && initialRole === initialPhaseName)) {
+            const hasFormatting = Boolean(document.getElementById('RoleFormatting').value);
+            roleTouched = hasFormatting || Boolean(initialRole && initialRole !== initialPhaseName);
+            if (!roleTouched) {
                 applyRoleFromPhase(true);
             }
 
