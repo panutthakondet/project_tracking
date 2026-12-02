@@ -135,7 +135,7 @@
                         @foreach (var phase in Model.Phases)
                         {
                             <tr>
-                                <td>@(phase.PhaseOrder)-@(phase.PeriodOrder)</td>
+                                <td>ส่วนที่@(phase.PhaseOrder)งวดที่@(phase.PeriodOrder)</td>
                                 <td>@phase.PhaseName</td>
                                 <td>@DateText(phase.PeriodEndDate ?? phase.PlanEnd)</td>
                                 <td>@(phase.DurationDays?.ToString("N0") ?? "-")</td>
