@@ -4545,12 +4545,28 @@ static async Task EnsureProjectDetailColumnsAsync(IServiceProvider services)
             await command.ExecuteNonQueryAsync();
         }
 
-        command.CommandText = "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='phase_assign' AND COLUMN_NAME='role_formatting';";
+        command.CommandText = "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='phase_assign' AND COLUMN_NAME='work_detail';";
         if (Convert.ToInt32(await command.ExecuteScalarAsync() ?? 0) == 0)
         {
-            command.CommandText = "ALTER TABLE `phase_assign` ADD COLUMN `role_formatting` LONGTEXT NULL;";
+            command.CommandText = "ALTER TABLE `phase_assign` ADD COLUMN `work_detail` LONGTEXT NULL;";
             await command.ExecuteNonQueryAsync();
         }
+
+        command.CommandText = "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='phase_assign' AND COLUMN_NAME='role_formatting';";
+        if (Convert.ToInt32(await command.ExecuteScalarAsync() ?? 0) > 0)
+        {
+            command.CommandText = """
+                UPDATE `phase_assign` SET `work_detail` = CONCAT('PT-RICH-1:', `role_formatting`)
+                WHERE `work_detail` IS NULL AND NULLIF(TRIM(`role_formatting`), '') IS NOT NULL;
+                """;
+            await command.ExecuteNonQueryAsync();
+        }
+
+        command.CommandText = """
+            UPDATE `phase_assign` SET `work_detail` = `role`
+            WHERE `work_detail` IS NULL AND (LOCATE(CHAR(10), `role`) > 0 OR LOCATE(CHAR(13), `role`) > 0);
+            """;
+        await command.ExecuteNonQueryAsync();
     }
     finally { if (shouldClose) await connection.CloseAsync(); }
 }

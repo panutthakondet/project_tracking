@@ -106,11 +106,16 @@
                 </div>
 
                 <!-- ROLE SHOW -->
-                <div class="col-12">
+                <div class="col-md-6">
                     <label class="form-label fw-semibold">งานที่รับผิดชอบ</label>
-                    <input asp-for="RoleFormatting" type="hidden" />
-                    <textarea asp-for="Role" data-rich-format-field="RoleFormatting" id="roleDisplay" class="form-control" rows="12" style="min-height: 280px; resize: vertical;" placeholder="ระบุงานที่รับผิดชอบ"></textarea>
+                    <input asp-for="Role" id="roleDisplay" class="form-control" type="text" placeholder="ระบุงานที่รับผิดชอบ" autocomplete="off" />
                     <span asp-validation-for="Role" class="text-danger"></span>
+                </div>
+
+                <div class="col-12">
+                    <label asp-for="WorkDetail" class="form-label fw-semibold">รายละเอียดงาน</label>
+                    <textarea asp-for="WorkDetail" class="form-control" rows="12" style="min-height: 280px; resize: vertical;" placeholder="ระบุรายละเอียดงาน"></textarea>
+                    <span asp-validation-for="WorkDetail" class="text-danger"></span>
                 </div>
 
                 <!-- PLAN START -->
@@ -248,8 +253,8 @@
         const phaseOrderHidden = document.getElementById("phaseOrderHidden");
 
         // Track whether user manually edited Role; keep auto-follow if Role still equals last auto value
-        let roleTouched = Boolean(document.getElementById("RoleFormatting")?.value);
-        let lastAutoRole = roleTouched ? "" : (roleDisplay?.value || "").trim();
+        let roleTouched = false;
+        let lastAutoRole = (roleDisplay?.value || "").trim();
 
         if (roleDisplay) {
             roleDisplay.addEventListener('input', function () {
@@ -281,10 +286,7 @@
         function clearAll() {
             if (planStart) planStart.value = "";
             if (planEnd) planEnd.value = "";
-            if (roleDisplay) {
-                roleDisplay.value = "";
-                roleDisplay.dispatchEvent(new Event("rich-text-reset"));
-            }
+            if (roleDisplay) roleDisplay.value = "";
             if (phaseOrderHidden) phaseOrderHidden.value = "";
         }
 
@@ -312,7 +314,6 @@
                 const curRole = (roleDisplay.value || "").toString().trim();
                 if (!roleTouched || curRole === "" || (lastAutoRole && curRole === lastAutoRole)) {
                     roleDisplay.value = roleDefault;
-                    roleDisplay.dispatchEvent(new Event("rich-text-reset"));
                     lastAutoRole = roleDefault;
                 }
             }

@@ -160,7 +160,7 @@ namespace ProjectTracking.Controllers
                     PhaseSort = a.PhaseSort,
                     EmpId = a.EmpId,
                     Role = a.Role,
-                    RoleFormatting = a.RoleFormatting,
+                    WorkDetail = a.WorkDetail,
                     PlanStart = a.PlanStart,
                     PlanEnd = a.PlanEnd,
                     CreatedAt = a.CreatedAt,
@@ -360,7 +360,7 @@ namespace ProjectTracking.Controllers
             SyncActualPeriod(model);
             model.CreatedAt = DateTime.Now;
             model.EntryId = await GetCurrentEntryIdAsync();
-            model.RoleFormatting = NormalizeRoleFormatting(model.Role, model.RoleFormatting);
+            model.WorkDetail = NormalizeWorkDetail(model.WorkDetail);
             _context.PhaseAssigns.Add(model);
             await _context.SaveChangesAsync();
             await SendCreatedPhaseAssignNotificationSafelyAsync(model.AssignId);
@@ -552,21 +552,16 @@ namespace ProjectTracking.Controllers
             db.CreatedAt = DateTime.Now;
             db.EntryId = await GetCurrentEntryIdAsync();
 
-            // ✅ Role: allow manual edit (fallback to PhaseName)
             var roleText = (model.Role ?? string.Empty).Trim();
-            if (!string.IsNullOrWhiteSpace(roleText))
+            if (string.IsNullOrWhiteSpace(roleText))
+            {
+                db.Role = selectedPhase?.PhaseName ?? db.Role;
+            }
+            else if (roleText != db.Role?.Replace("\r", "").Replace("\n", "").Trim())
             {
                 db.Role = roleText;
-                db.RoleFormatting = NormalizeRoleFormatting(roleText, model.RoleFormatting);
             }
-            else
-            {
-                if (selectedPhase != null && db.Role != selectedPhase.PhaseName)
-                {
-                    db.Role = selectedPhase.PhaseName;
-                    db.RoleFormatting = null;
-                }
-            }
+            db.WorkDetail = NormalizeWorkDetail(model.WorkDetail);
 
             var requirePmApproval = StatusApprovalService.IsPhaseAssignCompletionStatus(requestedStatus)
                 && !StatusApprovalService.IsPhaseAssignCompletionStatus(oldStatus)
@@ -772,14 +767,8 @@ namespace ProjectTracking.Controllers
                 .ToList());
         }
 
-        private static string? NormalizeRoleFormatting(string? role, string? formatting)
-        {
-            if (string.IsNullOrWhiteSpace(formatting) || string.IsNullOrWhiteSpace(role)) return null;
-            var normalized = EmployeeNoteRichText.Normalize(formatting);
-            return normalized != null && EmployeeNoteRichText.PlainText(normalized).ReplaceLineEndings("\n").Trim() == role.ReplaceLineEndings("\n").Trim()
-                ? normalized
-                : null;
-        }
+        private static string NormalizeWorkDetail(string? value)
+            => string.IsNullOrWhiteSpace(ProjectRichText.PlainText(value)) ? "" : value!.Trim();
 
         private static bool IsDelayFilter(string? status)
         {
