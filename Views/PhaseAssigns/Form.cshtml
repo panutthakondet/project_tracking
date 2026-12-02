@@ -19,14 +19,27 @@
             End = (hasPlan ? item.PlanEnd : item.Phase?.PlanEnd)?.Date,
             Due = item.Phase?.PeriodEndDate?.Date
         };
-    }).GroupBy(item => (item.Start, item.End, item.Due)).ToList();
+    }).Where(item => item.Start.HasValue || item.End.HasValue || item.Due.HasValue)
+        .GroupBy(item => (item.Start, item.End, item.Due)).ToList();
 
     string ReportDate(DateTime? date) => date?.ToString("dd MMMM yyyy", th) ?? "-";
-    string ReportText(string? value)
+    string? OptionalText(string? value)
     {
         var text = ProjectTracking.Services.ProjectRichText.PlainText(value).Trim();
-        return string.IsNullOrWhiteSpace(text) ? "-" : text;
+        return string.IsNullOrWhiteSpace(text.Replace("\u200B", "").Replace("\uFEFF", "")) ? null : text;
     }
+
+    string ReportText(string? value) => OptionalText(value) ?? "-";
+
+    var torDetail = OptionalText(project?.TorDetail);
+    var projectDetail = OptionalText(project?.ProjectDetail);
+    var extraTorDetail = OptionalText(project?.ExtraTorDetail);
+    var systemDetails = new[]
+    {
+        (Label: "ชื่อลิงก์", Value: project?.LinkName),
+        (Label: "ฐานข้อมูลที่ใช้", Value: project?.DatabaseName),
+        (Label: "ทะเบียนที่ใช้ทดสอบ", Value: project?.TestAccount)
+    }.Where(detail => OptionalText(detail.Value) != null).ToList();
 }
 
 <!DOCTYPE html>
@@ -297,12 +310,21 @@
         @foreach (var schedule in schedules)
         {
             <div class="section">
-                @if (schedules.Count > 1)
+                @if (schedule.Count() != Model.Assignments.Count)
                 {
                     <div class="row"><strong>รายการที่</strong> @string.Join(", ", schedule.Select(item => item.Number))</div>
                 }
-                <div class="row"><strong>วันที่แผนงาน</strong> @ReportDate(schedule.Key.Start) ถึง @ReportDate(schedule.Key.End)</div>
-                <div class="row"><strong>วันที่กำหนดส่งงาน</strong> @ReportDate(schedule.Key.Due)</div>
+                @if (schedule.Key.Start.HasValue || schedule.Key.End.HasValue)
+                {
+                    var plan = schedule.Key.Start.HasValue && schedule.Key.End.HasValue
+                        ? $"{ReportDate(schedule.Key.Start)} ถึง {ReportDate(schedule.Key.End)}"
+                        : schedule.Key.Start.HasValue ? $"เริ่ม {ReportDate(schedule.Key.Start)}" : $"สิ้นสุด {ReportDate(schedule.Key.End)}";
+                    <div class="row"><strong>วันที่แผนงาน</strong> @plan</div>
+                }
+                @if (schedule.Key.Due.HasValue)
+                {
+                    <div class="row"><strong>วันที่กำหนดส่งงาน</strong> @ReportDate(schedule.Key.Due)</div>
+                }
             </div>
         }
         <table class="attachment-table">
@@ -319,16 +341,19 @@
                         <td class="work-number">@(index + 1)</td>
                         <td>@(item.Employee?.EmpName ?? "-")</td>
                         <td>
-                            <div class="report-multiline">งานที่รับผิดชอบ : @(item.Role ?? "-")</div>
+                            @if (OptionalText(item.Role) is { } role)
+                            {
+                                <div class="report-multiline">งานที่รับผิดชอบ : @role</div>
+                            }
                             @if (item.WorkTypeLabel is { } workTypeLabel)
                             {
                                 <div>ประเภทงาน : @workTypeLabel</div>
                             }
-                            @if (!string.IsNullOrWhiteSpace(item.WorkDetail))
+                            @if (OptionalText(item.WorkDetail) != null)
                             {
                                 <div>รายละเอียดงาน : @Html.Raw(ProjectTracking.Services.ProjectRichText.ToHtml(item.WorkDetail, includeFontSize: false))</div>
                             }
-                            @if (!string.IsNullOrWhiteSpace(item.Remark))
+                            @if (OptionalText(item.Remark) != null)
                             {
                                 <div class="report-multiline">หมายเหตุ : @item.Remark</div>
                             }
@@ -338,28 +363,41 @@
             </tbody>
         </table>
 
-        <div class="row">
-            <span class="label">รายละเอียด :</span>
-            <span class="text-value report-multiline">@ReportText(project?.ProjectDetail)</span>
-        </div>
+        @if (torDetail != null)
+        {
+            <table class="attachment-table">
+                <caption>รายละเอียดตาม TOR</caption>
+                <tbody>
+                    <tr><td class="report-multiline">@torDetail</td></tr>
+                </tbody>
+            </table>
+        }
 
-        <table class="attachment-table">
-            <caption>รายละเอียดตาม TOR</caption>
-            <tbody>
-                <tr><td class="report-multiline">@ReportText(project?.TorDetail)</td></tr>
-            </tbody>
-        </table>
+        @if (projectDetail != null)
+        {
+            <div class="row">
+                <span class="label">รายละเอียด :</span>
+                <span class="text-value report-multiline">@projectDetail</span>
+            </div>
+        }
 
-        <div class="row">
-            <span class="label">งานนอกเหนือ TOR :</span>
-            <span class="text-value report-multiline">@ReportText(project?.ExtraTorDetail)</span>
-        </div>
+        @if (extraTorDetail != null)
+        {
+            <div class="row">
+                <span class="label">งานนอกเหนือ TOR :</span>
+                <span class="text-value report-multiline">@extraTorDetail</span>
+            </div>
+        }
 
-        <div class="section">
-            <div class="row"><span class="label">ชื่อลิงก์ :</span><span class="text-value">@phase?.Project?.LinkName</span></div>
-            <div class="row"><span class="label">ฐานข้อมูลที่ใช้ :</span><span class="text-value">@phase?.Project?.DatabaseName</span></div>
-            <div class="row"><span class="label">ทะเบียนที่ใช้ทดสอบ :</span><span class="text-value">@phase?.Project?.TestAccount</span></div>
-        </div>
+        @if (systemDetails.Count > 0)
+        {
+            <div class="section">
+                @foreach (var detail in systemDetails)
+                {
+                    <div class="row"><span class="label">@detail.Label :</span><span class="text-value report-multiline">@detail.Value</span></div>
+                }
+            </div>
+        }
     </section>
 
 </main>
