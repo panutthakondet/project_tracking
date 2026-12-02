@@ -42,6 +42,8 @@ namespace ProjectTracking.ViewModels
     {
         public string Name { get; set; } = "";
         public string Role { get; set; } = "";
-        public List<string> AssignedWork { get; set; } = new();
+        public ProjectProductionMemoWork? AssignedWork { get; set; }
     }
+    public sealed record ProjectProductionMemoWork(int PhaseOrder, int PeriodOrder, string? Title,
+        DateTime? PlanStart, DateTime? PlanEnd, DateTime? PeriodEndDate);
 }

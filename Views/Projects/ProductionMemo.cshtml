@@ -56,14 +56,19 @@
                                 else
                                 {
                                     <div>@(index + 1). @owner.Name · @role</div>
-                                    @if (owner.AssignedWork.Count > 0)
+                                    @if (owner.AssignedWork is { } work)
                                     {
-                                        <ul class="memo-owner-work" role="list">
-                                            @foreach (var work in owner.AssignedWork)
+                                        <div class="memo-owner-work">
+                                            <div>ส่วนที่ @work.PhaseOrder / งวดที่ @work.PeriodOrder@if (!string.IsNullOrWhiteSpace(work.Title)) { <text> · </text>@work.Title }</div>
+                                            @if (work.PlanStart.HasValue || work.PlanEnd.HasValue)
                                             {
-                                                <li>@work</li>
+                                                <div>วันที่แผนงาน : @DateText(work.PlanStart) ถึง @DateText(work.PlanEnd)</div>
                                             }
-                                        </ul>
+                                            @if (work.PeriodEndDate.HasValue)
+                                            {
+                                                <div>กำหนดส่งงวด : @DateText(work.PeriodEndDate)</div>
+                                            }
+                                        </div>
                                     }
                                 }
                             }
@@ -307,8 +312,6 @@
             line-height: 1.28;
             overflow-wrap: anywhere;
         }
-
-        .production-report .memo-owner-work { list-style: none; }
 
         .owner-list {
             margin: 1px 0 10px 32px;

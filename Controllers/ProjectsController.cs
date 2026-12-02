@@ -430,34 +430,28 @@ namespace ProjectTracking.Controllers
                             ? emp.PositionDefinition.PositionName
                             : string.Empty,
                         assign.Role,
-                        PhaseOrder = assign.PhaseOrder ?? phase.PhaseOrder,
+                        phase.PhaseOrder,
                         phase.PeriodOrder,
-                        assign.AssignId
+                        assign.PhaseSort,
+                        assign.AssignId,
+                        PlanStart = assign.PlanStart.HasValue || assign.PlanEnd.HasValue ? assign.PlanStart : phase.PlanStart,
+                        PlanEnd = assign.PlanStart.HasValue || assign.PlanEnd.HasValue ? assign.PlanEnd : phase.PlanEnd,
+                        phase.PeriodEndDate
                     })
                 .OrderBy(x => x.PhaseOrder)
                 .ThenBy(x => x.PeriodOrder)
+                .ThenBy(x => x.PhaseSort ?? int.MaxValue)
                 .ThenBy(x => x.AssignId)
                 .ToListAsync();
 
-            var owners = assignments
-                .GroupBy(x => x.EmpId)
-                .OrderBy(g => g.First().PhaseOrder)
-                .ThenBy(g => g.First().PeriodOrder)
-                .ThenBy(g => g.First().EmpName)
-                .Select(g =>
-                {
-                    var first = g.First();
-
-                    return new ProjectProductionMemoOwnerViewModel
-                    {
-                        Name = first.EmpName,
-                        Role = first.Position ?? "",
-                        AssignedWork = g.Where(x => !string.IsNullOrWhiteSpace(x.Role))
-                            .Select(x => $"ส่วนที่ {x.PhaseOrder} / งวดที่ {x.PeriodOrder} · {x.Role!.Trim()}")
-                            .ToList()
-                    };
-                })
-                .ToList();
+            var owners = assignments.Select(assignment => new ProjectProductionMemoOwnerViewModel
+            {
+                Name = assignment.EmpName,
+                Role = assignment.Position ?? "",
+                AssignedWork = new ProjectProductionMemoWork(
+                    assignment.PhaseOrder, assignment.PeriodOrder, assignment.Role?.Trim(),
+                    assignment.PlanStart, assignment.PlanEnd, assignment.PeriodEndDate)
+            }).ToList();
 
             var assignedEmployeeIds = assignments.Select(x => x.EmpId).ToHashSet();
 
