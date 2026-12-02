@@ -28,61 +28,91 @@
 
     void RenderOwners()
     {
-        var columnCount = Model.IsDepartmentTransfer ? 2 : 1;
         <section>
             <div class="memo-stack">
                 <div class="memo-stack-label">@(Model.IsDepartmentTransfer ? "ทีมงานพัฒนา / ตำแหน่ง" : "ผู้รับผิดชอบส่วนงาน")</div>
             </div>
-            <table class="owner-table" aria-label="รายชื่อผู้รับผิดชอบและตำแหน่ง">
-                <tbody>
-                @if (Model.Owners.Any())
-                {
-                    for (var ownerIndex = 0; ownerIndex < Model.Owners.Count; ownerIndex += columnCount)
-                    {
-                        <tr>
-                        @for (var column = 0; column < columnCount; column++)
+            @if (Model.IsDepartmentTransfer)
+            {
+                <table class="owner-table" aria-label="รายชื่อทีมงานพัฒนาและตำแหน่ง">
+                    <tbody>
+                        @for (var index = 0; index < Model.Owners.Count; index += 2)
                         {
-                            var index = ownerIndex + column;
-                            <td>
-                            @if (index < Model.Owners.Count)
-                            {
-                                var owner = Model.Owners[index];
-                                var role = string.IsNullOrWhiteSpace(owner.Role) ? "-" : owner.Role;
-                                @if (Model.IsDepartmentTransfer)
+                            <tr>
+                                @for (var column = 0; column < 2; column++)
                                 {
-                                    <div>@(index + 1). @owner.Name</div>
-                                    <div>ตำแหน่ง @role</div>
+                                    var ownerIndex = index + column;
+                                    <td>
+                                        @if (ownerIndex < Model.Owners.Count)
+                                        {
+                                            var owner = Model.Owners[ownerIndex];
+                                            <div>@(ownerIndex + 1). @owner.Name</div>
+                                            <div>ตำแหน่ง @(string.IsNullOrWhiteSpace(owner.Role) ? "-" : owner.Role)</div>
+                                        }
+                                    </td>
                                 }
-                                else
-                                {
-                                    <div>@(index + 1). @owner.Name · @role</div>
-                                    @if (owner.AssignedWork is { } work)
-                                    {
-                                        <div class="memo-owner-work">
-                                            <div>ส่วนที่ @work.PhaseOrder / งวดที่ @work.PeriodOrder@if (!string.IsNullOrWhiteSpace(work.Title)) { <text> · </text>@work.Title }</div>
-                                            @if (work.PlanStart.HasValue || work.PlanEnd.HasValue)
-                                            {
-                                                <div>วันที่แผนงาน : @DateText(work.PlanStart) ถึง @DateText(work.PlanEnd)</div>
-                                            }
-                                            @if (work.PeriodEndDate.HasValue)
-                                            {
-                                                <div>กำหนดส่งงวด : @DateText(work.PeriodEndDate)</div>
-                                            }
-                                        </div>
-                                    }
-                                }
-                            }
-                            </td>
+                            </tr>
                         }
-                        </tr>
-                    }
-                }
-                else
-                {
-                    <tr><td colspan="@columnCount">-</td></tr>
-                }
-                </tbody>
-            </table>
+                        @if (Model.Owners.Count == 0)
+                        {
+                            <tr><td colspan="2">-</td></tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                <table class="owner-table owner-schedule-table" aria-label="ผู้รับผิดชอบส่วนงานและกำหนดการ">
+                    <colgroup><col style="width: 8%;" /><col style="width: 25%;" /><col style="width: 31%;" /><col style="width: 20%;" /><col style="width: 16%;" /></colgroup>
+                    <thead>
+                        <tr><th scope="col">ลำดับ</th><th scope="col">ผู้รับผิดชอบ</th><th scope="col">งานที่รับผิดชอบ</th><th scope="col">วันที่แผนงาน</th><th scope="col">กำหนดส่งงวด</th></tr>
+                    </thead>
+                    <tbody>
+                        @for (var index = 0; index < Model.Owners.Count; index++)
+                        {
+                            var owner = Model.Owners[index];
+                            var work = owner.AssignedWork;
+                            <tr>
+                                <td>@(index + 1)</td>
+                                <td>
+                                    <div>@owner.Name</div>
+                                    @if (!string.IsNullOrWhiteSpace(owner.Role))
+                                    {
+                                        <div>@owner.Role</div>
+                                    }
+                                </td>
+                                <td>
+                                    @if (work != null)
+                                    {
+                                        <div>ส่วนที่ @work.PhaseOrder / งวดที่ @work.PeriodOrder</div>
+                                        @work.Title
+                                    }
+                                    else
+                                    {
+                                        <text>-</text>
+                                    }
+                                </td>
+                                <td>
+                                    @if (work != null && (work.PlanStart.HasValue || work.PlanEnd.HasValue))
+                                    {
+                                        <div>@DateText(work.PlanStart)</div>
+                                        <div>ถึง @DateText(work.PlanEnd)</div>
+                                    }
+                                    else
+                                    {
+                                        <text>-</text>
+                                    }
+                                </td>
+                                <td>@DateText(work?.PeriodEndDate)</td>
+                            </tr>
+                        }
+                        @if (Model.Owners.Count == 0)
+                        {
+                            <tr><td colspan="5">ยังไม่มีผู้รับผิดชอบส่วนงาน</td></tr>
+                        }
+                    </tbody>
+                </table>
+            }
         </section>
     }
 
@@ -321,10 +351,9 @@
 
         .owner-table { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 4px 0 12px; font-size: inherit; line-height: 1.42; }
         .owner-table th, .owner-table td { border: 1px solid #aaa; padding: 5px 10px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
-        .production-report .owner-table td { border: 0; }
+        .owner-schedule-table :is(th, td):first-child { text-align: center; }
         .owner-table th { font-weight: 600; background: #f5f5f5; }
         .transfer-report .owner-table td { width: 50%; }
-        .memo-owner-work { margin: 2px 0 0; padding-inline-start: 1.1em; }
         .owner-table tr { break-inside: avoid; page-break-inside: avoid; }
         .owner-table thead { display: table-header-group; }
         .owner-line {
