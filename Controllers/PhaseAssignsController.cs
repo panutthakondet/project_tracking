@@ -965,7 +965,7 @@ namespace ProjectTracking.Controllers
                     .ToDictionaryAsync(p => p.PhaseId);
                 var phaseIds = periodPhases.Keys.ToList();
                 assignments = await _context.PhaseAssigns.AsNoTracking()
-                    .Where(a => phaseIds.Contains(a.PhaseId))
+                    .Where(a => a.EmpId == assign.EmpId && phaseIds.Contains(a.PhaseId))
                     .Include(a => a.Employee).ThenInclude(e => e!.PositionDefinition)
                     .OrderBy(a => a.PhaseSort ?? int.MaxValue).ThenBy(a => a.AssignId)
                     .ToListAsync();
