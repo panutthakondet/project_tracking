@@ -6,7 +6,8 @@
     var th = new CultureInfo("th-TH");
     var phase = Model.Anchor.Phase;
     var project = phase?.Project;
-    var hasDesign = Model.Assignments.Any(item => item.WorkType == "Design");
+    var designAssignments = Model.Assignments.Where(item => item.WorkType == "Design").ToList();
+    var hasDesign = designAssignments.Count > 0;
     var hasDevelopment = Model.Assignments.Any(item => item.WorkType == "Development");
     var designOnly = hasDesign && !hasDevelopment;
     var attachmentTitle = designOnly
@@ -37,6 +38,18 @@
     }
 
     string ReportText(string? value) => OptionalText(value) ?? "-";
+
+    var designProjectName = OptionalText(project?.ProjectName);
+    var designCooperativeName = OptionalText(project?.Coop?.CoopName);
+    var designProjectText = designProjectName != null && designCooperativeName != null
+        ? $"{designProjectName} ของ{designCooperativeName}"
+        : ReportText(project?.ProjectDisplayName);
+    var designerNames = designAssignments.Where(item => item.Employee != null)
+        .Select(item => item.Employee!).DistinctBy(employee => employee.EmpId)
+        .Select(employee => $"{employee.EmpName} ตำแหน่ง {OptionalText(employee.DisplayPosition) ?? "……………………"}")
+        .ToList();
+    var designResponsibles = designerNames.Count > 0 ? string.Join(" และ ", designerNames)
+        : "นาย/นางสาว ………………………………………… ตำแหน่ง …………………………………………";
 
     var torDetail = OptionalText(project?.TorDetail);
     var projectDetail = OptionalText(project?.ProjectDetail);
@@ -270,16 +283,18 @@
         </div>
 
         <div class="memo-body">
-            @if (designOnly)
+            @if (hasDesign)
             {
-                <p>ตามที่ทีมงานได้รับมอบหมายให้ดำเนินการออกแบบระบบภายใต้ @ReportText(project?.ProjectDisplayName) นั้น</p>
-                <p>บัดนี้ ทีมงานได้ดำเนินการออกแบบระบบตามขอบเขตงานที่ได้รับมอบหมาย และพร้อมนำเสนอให้ตรวจสอบก่อนเข้าสู่ขั้นตอนพัฒนาระบบ</p>
-                <p>ในการนี้ ทีมงานจึงขอเสนอผู้จัดการโครงการพิจารณาอนุมัติให้ตรวจสอบงานออกแบบระบบและเข้าสู่ขั้นตอนพัฒนาระบบ โดยมีรายละเอียดงานและแผนการดำเนินงานตามเอกสารแนบ</p>
-            }
-            else if (hasDesign)
-            {
-                <p>ตามที่ทีมงานได้รับมอบหมายให้ดำเนินการออกแบบและพัฒนาระบบภายใต้ @ReportText(project?.ProjectDisplayName) นั้น</p>
-                <p>ทีมงานจึงขอเสนอผู้จัดการโครงการพิจารณาอนุมัติให้ตรวจสอบงานออกแบบเพื่อเข้าสู่ขั้นตอนพัฒนาระบบ และตรวจสอบงานพัฒนาเพื่อเข้าสู่ขั้นตอนทดสอบ SIT ตามประเภทของแต่ละรายการ โดยมีรายละเอียดงาน ข้อมูลระบบ และแผนการดำเนินงานตามเอกสารแนบ</p>
+                <p>ตามที่ทีมงานพัฒนาระบบได้รับมอบหมายให้ดำเนินการออกแบบระบบ ภายใต้ @designProjectText นั้น</p>
+
+                <p>บัดนี้ ทีมงานพัฒนาระบบ โดย @designResponsibles ซึ่งเป็นผู้รับผิดชอบการออกแบบระบบ ได้ดำเนินงานตามขอบเขตที่ได้รับมอบหมายแล้ว และมีความพร้อมนำเสนอผลงานเพื่อให้ผู้จัดการโครงการพิจารณาตรวจสอบความถูกต้องและความครบถ้วน ก่อนเข้าสู่ขั้นตอนการพัฒนาระบบ (System Development)</p>
+
+                <p>ในการนี้ ทีมงานพัฒนาระบบจึงขอเสนอผู้จัดการโครงการพิจารณาอนุมัติให้ดำเนินการตรวจสอบผลงานออกแบบระบบ และพิจารณาความพร้อมในการเข้าสู่ขั้นตอนพัฒนาระบบ โดยมีรายละเอียดงานและแผนการดำเนินงานตามเอกสารแนบ</p>
+
+                if (hasDevelopment)
+                {
+                    <p>สำหรับงานพัฒนาระบบในงวดเดียวกัน ทีมงานขอเสนอให้พิจารณาอนุมัติการตรวจสอบงานพัฒนาเพื่อเข้าสู่ขั้นตอนการทดสอบระบบ (SIT Test) ตามรายละเอียดในเอกสารแนบ</p>
+                }
             }
             else
             {
