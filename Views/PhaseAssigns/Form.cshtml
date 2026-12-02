@@ -495,7 +495,7 @@
             <table class="attachment-table">
                 <caption>รายละเอียดตาม TOR</caption>
                 <tbody>
-                    <tr><td class="report-multiline">@torDetail</td></tr>
+                    <tr><td>@Html.Raw(ProjectTracking.Services.ProjectRichText.ToHtml(project?.TorDetail, includeFontSize: false))</td></tr>
                 </tbody>
             </table>
         }
