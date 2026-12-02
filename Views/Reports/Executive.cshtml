@@ -31,7 +31,7 @@
     <style>
         @@import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap');
         * { box-sizing:border-box; }
-        body { margin:0; padding:24px; background:#f3f6fa; color:#172b43; font:16px/1.5 'Sarabun',Tahoma,sans-serif; }
+        body { margin:0; padding:24px; background:#fff; color:#172b43; font:16px/1.5 'Sarabun',Tahoma,sans-serif; }
         .report { max-width:1440px; margin:auto; }
         .actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:18px; }
         .filter { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-right:auto; }
@@ -114,8 +114,9 @@
         .section-head { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
         h2 { margin:0; font-size:22px; } .period { margin-top:3px; color:#54677b; }
         .table-wrap { overflow-x:auto; } table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:15px; }
-        th,td { padding:10px; border-bottom:1px solid #dce4ed; text-align:left; vertical-align:top; overflow-wrap:anywhere; }
-        th { background:#eff4f9; font-weight:600; } tbody.work-entry:nth-of-type(even) td { background:#fafbfd; }
+        th,td { padding:10px; border:1px solid #c2ccd7; text-align:left; vertical-align:top; overflow-wrap:anywhere; }
+        body.pt-standalone-report .report table :is(th, td) { background:#fff !important; }
+        body.pt-standalone-report .report table thead th { font-weight:600; border:1px solid #a2afbd !important; border-bottom:2px solid #75889d !important; box-shadow:none !important; }
         .type { display:block; color:#54677b; font-size:13px; margin-bottom:3px; } .late { color:#b42318; display:block; font-size:13px; }
         .pt-standalone-report .period-deadline { color:#175ca6 !important; font-weight:600; }
         .pt-standalone-report .period-deadline.is-overdue { color:#b42318 !important; }
@@ -131,7 +132,8 @@
         .work-note-text { white-space:pre-wrap; }
         .work-note-row td { padding:6px 10px 12px; color:#54677b; }
         .work-entry { break-inside:avoid; page-break-inside:avoid; }
-        .work-entry.cooperative-end > tr:last-child > td { border-bottom:3px solid #74899f; }
+        .work-entry > tr:last-child > td { border-bottom:1px solid #9aa8b7; }
+        .work-entry.cooperative-end > tr:last-child > td { border-bottom:2px solid #75889d; }
         .empty { text-align:center; padding:28px; color:#54677b; } footer { color:#54677b; font-size:13px; }
         @@media(max-width:700px) { body { padding:12px; } .summary { grid-template-columns:1fr; gap:8px; } .summary a { padding:10px 14px; } .summary strong { display:inline; margin-right:8px; } .section { padding:12px; } table { min-width:850px; } h1 { font-size:24px; } }
         @@page { size:A4 landscape; margin:12mm; }
