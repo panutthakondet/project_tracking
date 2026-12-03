@@ -161,15 +161,9 @@ public static class SyncComparison
                 ?? throw new FormatException($"คอลัมน์วันที่ที่เลือกสำหรับตาราง {maria.Name} ไม่ถูกต้อง");
 
             if (dateColumn != null)
-            {
                 select += $"\nWHERE {source}.{DataPackIdentifier(dateColumn)} >= to_date('XX/XX/XXXX','dd/mm/yyyy')";
-                statements.Add($"DELETE FROM {target}\nWHERE ({insertColumns}) IN (\n{select}\n);");
-            }
-            else
-            {
-                statements.Add($"DELETE FROM {target};");
-            }
 
+            statements.Add($"DELETE FROM {target};");
             statements.Add("COMMIT;");
             statements.Add($"INSERT INTO {target} ({insertColumns})");
             statements.Add(select + ";");
