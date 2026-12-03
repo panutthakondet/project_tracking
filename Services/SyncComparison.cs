@@ -119,6 +119,7 @@ public static class SyncComparison
             var insertColumns = string.Join(", ", primaryKey.Select(DataPackIdentifier));
             var selectColumns = string.Join(", ", primaryKey.Select(name => DataPackIdentifier(sourceColumns[name])));
             statements.Add($"DELETE FROM {target};");
+            statements.Add("COMMIT;");
             statements.Add($"INSERT INTO {target} ({insertColumns})");
             statements.Add($"SELECT {selectColumns}");
             statements.Add($"FROM {source};");
