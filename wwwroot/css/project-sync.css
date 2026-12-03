@@ -66,16 +66,21 @@
 .sync-panel .table thead th { background: var(--sync-soft); }
 .sync-panel .table :is(th, td) { padding: .65rem .8rem; overflow-wrap: anywhere; }
 .sync-panel #sync-structure {
+    --sync-table-name-font-size: .8rem;
     min-width: 60rem;
     table-layout: fixed;
 }
 #sync-structure thead th { vertical-align: middle; }
 #sync-structure :is(th, td) { padding: .55rem .75rem; }
+#sync-structure tbody th[scope="row"] {
+    font-size: var(--sync-table-name-font-size);
+}
 #sync-structure .form-select {
+    --pt-control-font-size: var(--sync-table-name-font-size);
     min-width: 0;
     max-width: 100%;
     min-height: 2.5rem;
-    font-size: .8rem;
+    font-size: var(--sync-table-name-font-size);
     text-overflow: ellipsis;
 }
 #sync-structure .sync-field-picker {
