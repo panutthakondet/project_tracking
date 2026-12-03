@@ -65,7 +65,12 @@
 .sync-panel .table { margin: 0; min-width: 38rem; }
 .sync-panel .table thead th { background: var(--sync-soft); }
 .sync-panel .table :is(th, td) { padding: .65rem .8rem; overflow-wrap: anywhere; }
-.sync-panel #sync-structure td { width: 32%; }
+.sync-panel #sync-structure {
+    min-width: 60rem;
+    table-layout: fixed;
+}
+#sync-structure thead th { vertical-align: middle; }
+#sync-structure .form-select { min-width: 0; max-width: 100%; }
 
 .sync-metrics {
     display: grid;

@@ -84,7 +84,13 @@
                     <table class="table align-middle" id="sync-structure"
                            data-oracle-columns="@(canChangePairs ? JsonSerializer.Serialize(draft.Oracle.Select(item => item.Columns.Keys)) : null)"
                            data-oracle-preferred-dates="@(canChangePairs ? JsonSerializer.Serialize(draft.Oracle.Select(SyncComparison.PreferredDataPackDateColumn)) : null)">
-                        <thead><tr><th>MariaDB</th><th>Oracle</th><th>SUM</th><th>คอลัมน์วันที่สำหรับ SQL Pack Data</th></tr></thead>
+                        <colgroup>
+                            <col style="width: 27%;" /><col style="width: 31%;" />
+                            <col style="width: 15%;" /><col style="width: 27%;" />
+                        </colgroup>
+                        <thead>
+                            <tr><th scope="col">MariaDB</th><th scope="col">Oracle</th><th scope="col">SUM</th><th scope="col">คอลัมน์วันที่</th></tr>
+                        </thead>
                         <tbody>
                         @for (var index = 0; index < draft.Maria.Length; index++)
                         {
