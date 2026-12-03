@@ -18,7 +18,7 @@
     }
     @if (Model.ComparedAtUtc is DateTime comparedAtUtc)
     {
-        <p class="memo-sync-date">ข้อมูล ณ วันที่ @comparedAtUtc.AddHours(7).ToString("d MMM yyyy HH:mm", CultureInfo.GetCultureInfo("th-TH")) น.</p>
+        <p class="memo-sync-date">รอบที่ @Model.RoundNumber · ข้อมูล ณ วันที่ @comparedAtUtc.AddHours(7).ToString("d MMM yyyy HH:mm", CultureInfo.GetCultureInfo("th-TH")) น.</p>
     }
     <p class="memo-sync-summary">ทั้งหมด @summary.Total ตาราง · ตรงกัน @summary.Matching ตาราง · ไม่ตรงกัน @summary.Different ตาราง</p>
     <table class="memo-sync-table">

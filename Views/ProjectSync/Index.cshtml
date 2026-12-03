@@ -33,7 +33,7 @@
     <a href="#sync-upload">สร้างรอบ</a>
     @if (Model != null)
     {
-        <a href="#sync-setup">รอบ #@Model.Id</a>
+        <a href="#sync-setup">รอบ #@Model.RoundNumber</a>
     }
     @if (result != null)
     {
@@ -62,7 +62,7 @@
     <section class="sync-panel" id="sync-setup">
         <div class="sync-panel-heading">
             <div>
-                <h2>จับคู่ตาราง · รอบ #@Model.Id</h2>
+                <h2>จับคู่ตาราง · รอบ #@Model.RoundNumber</h2>
                 <p>MariaDB @draft.Maria.Length รายการ · Oracle @draft.Oracle.Length รายการ</p>
             </div>
             <span class="sync-status">@(result != null ? "บันทึกผลแล้ว" : plan != null ? "รอผล CSV" : "รอยืนยันคู่ตาราง")</span>
@@ -220,7 +220,7 @@
             @foreach (var run in history)
             {
                 <li>
-                    <a asp-action="Index" asp-route-projectId="@projectId" asp-route-runId="@run.Id" aria-current="@(Model?.Id == run.Id ? "page" : null)">รอบ #@run.Id</a>
+                    <a asp-action="Index" asp-route-projectId="@projectId" asp-route-runId="@run.Id" aria-current="@(Model?.Id == run.Id ? "page" : null)">รอบ #@run.RoundNumber</a>
                     <span>@run.CreatedAtUtc.AddHours(7).ToString("yyyy-MM-dd HH:mm") น.</span>
                     <span class="sync-status">@(run.ComparedAtUtc.HasValue ? "บันทึกผลแล้ว" : "รอดำเนินการ")</span>
                 </li>

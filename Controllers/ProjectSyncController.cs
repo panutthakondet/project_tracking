@@ -21,12 +21,22 @@ public sealed class ProjectSyncController(AppDbContext db) : BaseController
         var runs = db.Set<ProjectSyncRun>().AsNoTracking().Where(run => run.ProjectId == projectId);
         ViewBag.ProjectName = project.ProjectName;
         ViewBag.ProjectId = projectId;
-        ViewBag.History = await runs.OrderByDescending(run => run.Id).Take(100)
+        var history = await runs.OrderByDescending(run => run.Id).Take(100)
             .Select(run => new ProjectSyncRun { Id = run.Id, CreatedAtUtc = run.CreatedAtUtc, ComparedAtUtc = run.ComparedAtUtc })
             .ToListAsync(ct);
+        if (history.Count > 0)
+        {
+            var latestId = history[0].Id;
+            var latestRound = await runs.CountAsync(run => run.Id <= latestId, ct);
+            for (var index = 0; index < history.Count; index++)
+                history[index].RoundNumber = latestRound - index;
+        }
+        ViewBag.History = history;
         if (runId == null) return View();
         var selected = await runs.FirstOrDefaultAsync(run => run.Id == runId, ct);
         if (selected == null) return NotFound();
+        selected.RoundNumber = history.FirstOrDefault(run => run.Id == selected.Id)?.RoundNumber
+            ?? await runs.CountAsync(run => run.Id <= selected.Id, ct);
         ViewBag.EditPairs = edit && selected.PlanJson != null;
         return View(selected);
     }
