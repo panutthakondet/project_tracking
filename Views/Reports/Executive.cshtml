@@ -107,8 +107,13 @@
         .primary { background:#183b64; color:white; }
         header { border-bottom:3px solid #183b64; padding:0 0 18px; margin-bottom:20px; }
         h1 { margin:0 0 6px; font-size:28px; } .muted { color:#000; }
-        .chart-cover { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px; align-items:start; margin-bottom:24px; }
+        .chart-cover { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:16px; align-items:start; margin-bottom:24px; }
         .chart-cover .weekly-chart { margin:0; }
+        .weekly-comparison { grid-column:1 / -1; }
+        .employee-chart-heading { font-size:20px; grid-column:1 / -1; }
+        .employee-chart-layout .employee-chart-legend { flex:1 1 100%; }
+        .employee-chart-layout .employee-donut { margin-inline:auto; }
+        .employee-chart-period { display:block; font-weight:400; }
         .employee-chart-layout { display:flex; flex-wrap:wrap; align-items:center; gap:12px 20px; }
         .employee-donut { width:132px; aspect-ratio:1; flex:none; border-radius:50%; display:grid; place-items:center; background:conic-gradient(var(--donut-stops)); }
         .employee-donut-total { width:64%; aspect-ratio:1; display:grid; place-content:center; text-align:center; border-radius:50%; background:#fff; line-height:1.15; }
@@ -156,14 +161,13 @@
         @@media print { body { background:white; padding:0; font-size:11pt; } .actions { display:none; } .weekly-chart { break-inside:avoid; print-color-adjust:exact; -webkit-print-color-adjust:exact; } .section { border:0; padding:0; border-radius:0; } .section + .section { break-before:page; } table, .project-summary table { font-size:10pt; min-width:0; } thead { display:table-header-group; } tr { break-inside:avoid; } .table-wrap { overflow:visible; } a { color:inherit; } }
         @@media print {
             .chart-cover + .section { break-before:page; }
-            .chart-cover { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:4mm; }
+            .chart-cover { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:3mm; }
             .employee-donut { width:30mm; }
             .employee-chart-layout { gap:3mm; }
-            .employee-chart-legend { flex-basis:40mm; }
-            .weekly-chart { padding:8mm; }
-            .weekly-chart figcaption { margin-bottom:6mm; }
-            .weekly-chart-row { margin-bottom:6mm; }
-            .weekly-chart-track { height:5mm; }
+            .weekly-chart { padding:3mm; }
+            .weekly-chart figcaption { margin-bottom:2mm; }
+            .weekly-chart-row { margin-bottom:2mm; grid-template-columns:minmax(0, 1fr) auto; }
+            .weekly-chart-track { height:3mm; }
             .project-summary-report .section + .section { break-before:auto; }
             .project-summary-report .section-head { break-after:avoid; break-inside:avoid; }
             .project-summary-report thead { break-after:avoid; }
@@ -211,23 +215,8 @@
     @if (!Model.ProjectSummaryOnly)
     {
         var chartMax = Math.Max(1, sections.Max(block => block.Items.Count));
-        var employeeCounts = Model.AllWork.GroupBy(item => item.EmpId)
-            .Select(group => (Name: group.First().OwnerName, Count: group.Count()))
-            .OrderByDescending(employee => employee.Count)
-            .ThenBy(employee => employee.Name, StringComparer.Create(th, true))
-            .ToList();
-        var previousCount = 0;
-        var employeeSlices = employeeCounts.Select((employee, index) =>
-        {
-            var start = (100d * previousCount / Model.AllWork.Count).ToString("0.####", CultureInfo.InvariantCulture);
-            previousCount += employee.Count;
-            var end = (100d * previousCount / Model.AllWork.Count).ToString("0.####", CultureInfo.InvariantCulture);
-            var color = $"hsl({index * 137 % 360}, 65%, 42%)";
-            return (employee.Name, employee.Count, Color: color, Stop: $"{color} {start}% {end}%");
-        }).ToList();
-
         <div class="chart-cover">
-            <figure class="weekly-chart">
+            <figure class="weekly-chart weekly-comparison">
                 <figcaption>เปรียบเทียบจำนวนงานและโครงการ</figcaption>
                 @foreach (var block in sections)
                 {
@@ -245,31 +234,56 @@
                     </a>
                 }
             </figure>
-            <figure class="weekly-chart">
-                <figcaption>งานที่กำลังดำเนินการแยกตามพนักงาน</figcaption>
-                @if (employeeSlices.Count == 0)
+            <h2 class="employee-chart-heading">จำนวนงานแยกตามพนักงาน</h2>
+            @foreach (var block in sections)
+            {
+                var employeeCounts = block.Items.GroupBy(item => item.EmpId)
+                    .Select(group => (Id: group.Key, Name: group.First().OwnerName, Count: group.Count()))
+                    .OrderByDescending(employee => employee.Count)
+                    .ThenBy(employee => employee.Name, StringComparer.Create(th, true));
+                var previousCount = 0;
+                var employeeSlices = employeeCounts.Select(employee =>
                 {
-                    <div>ไม่มีงานตามตัวกรองที่เลือก</div>
-                }
-                else
-                {
-                    <div class="employee-chart-layout">
-                        <div class="employee-donut" style="--donut-stops:@string.Join(", ", employeeSlices.Select(slice => slice.Stop))" aria-hidden="true">
-                            <div class="employee-donut-total"><strong>@Model.AllWork.Count.ToString("N0")</strong>งานทั้งหมด</div>
+                    var start = (100d * previousCount / block.Items.Count).ToString("0.####", CultureInfo.InvariantCulture);
+                    previousCount += employee.Count;
+                    var end = (100d * previousCount / block.Items.Count).ToString("0.####", CultureInfo.InvariantCulture);
+                    var hue = ((long)employee.Id * 137 % 360 + 360) % 360;
+                    var color = $"hsl({hue}, 65%, 42%)";
+                    return (employee.Name, employee.Count, Color: color, Stop: $"{color} {start}% {end}%");
+                }).ToList();
+
+                <figure class="weekly-chart">
+                    <figcaption>
+                        @block.Title
+                        @if (block.Tone != "all")
+                        {
+                            <small class="employee-chart-period">@block.Period</small>
+                        }
+                    </figcaption>
+                    @if (employeeSlices.Count == 0)
+                    {
+                        <div>ไม่มีงานตามตัวกรองที่เลือก</div>
+                    }
+                    else
+                    {
+                        <div class="employee-chart-layout">
+                            <div class="employee-donut" style="--donut-stops:@string.Join(", ", employeeSlices.Select(slice => slice.Stop));background-color:@employeeSlices[0].Color" aria-hidden="true">
+                                <div class="employee-donut-total"><strong>@block.Items.Count.ToString("N0")</strong>งาน</div>
+                            </div>
+                            <ul class="employee-chart-legend">
+                                @foreach (var employee in employeeSlices)
+                                {
+                                    <li>
+                                        <span class="employee-chart-swatch" style="background:@employee.Color" aria-hidden="true"></span>
+                                        <span class="employee-chart-name">@employee.Name</span>
+                                        <strong class="weekly-chart-count">@employee.Count.ToString("N0") งาน</strong>
+                                    </li>
+                                }
+                            </ul>
                         </div>
-                        <ul class="employee-chart-legend">
-                            @foreach (var employee in employeeSlices)
-                            {
-                                <li>
-                                    <span class="employee-chart-swatch" style="background:@employee.Color" aria-hidden="true"></span>
-                                    <span class="employee-chart-name">@employee.Name</span>
-                                    <strong class="weekly-chart-count">@employee.Count.ToString("N0") งาน</strong>
-                                </li>
-                            }
-                        </ul>
-                    </div>
-                }
-            </figure>
+                    }
+                </figure>
+            }
         </div>
         @foreach (var block in sections)
         {
