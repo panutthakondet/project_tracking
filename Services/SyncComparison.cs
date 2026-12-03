@@ -135,11 +135,20 @@ public static class SyncComparison
                 : string.Join(".", sourceParts);
             var insertColumns = string.Join(", ", primaryKey.Select(DataPackIdentifier));
             var selectColumns = string.Join(", ", primaryKey.Select(name => DataPackIdentifier(sourceColumns[name])));
-            statements.Add($"DELETE FROM {target};");
+            var select = $"SELECT {selectColumns}\nFROM {source}";
+            if (sourceColumns.TryGetValue("OPERATE_DATE", out var dateColumn))
+            {
+                select += $"\nWHERE {source}.{DataPackIdentifier(dateColumn)} >= to_date('XX/XX/XXXX','dd/mm/yyyy')";
+                statements.Add($"DELETE FROM {target}\nWHERE ({insertColumns}) IN (\n{select}\n);");
+            }
+            else
+            {
+                statements.Add($"DELETE FROM {target};");
+            }
+
             statements.Add("COMMIT;");
             statements.Add($"INSERT INTO {target} ({insertColumns})");
-            statements.Add($"SELECT {selectColumns}");
-            statements.Add($"FROM {source};");
+            statements.Add(select + ";");
             statements.Add("COMMIT;");
             statements.Add("");
         }
