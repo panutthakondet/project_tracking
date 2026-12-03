@@ -660,7 +660,7 @@
             </section>
             @if (Model.LatestSyncRun is { } syncRun)
             {
-                @await Html.PartialAsync("_ProductionMemoSync", syncRun)
+                @await Html.PartialAsync("_ProductionMemoSync", syncRun, new ViewDataDictionary(ViewData) { ["ShowSyncChart"] = true })
             }
             @if (Model.SecurityReport is { } securityReport)
             {

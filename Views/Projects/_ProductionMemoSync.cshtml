@@ -20,7 +20,27 @@
     {
         <p class="memo-sync-date">รอบที่ @Model.RoundNumber · ข้อมูล ณ วันที่ @comparedAtUtc.AddHours(7).ToString("d MMM yyyy HH:mm", CultureInfo.GetCultureInfo("th-TH")) น.</p>
     }
-    <p class="memo-sync-summary">ทั้งหมด @summary.Total ตาราง · ตรงกัน @summary.Matching ตาราง · ไม่ตรงกัน @summary.Different ตาราง</p>
+    @if (ViewData["ShowSyncChart"] is true)
+    {
+        <figure class="memo-sync-chart">
+            <figcaption>เปรียบเทียบทั้งหมด <strong>@summary.Total ตาราง</strong></figcaption>
+            @if (summary.Total > 0)
+            {
+                <div class="memo-sync-chart-bar" aria-hidden="true">
+                    <span class="memo-sync-chart-match" style="flex-grow: @summary.Matching"></span>
+                    <span class="memo-sync-chart-diff" style="flex-grow: @summary.Different"></span>
+                </div>
+            }
+            <div class="memo-sync-chart-legend">
+                <span><i class="memo-sync-chart-match" aria-hidden="true"></i>ตรงกัน <strong>@summary.Matching ตาราง</strong></span>
+                <span><i class="memo-sync-chart-diff" aria-hidden="true"></i>ไม่ตรงกัน <strong>@summary.Different ตาราง</strong></span>
+            </div>
+        </figure>
+    }
+    else
+    {
+        <p class="memo-sync-summary">ทั้งหมด @summary.Total ตาราง · ตรงกัน @summary.Matching ตาราง · ไม่ตรงกัน @summary.Different ตาราง</p>
+    }
     <table class="memo-sync-table">
         <thead>
             <tr>
