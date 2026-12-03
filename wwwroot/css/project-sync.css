@@ -78,6 +78,23 @@
 
 .sync-inputs label { display: grid; gap: .35rem; min-width: 0; font-weight: 600; }
 .sync-inputs input { min-width: 0; }
+@media (min-width: 681px) {
+    @supports (grid-template-rows: subgrid) {
+        .sync-inputs {
+            grid-template-rows: auto auto;
+            row-gap: .35rem;
+        }
+        .sync-inputs > label {
+            grid-row: 1 / span 2;
+            grid-template-rows: subgrid;
+        }
+        .sync-inputs > .sync-action {
+            grid-column: 3;
+            grid-row: 2;
+            align-self: center;
+        }
+    }
+}
 .sync-action-bar, .sync-import { margin-top: .85rem; }
 .sync-action-bar p { margin: 0 auto 0 0; }
 .sync-import { padding-top: 1rem; border-top: 1px solid var(--sync-line); }
