@@ -75,7 +75,8 @@
     min-width: 0;
     max-width: 100%;
     min-height: 2.5rem;
-    font-size: .875rem;
+    font-size: .8rem;
+    text-overflow: ellipsis;
 }
 #sync-structure .sync-field-picker {
     border: 1px solid var(--sync-line);
