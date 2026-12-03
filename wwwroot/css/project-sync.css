@@ -16,7 +16,7 @@
 
 .sync-nav { margin-block: 1rem; }
 
-.sync-nav a, .sync-status {
+.sync-nav a {
     padding: .35rem .75rem;
     border: 1px solid var(--sync-line);
     border-radius: .6rem;
@@ -25,6 +25,7 @@
 }
 
 .sync-nav a { text-decoration: none; font-weight: 600; }
+.sync-status { color: var(--sync-text); font-weight: 600; }
 
 .sync-nav a:hover, .sync-nav a:focus-visible {
     border-color: var(--pt-accent, #216ab4);
