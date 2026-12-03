@@ -56,7 +56,7 @@
             </dl>
         }
 
-        @if(latestScan!=null){<div class="security-latest-scan"><span>ผลตรวจล่าสุด #@latestScan.Id · @SecurityDisplayDate.Utc(latestScan.CreatedAt)</span><a class="btn btn-outline-primary btn-sm" asp-action="Scan" asp-route-id="@latestScan.Id">ดูผลล่าสุด</a></div>}
+        @if(latestScan!=null){<div class="security-latest-scan"><span>ผลตรวจล่าสุด @SecurityScanRun.RoundLabel(workspace.RoundNumbers, latestScan.Id) · @SecurityDisplayDate.Utc(latestScan.CreatedAt)</span><a class="btn btn-outline-primary btn-sm" asp-action="Scan" asp-route-id="@latestScan.Id">ดูผลล่าสุด</a></div>}
         @if(!mobile){
             <div class="security-website-targets">
                 <p><strong>URL หลัก:</strong> @(Uri.TryCreate(system.TargetUrl,UriKind.Absolute,out var websiteBase)?websiteBase.GetLeftPart(UriPartial.Authority):system.TargetUrl)</p>

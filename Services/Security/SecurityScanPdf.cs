@@ -87,7 +87,7 @@ public static class SecurityScanPdf
 
                             var scan = run.Scans.FirstOrDefault(scan => run.Section(scan.Id) == section) ?? run.Scan;
                             Heading(column, $"{title} · {items.Count} รายการ");
-                            ScanMetadata(column, scan, group.PreviousScanId, items);
+                            ScanMetadata(column, report.RoundNumbers, scan, group.PreviousScanId, items);
                             Heading(column, $"รายการจากรอบล่าสุด · {items.Count} รายการ");
                             FindingTable(column, items, showSection: false, showComparison: true);
                         }
@@ -95,7 +95,7 @@ public static class SecurityScanPdf
                     }
 
                     Heading(column, $"{group.Category} · {group.Findings.Count} รายการ");
-                    ScanMetadata(column, run.Scan, group.PreviousScanId, group.Findings);
+                    ScanMetadata(column, report.RoundNumbers, run.Scan, group.PreviousScanId, group.Findings);
                     if (run.Scan.Status != "Completed")
                         column.Item().Text("ผลยังไม่ครบ สรุปได้เฉพาะส่วนที่สแกนเสร็จแล้ว");
                     foreach (var scan in run.Scans.Where(_ => run.Parts.Count > 0))
@@ -157,15 +157,15 @@ public static class SecurityScanPdf
         });
     }
 
-    private static void ScanMetadata(ColumnDescriptor column, SecurityScan scan, long? previousId,
+    private static void ScanMetadata(ColumnDescriptor column, IReadOnlyDictionary<long, int> roundNumbers, SecurityScan scan, long? previousId,
         IReadOnlyList<ProjectSecurityReportFinding> items)
     {
-        column.Item().Text($"รอบ #{scan.Id} · {SecurityValues.StatusLabel(scan.Status)} · {scan.Engine} / {scan.Mode}");
+        column.Item().Text($"รอบ {SecurityScanRun.RoundLabel(roundNumbers, scan.Id)} · {SecurityValues.StatusLabel(scan.Status)} · {scan.Engine} / {scan.Mode}");
         if (scan.FinishedAt.HasValue)
             column.Item().Text($"เวลาสิ้นสุด (เวลาไทย) {SecurityDisplayDate.Utc(scan.FinishedAt)}");
         Detail(column, "ขอบเขตการตรวจ", scan.Coverage);
         if (previousId is long previous)
-            column.Item().Text($"เทียบกับรอบ #{previous} · พบใหม่ {items.Count(item => item.IsNew == true)} · ยังพบอยู่ {items.Count(item => item.IsNew == false)}");
+            column.Item().Text($"เทียบกับรอบ {SecurityScanRun.RoundLabel(roundNumbers, previous)} · พบใหม่ {items.Count(item => item.IsNew == true)} · ยังพบอยู่ {items.Count(item => item.IsNew == false)}");
     }
 
     private static void FindingTable(ColumnDescriptor column, IReadOnlyList<ProjectSecurityReportFinding> items,

@@ -6,10 +6,10 @@ namespace ProjectTracking.Services.Security;
 public static class SecurityMarkdownReport
 {
     public static string Create(SecurityScan scan, SecurityVersion version, SecuritySystem system,
-        string projectName, IReadOnlyCollection<SecurityScanFinding> findings, IReadOnlyDictionary<long,string>? sections=null)
+        string projectName, IReadOnlyCollection<SecurityScanFinding> findings, IReadOnlyDictionary<long,string>? sections=null, string? roundLabel=null)
     {
         var text = new StringBuilder();
-        text.AppendLine($"# รายงานตรวจความปลอดภัย #{scan.Id}").AppendLine();
+        text.AppendLine($"# รายงานตรวจความปลอดภัย {roundLabel ?? $"#{scan.Id}"}").AppendLine();
         void Field(string label, string? value)
         {
             text.AppendLine($"### {label}").AppendLine();

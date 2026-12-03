@@ -2,7 +2,10 @@ using ProjectTracking.Services.Security;
 
 namespace ProjectTracking.ViewModels.Security;
 
-public sealed record ProjectSecurityReport(int ProjectId, string ProjectName, IReadOnlyList<ProjectSecurityReportGroup> Groups);
+public sealed record ProjectSecurityReport(int ProjectId, string ProjectName, IReadOnlyList<ProjectSecurityReportGroup> Groups)
+{
+    public Dictionary<long, int> RoundNumbers { get; init; } = [];
+}
 
 public sealed record ProjectSecurityReportGroup(string Category, SecurityScanRun? Run, IReadOnlyList<ProjectSecurityReportFinding> Findings, long? PreviousScanId, int NotSeenAgain);
 

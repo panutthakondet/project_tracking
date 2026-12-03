@@ -2,6 +2,7 @@ using ProjectTracking.Models;
 namespace ProjectTracking.ViewModels.Security;
 public class SecurityProjectPage
 {
+    public Dictionary<long, int> RoundNumbers { get; init; } = [];
     public List<ProjectTracking.Services.Security.SecurityScanRun> Runs => ProjectTracking.Services.Security.SecurityScanRun.Group(Scans,WebsiteScanParts);
     public string Workflow { get; set; }="Formal";
     public List<SecuritySystem> HistorySystems { get; set; }=[];
@@ -30,6 +31,7 @@ public sealed record SecurityFindingDisplayGroup(long[] ObservationIds, string S
 
 public class SecurityScanPage
 {
+    public Dictionary<long, int> RoundNumbers { get; init; } = [];
     public ProjectTracking.Services.Security.SecurityScanRun? Run { get; set; }
     public ScanProgressPage? RunProgress { get; set; }
     public bool HasResults => Run?.HasResults ?? Scan.Status=="Completed";

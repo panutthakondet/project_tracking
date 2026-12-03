@@ -1,11 +1,11 @@
 @model ProjectTracking.ViewModels.Security.SecurityScanPage
 @using ProjectTracking.Services.Security
-@{ViewData["Title"]="ผลสแกน #"+Model.Scan.Id;var seen=(Model.AllFindingIds.Count>0?Model.AllFindingIds:Model.Observations.Select(x=>x.FindingId)).ToHashSet();var baseline=Model.BaselineFindings?.Select(x=>x.FindingId).ToHashSet();}
+@{ViewData["Title"]="ผลสแกน "+SecurityScanRun.RoundLabel(Model.RoundNumbers, Model.Scan.Id);var seen=(Model.AllFindingIds.Count>0?Model.AllFindingIds:Model.Observations.Select(x=>x.FindingId)).ToHashSet();var baseline=Model.BaselineFindings?.Select(x=>x.FindingId).ToHashSet();}
 @section Styles { <link rel="stylesheet" href="~/css/security-center.css" asp-append-version="true" /> }
 <div class="security-center">
 <header class="index-hero">
     <div class="index-hero__content">
-        <span class="index-eyebrow">Security Scan #@Model.Scan.Id · @(Model.Scan.Workflow=="Development"?"สแกนระหว่างพัฒนา":"สแกนจริง")</span>
+        <span class="index-eyebrow">Security Scan @SecurityScanRun.RoundLabel(Model.RoundNumbers, Model.Scan.Id) · @(Model.Scan.Workflow=="Development"?"สแกนระหว่างพัฒนา":"สแกนจริง")</span>
         <h1 class="index-title">
             @if (Model.Run?.IsApplicationBatch == true) { <span>Application รวม @Model.Run.Scans.Count แพลตฟอร์ม</span> }
             else { @Model.System.Name @if (Model.Run?.IsWebsiteBatch == true) { <span> · Website รวม @Model.Run.Scans.Count ส่วน</span> } }
@@ -43,7 +43,7 @@
 </div>
 @if(Model.Scan.Status=="Completed" && Model.Run?.IsApplicationBatch != true){
 <section class="security-card"><h2>เปรียบเทียบรอบตรวจ</h2>
-@if(Model.Baselines.Count==0){<p role="status">ยังไม่มีรอบสแกนสำเร็จอื่นที่เทียบได้ ต้องเป็นระบบ ส่วนเว็บไซต์ เป้าหมาย เครื่องมือ โหมด สภาพแวดล้อม และรูปแบบการทำงานเดียวกัน</p>}else{<form method="get" class="security-inline"><input type="hidden" name="id" value="@Model.Scan.Id" /><select class="form-select" name="baselineId" aria-label="รอบก่อนหน้า"><option value="">เลือกรอบที่เครื่องมือ โหมด เป้าหมาย และสภาพแวดล้อมเดียวกัน</option>@foreach(var scan in Model.Baselines){<option value="@scan.Id" selected="@(Model.BaselineId==scan.Id)">#@scan.Id · @SecurityDisplayDate.Utc(scan.CreatedAt)</option>}</select><button type="submit" class="btn btn-outline-primary">เปรียบเทียบ</button></form>}
+@if(Model.Baselines.Count==0){<p role="status">ยังไม่มีรอบสแกนสำเร็จอื่นที่เทียบได้ ต้องเป็นระบบ ส่วนเว็บไซต์ เป้าหมาย เครื่องมือ โหมด สภาพแวดล้อม และรูปแบบการทำงานเดียวกัน</p>}else{<form method="get" class="security-inline"><input type="hidden" name="id" value="@Model.Scan.Id" /><select class="form-select" name="baselineId" aria-label="รอบก่อนหน้า"><option value="">เลือกรอบที่เครื่องมือ โหมด เป้าหมาย และสภาพแวดล้อมเดียวกัน</option>@foreach(var scan in Model.Baselines){<option value="@scan.Id" selected="@(Model.BaselineId==scan.Id)">@SecurityScanRun.RoundLabel(Model.RoundNumbers, scan.Id) · @SecurityDisplayDate.Utc(scan.CreatedAt)</option>}</select><button type="submit" class="btn btn-outline-primary">เปรียบเทียบ</button></form>}
 @if(baseline!=null&&Model.LoginComparisonChanged){<p class="alert alert-warning">การตั้งค่า Login ต่างจากรอบที่เลือก กรุณาตรวจว่าบัญชีและสิทธิ์เข้าถึงครอบคลุมเท่ากันก่อนสรุปผล</p>}
 @if(baseline!=null){<p>พบใหม่ <strong>@seen.Except(baseline).Count()</strong> · ยังพบ <strong>@seen.Intersect(baseline).Count()</strong> · ไม่พบในรอบล่าสุด <strong>@baseline.Except(seen).Count()</strong></p><p>“ไม่พบในรอบล่าสุด” ไม่ได้เปลี่ยนสถานะเป็นแก้ไขแล้วอัตโนมัติ ต้องตรวจความครอบคลุมและยืนยันผลก่อน</p>}
 </section>

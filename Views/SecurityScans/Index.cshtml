@@ -162,7 +162,7 @@
                         ? string.Join(" · ", run.Scans.Select(job => $"{run.Section(job.Id)} {historyVersions.Single(item => item.Id == job.VersionId).VersionName}"))
                         : version.VersionName;
                     <tr data-history-row data-status="@scan.Status" data-kind="@SystemCategory(system.Kind)">
-                        <td class="history-nowrap history-run-number">#@scan.Id</td>
+                        <td class="history-nowrap history-run-number">@SecurityScanRun.RoundLabel(Model.RoundNumbers, scan.Id)</td>
                         <td>
                             <strong class="history-system-name">@name</strong>
                             <small class="history-secondary">@versionLabel · @version.Environment</small>
@@ -189,7 +189,7 @@
                                 <a class="btn btn-sm btn-outline-primary" asp-action="Scan" asp-route-id="@scan.Id" aria-label="ดูผลและติดตามรอบ @scan.Id">ดูผล</a>
                                 @if (Model.CanDeleteScans && scan.Status is "Completed" or "Failed" or "Cancelled")
                                 {
-                                    <form asp-action="DeleteScan" asp-route-id="@scan.Id" method="post" asp-route-workflow="@Model.Workflow" class="security-history-delete" onsubmit="return confirm('ลบรอบสแกน #@scan.Id รวมทุกส่วนและรายงานของรอบนี้หรือไม่? เวอร์ชัน ไฟล์แอป และ Issue จะยังคงอยู่');">
+                                    <form asp-action="DeleteScan" asp-route-id="@scan.Id" method="post" asp-route-workflow="@Model.Workflow" class="security-history-delete" onsubmit="return confirm('ลบรอบสแกน @SecurityScanRun.RoundLabel(Model.RoundNumbers, scan.Id) รวมทุกส่วนและรายงานของรอบนี้หรือไม่? เวอร์ชัน ไฟล์แอป และ Issue จะยังคงอยู่');">
                                         <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="ลบรอบสแกน @scan.Id">ลบ</button>
                                     </form>
                                 }

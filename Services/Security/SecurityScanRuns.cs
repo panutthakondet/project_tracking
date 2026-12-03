@@ -32,10 +32,34 @@ public sealed record SecurityScanRun(SecurityScan Scan,IReadOnlyList<SecuritySca
     public static List<SecurityScanRun> Group(IEnumerable<SecurityScan> scans,IEnumerable<SecurityWebsiteScanPart> parts)
     {
         var byId=parts.ToDictionary(x=>x.ScanId);
-        return scans.GroupBy(s=>byId.TryGetValue(s.Id,out var p)?$"{(s.Engine=="MobSF" ? 0 : s.VersionId)}:{s.Workflow}:{s.Engine}:{s.Mode}:{p.BatchKey}":$"single:{s.Id}")
+        return scans.GroupBy(s=>GroupKey(s.Id,s.VersionId,s.Workflow,s.Engine,s.Mode,byId.GetValueOrDefault(s.Id)?.BatchKey))
             .Select(g=>Create(g,g.Where(s=>byId.ContainsKey(s.Id)).Select(s=>byId[s.Id])))
             .OrderByDescending(x=>x.Scan.CreatedAt).ToList();
     }
+    private static string GroupKey(long id, long versionId, string workflow, string engine, string mode, string? batchKey) =>
+        batchKey == null ? $"single:{id}" : $"{(engine == "MobSF" ? 0 : versionId)}:{workflow}:{engine}:{mode}:{batchKey}";
+
+    public static string RoundLabel(IReadOnlyDictionary<long, int> roundNumbers, long scanId) =>
+        roundNumbers.TryGetValue(scanId, out var number) ? $"#{number}" : "—";
+
+    public static async Task<Dictionary<long, int>> ReadRoundNumbersAsync(AppDbContext db, int projectId, CancellationToken ct)
+    {
+        var scans = await (from scan in db.SecurityScanRows
+                           join version in db.SecurityVersionRows on scan.VersionId equals version.Id
+                           join system in db.SecuritySystemRows on version.SystemId equals system.Id
+                           join part in db.SecurityWebsiteScanParts on scan.Id equals part.ScanId into parts
+                           from part in parts.DefaultIfEmpty()
+                           where system.ProjectId == projectId
+                           orderby scan.Id
+                           select new { scan.Id, scan.VersionId, scan.Workflow, scan.Engine, scan.Mode, BatchKey = part == null ? null : part.BatchKey })
+            .ToListAsync(ct);
+
+        // GroupBy preserves first occurrence order, so each batch is numbered by its first scan ID.
+        return scans.GroupBy(scan => GroupKey(scan.Id, scan.VersionId, scan.Workflow, scan.Engine, scan.Mode, scan.BatchKey))
+            .SelectMany((group, index) => group.Select(scan => (scan.Id, Number: index + 1)))
+            .ToDictionary(scan => scan.Id, scan => scan.Number);
+    }
+
     public static async Task<SecurityScanRun> LoadAsync(AppDbContext db,SecurityScan scan,CancellationToken ct)
     {
         var part=await db.SecurityWebsiteScanParts.AsNoTracking().SingleOrDefaultAsync(x=>x.ScanId==scan.Id,ct);

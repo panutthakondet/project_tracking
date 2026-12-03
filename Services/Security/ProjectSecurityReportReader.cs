@@ -114,6 +114,9 @@ public static class ProjectSecurityReportReader
                 previousKeys?.Count(key => !currentKeys.Contains(key)) ?? 0);
         }).ToList();
 
-        return new ProjectSecurityReport(projectId, project.ProjectDisplayName, groups);
+        return new ProjectSecurityReport(projectId, project.ProjectDisplayName, groups)
+        {
+            RoundNumbers = await SecurityScanRun.ReadRoundNumbersAsync(db, projectId, ct)
+        };
     }
 }

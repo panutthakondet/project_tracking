@@ -79,12 +79,12 @@
                 <h2 class="report-scan-title">@group.Category · @group.Findings.Count รายการ</h2>
                 <div class="report-scan-meta">
                     <p>
-                        <a asp-controller="SecurityScans" asp-action="Scan" asp-route-id="@run.Scan.Id">รอบ #@run.Scan.Id</a>
+                        <a asp-controller="SecurityScans" asp-action="Scan" asp-route-id="@run.Scan.Id">รอบ @SecurityScanRun.RoundLabel(Model.RoundNumbers, run.Scan.Id)</a>
                         · @SecurityValues.StatusLabel(run.Scan.Status)
                     </p>
                     @if (group.PreviousScanId is long previousId)
                     {
-                        <p>เทียบกับ <a asp-controller="SecurityScans" asp-action="Scan" asp-route-id="@previousId">รอบ #@previousId</a>
+                        <p>เทียบกับ <a asp-controller="SecurityScans" asp-action="Scan" asp-route-id="@previousId">รอบ @SecurityScanRun.RoundLabel(Model.RoundNumbers, previousId)</a>
                             · พบใหม่ @group.Findings.Count(item => item.IsNew == true)
                             · ยังพบอยู่ @group.Findings.Count(item => item.IsNew == false)
                             · ไม่พบซ้ำ @group.NotSeenAgain</p>
@@ -139,11 +139,11 @@
                     var sectionScan = run.Scans.FirstOrDefault(scan => run.Section(scan.Id) == section) ?? run.Scan;
                     <h2 class="report-scan-title">@heading · @findingGroup.Count() รายการ</h2>
                     <div class="report-scan-meta">
-                        <p><a asp-controller="SecurityScans" asp-action="Scan" asp-route-id="@sectionScan.Id">รอบ #@sectionScan.Id</a>
+                        <p><a asp-controller="SecurityScans" asp-action="Scan" asp-route-id="@sectionScan.Id">รอบ @SecurityScanRun.RoundLabel(Model.RoundNumbers, sectionScan.Id)</a>
                             · @SecurityValues.StatusLabel(sectionScan.Status)</p>
                         @if (group.PreviousScanId is long previousWebsiteId)
                         {
-                            <p>เทียบกับ <a asp-controller="SecurityScans" asp-action="Scan" asp-route-id="@previousWebsiteId">รอบ #@previousWebsiteId</a>
+                            <p>เทียบกับ <a asp-controller="SecurityScans" asp-action="Scan" asp-route-id="@previousWebsiteId">รอบ @SecurityScanRun.RoundLabel(Model.RoundNumbers, previousWebsiteId)</a>
                                 · พบใหม่ @findingGroup.Count(item => item.IsNew == true)
                                 · ยังพบอยู่ @findingGroup.Count(item => item.IsNew == false)</p>
                         }
