@@ -50,8 +50,8 @@
             }
 
             datePicker.hidden = available.length === 0;
-            dateEmpty.hidden = !datePicker.hidden;
-            dateEmpty.textContent = columns ? "ไม่มีคอลัมน์วันที่" : "เลือก Oracle ก่อน";
+            dateEmpty.hidden = Boolean(columns);
+            dateEmpty.textContent = columns ? "" : "เลือก Oracle ก่อน";
             updateDateSelection();
         }
 
@@ -82,8 +82,8 @@
             }
 
             picker.hidden = available.length === 0;
-            empty.hidden = !picker.hidden;
-            empty.textContent = columns ? "ไม่มีฟิลด์ SUM" : "เลือก Oracle ก่อน";
+            empty.hidden = Boolean(columns);
+            empty.textContent = columns ? "" : "เลือก Oracle ก่อน";
             updateSelection();
         }
 
