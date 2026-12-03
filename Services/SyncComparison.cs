@@ -136,13 +136,19 @@ public static class SyncComparison
             var insertColumns = string.Join(", ", primaryKey.Select(DataPackIdentifier));
             var selectColumns = string.Join(", ", primaryKey.Select(name => DataPackIdentifier(sourceColumns[name])));
             var select = $"SELECT {selectColumns}\nFROM {source}";
-            if (sourceColumns.TryGetValue("OPERATE_DATE", out var dateColumn))
+            var dateColumnName = sourceParts[^1] == "VM_LON_M_LOAN_CARD_DETAIL"
+                ? "LOAN_PAYMENT_DATE"
+                : "OPERATE_DATE";
+            if (sourceColumns.TryGetValue(dateColumnName, out var dateColumn))
             {
                 select += $"\nWHERE {source}.{DataPackIdentifier(dateColumn)} >= to_date('XX/XX/XXXX','dd/mm/yyyy')";
                 statements.Add($"DELETE FROM {target}\nWHERE ({insertColumns}) IN (\n{select}\n);");
             }
             else
             {
+                if (dateColumnName == "LOAN_PAYMENT_DATE")
+                    throw new FormatException($"View {oracle.Name} ไม่มีคอลัมน์ {dateColumnName} ในโครงสร้างของรอบนี้");
+
                 statements.Add($"DELETE FROM {target};");
             }
 
