@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace ProjectTracking.Services;
 
-public sealed record SyncObject(string Name, Dictionary<string, string> Columns);
+public sealed record SyncObject(string Name, Dictionary<string, string> Columns, string[]? PrimaryKey = null);
 public sealed record SyncPair(int Maria, int Oracle, string? SumColumns);
 public sealed record SyncMetric(string Table, string Metric, decimal? Maria, decimal? Oracle, string Status);
 public sealed record SyncDraft(SyncObject[] Maria, SyncObject[] Oracle);
@@ -34,13 +34,28 @@ public static class SyncComparison
                 ? new SyncObject(match.Groups[1].Value + "." + match.Groups[2].Value,
                     Regex.Matches(match.Groups[3].Value, $"\"({Identifier})\"")
                         .ToDictionary(column => column.Groups[1].Value, _ => "", StringComparer.OrdinalIgnoreCase))
-                : new SyncObject(match.Groups[1].Value,
-                    Regex.Matches(match.Groups[2].Value, $"""(?im)^\s*`({Identifier})`\s+([a-z]+(?:\([^)]*\))?)""")
-                        .ToDictionary(column => column.Groups[1].Value, column => column.Groups[2].Value, StringComparer.OrdinalIgnoreCase)))
+                : ReadMariaTable(match.Groups[1].Value, match.Groups[2].Value))
             .Where(item => item.Columns.Count > 0).ToArray();
         if (objects.Length is 0 or > 200 || objects.Select(item => item.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != objects.Length)
             throw new FormatException("อ่านโครงสร้างไม่ได้ พบชื่อซ้ำ หรือมีเกิน 200 รายการ");
         return objects;
+    }
+
+    private static SyncObject ReadMariaTable(string name, string definition)
+    {
+        var columns = Regex.Matches(definition, $"""(?im)^\s*`({Identifier})`\s+([a-z]+(?:\([^)]*\))?)""")
+            .ToDictionary(match => match.Groups[1].Value, match => match.Groups[2].Value, StringComparer.OrdinalIgnoreCase);
+
+        // Ignore quoted defaults and comments when looking for key declarations.
+        var clauses = Regex.Replace(definition, """'(?:''|\\.|[^'\\])*'|/\*[\s\S]*?\*/|--[^\r\n]*|#[^\r\n]*""", " ");
+        var tableKey = Regex.Match(clauses,
+            $"""(?im)^\s*(?:CONSTRAINT\s+`?{Identifier}`?\s+)?PRIMARY\s+KEY\s*(?:USING\s+{Identifier}\s*)?\(((?:[^()]|\([^()]*\))*)\)""");
+        var key = tableKey.Success
+            ? Regex.Matches(tableKey.Groups[1].Value, $"""`({Identifier})`""").Select(match => match.Groups[1].Value).ToArray()
+            : Regex.Matches(clauses, $"""(?im)^\s*`({Identifier})`[^\r\n]*\bPRIMARY\s+KEY\b""")
+                .Select(match => match.Groups[1].Value).ToArray();
+
+        return new SyncObject(name, columns, key);
     }
 
     public static int Suggest(SyncObject item, SyncObject[] oracle) =>
@@ -87,20 +102,24 @@ public static class SyncComparison
         var statements = new List<string>
         {
             "-- Oracle: run as a script in the schema containing the destination tables.",
-            "-- Each destination is replaced using the columns shared with its paired view.",
+            "-- Each destination is replaced using only the primary-key columns defined in the MariaDB structure.",
             "BEGIN"
         };
         foreach (var (_, maria, oracle) in GetPairs(draft, pairs))
         {
             var sourceColumns = oracle.Columns.Keys.ToDictionary(name => name, StringComparer.OrdinalIgnoreCase);
-            var matched = maria.Columns.Keys.Where(sourceColumns.ContainsKey).ToArray();
-            if (matched.Length == 0)
-                throw new FormatException($"ตาราง {maria.Name} และ View {oracle.Name} ไม่มีคอลัมน์ชื่อเดียวกันสำหรับสร้าง SQL Pack Data");
+            var primaryKey = maria.PrimaryKey
+                ?? throw new FormatException("รอบนี้ไม่มีข้อมูล Primary Key กรุณาสร้างรอบใหม่จากไฟล์โครงสร้าง MariaDB");
+            if (primaryKey.Length == 0)
+                throw new FormatException($"ตาราง {maria.Name} ไม่มี Primary Key ในไฟล์โครงสร้าง MariaDB");
+            var missing = primaryKey.Where(name => !sourceColumns.ContainsKey(name)).ToArray();
+            if (missing.Length > 0)
+                throw new FormatException($"View {oracle.Name} ไม่มีคอลัมน์ Primary Key ของ {maria.Name} ครบ ({string.Join(", ", missing)})");
 
             var target = QuoteOracle(maria.Name.ToUpperInvariant());
             var source = string.Join(".", oracle.Name.Split('.').Select(QuoteOracle));
-            var insertColumns = string.Join(", ", matched.Select(name => QuoteOracle(name.ToUpperInvariant())));
-            var selectColumns = string.Join(", ", matched.Select(name => QuoteOracle(sourceColumns[name])));
+            var insertColumns = string.Join(", ", primaryKey.Select(name => QuoteOracle(name.ToUpperInvariant())));
+            var selectColumns = string.Join(", ", primaryKey.Select(name => QuoteOracle(sourceColumns[name])));
             statements.Add($"    DELETE FROM {target};");
             statements.Add($"    INSERT INTO {target} ({insertColumns})");
             statements.Add($"    SELECT {selectColumns} FROM {source};");
