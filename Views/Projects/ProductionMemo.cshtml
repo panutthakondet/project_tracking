@@ -10,9 +10,16 @@
         && projectName.Contains("Website Info", StringComparison.OrdinalIgnoreCase)
         && projectName.Contains("Website Member", StringComparison.OrdinalIgnoreCase);
     var productionSubject = isFisheriesMemo ? "Website Info, Website Member" : projectName;
-    var departmentName = string.IsNullOrWhiteSpace(Model.DepartmentName) ? "ยังไม่กำหนดฝ่าย" : Model.DepartmentName.Trim();
-    var extraTorDetail = Model.ExtraTorDetail?.Trim();
-    var hasExtraTorDetail = !string.IsNullOrWhiteSpace(ProjectTracking.Services.ProjectRichText.PlainText(extraTorDetail).Replace("\u200B", "").Replace("\uFEFF", ""));
+    bool HasText(string? value) => !string.IsNullOrWhiteSpace(
+        ProjectTracking.Services.ProjectRichText.PlainText(value).Replace("\u200B", "").Replace("\uFEFF", ""));
+    var hasTorDetail = HasText(Model.TorDetail);
+    var hasExtraTorDetail = HasText(Model.ExtraTorDetail);
+    var hasInstallationPlan = HasText(Model.ProductionInstallationPlan);
+    var hasOwners = Model.Owners.Count > 0;
+    var hasPhases = Model.Phases.Count > 0;
+    var hasSecurityReport = Model.SecurityReport?.Groups.Any(group => group.Run != null) == true;
+    var hasAttachmentDetails = hasPhases || hasOwners || hasInstallationPlan || hasTorDetail || hasExtraTorDetail;
+    var hasAttachments = hasAttachmentDetails || Model.LatestSyncRun != null || hasSecurityReport;
 
     string ReportDetail(string? value) => System.Text.RegularExpressions.Regex.Replace(
         ProjectTracking.Services.ProjectRichText.ToHtml(string.IsNullOrWhiteSpace(value) ? "-" : value),
@@ -28,6 +35,8 @@
 
     void RenderOwners()
     {
+        if (!hasOwners) return;
+
         <section>
             <div class="memo-stack">
                 <div class="memo-stack-label">@(Model.IsDepartmentTransfer ? "ทีมงานพัฒนา / ตำแหน่ง" : "ผู้รับผิดชอบส่วนงาน")</div>
@@ -47,15 +56,14 @@
                                         {
                                             var owner = Model.Owners[ownerIndex];
                                             <div>@(ownerIndex + 1). @owner.Name</div>
-                                            <div>ตำแหน่ง @(string.IsNullOrWhiteSpace(owner.Role) ? "-" : owner.Role)</div>
+                                            @if (HasText(owner.Role))
+                                            {
+                                                <div>ตำแหน่ง @owner.Role</div>
+                                            }
                                         }
                                     </td>
                                 }
                             </tr>
-                        }
-                        @if (Model.Owners.Count == 0)
-                        {
-                            <tr><td colspan="2">-</td></tr>
                         }
                     </tbody>
                 </table>
@@ -106,10 +114,6 @@
                                 <td>@DateText(work?.PeriodEndDate)</td>
                             </tr>
                         }
-                        @if (Model.Owners.Count == 0)
-                        {
-                            <tr><td colspan="5">ยังไม่มีผู้รับผิดชอบส่วนงาน</td></tr>
-                        }
                     </tbody>
                 </table>
             }
@@ -120,7 +124,7 @@
     {
         <section class="detail-block">
             <div class="memo-stack"><div class="memo-stack-value">@coopName @projectName</div></div>
-            @if (!Model.IsDepartmentTransfer)
+            @if (!Model.IsDepartmentTransfer && hasPhases)
             {
                 <div class="memo-stack">
                     <div class="memo-stack-label">รายละเอียดสัญญา</div>
@@ -141,27 +145,26 @@
                                 <td>@(phase.DurationDays?.ToString("N0") ?? "-")</td>
                             </tr>
                         }
-                        @if (Model.Phases.Count == 0)
-                        {
-                            <tr><td colspan="4">ยังไม่มีรายละเอียดงวดงาน</td></tr>
-                        }
                     </tbody>
                 </table>
 
+            }
+            @if (!Model.IsDepartmentTransfer)
+            {
                 RenderOwners();
             }
-            @if (!Model.IsDepartmentTransfer && !string.IsNullOrWhiteSpace(Model.ProductionInstallationPlan))
+            @if (!Model.IsDepartmentTransfer && hasInstallationPlan)
             {
                 <section class="memo-stack">
                     <div class="memo-stack-label">แผนการติดตั้งระบบจริง</div>
                     <div class="memo-stack-value production-installation-plan">@Model.ProductionInstallationPlan</div>
                 </section>
             }
-            @if (Model.IsDepartmentTransfer)
+            @if (hasTorDetail && Model.IsDepartmentTransfer)
             {
                 <div class="memo-stack"><div class="memo-stack-label">รายละเอียดตาม TOR</div><div class="memo-stack-value">@Html.Raw(ReportDetail(Model.TorDetail))</div></div>
             }
-            else
+            else if (hasTorDetail)
             {
                 <table class="owner-table tor-table" aria-label="รายละเอียดตาม TOR">
                     <thead><tr><th scope="col">รายละเอียดตาม TOR</th></tr></thead>
@@ -573,9 +576,13 @@
                     <div>ผู้จัดการฝ่ายพัฒนาธุรกิจ</div>
                 </div>
             </section>
-            @:<section class="transfer-attachment">
-            <h2 class="title">รายละเอียดประกอบการส่งมอบและโอนย้ายฝ่าย</h2>
-            RenderAttachmentDetails();
+            if (hasTorDetail || hasExtraTorDetail || hasOwners)
+            {
+                <section class="transfer-attachment">
+                    <h2 class="title">รายละเอียดประกอบการส่งมอบและโอนย้ายฝ่าย</h2>
+                    @{ RenderAttachmentDetails(); RenderOwners(); }
+                </section>
+            }
         }
         else
         {
@@ -585,41 +592,44 @@
         <p class="intro">
             ตามที่ทีมพัฒนาระบบได้รับมอบหมายให้ดำเนิน@(isFisheriesMemo ? "โครงการพัฒนาระบบ Website Info และ Website Member" : projectName) ให้แก่@(coopName) ตามสัญญาซึ่งกำหนดระยะเวลาดำเนินโครงการตั้งแต่วันที่ @DateText(Model.StartDate) ถึงวันที่ @DateText(Model.EndDate) นั้น ปัจจุบันทีมพัฒนาระบบได้ดำเนินการพัฒนาระบบตามขอบเขตงานที่กำหนด และอยู่ระหว่างการเตรียมความพร้อมเพื่อนำระบบขึ้นใช้งานจริง (Production)
         </p>
+        @if (hasAttachments)
+        {
         <p class="intro">
             ในการนี้ ทีมพัฒนาระบบขอนำเสนอรายงานสรุปผลการดำเนินงาน ความพร้อมของระบบ และแผนการติดตั้งระบบงานจริง เพื่อประกอบการพิจารณา โดยมีรายละเอียดตามเอกสารแนบ ดังนี้
         </p>
         <ol class="memo-attachment-list">
-            <li><strong>รายละเอียดและกำหนดการส่งมอบงานตามสัญญา</strong> สรุปขอบเขตงานและกำหนดการส่งมอบแต่ละงวดตามสัญญา</li>
-            @if (isFisheriesMemo || Model.LatestSyncRun != null)
+            @if (hasPhases)
+            {
+                <li><strong>รายละเอียดและกำหนดการส่งมอบงานตามสัญญา</strong> สรุปขอบเขตงานและกำหนดการส่งมอบแต่ละงวดตามสัญญา</li>
+            }
+            @if (Model.LatestSyncRun != null)
             {
                 <li><strong>ผลการตรวจสอบความถูกต้องของข้อมูล</strong> @(isFisheriesMemo
                     ? "ผลการเปรียบเทียบข้อมูลระหว่าง MariaDB และ Oracle จำนวน 35 ตาราง พบว่าข้อมูลตรงกันทั้งหมด ณ วันที่ 28 พฤศจิกายน 2569"
                     : "แสดงผลการเปรียบเทียบข้อมูลระหว่างฐานข้อมูล MariaDB และ Oracle ตามเอกสารแนบ")</li>
             }
-            <li><strong>ขอบเขตงานและผู้รับผิดชอบโครงการ</strong> สรุปรายชื่อผู้รับผิดชอบ รายละเอียดงานตาม TOR และงานพัฒนาเพิ่มเติมนอกเหนือสัญญา</li>
-            @if (isFisheriesMemo || !string.IsNullOrWhiteSpace(Model.ProductionInstallationPlan))
+            @if (hasOwners || hasTorDetail || hasExtraTorDetail)
+            {
+                <li><strong>ขอบเขตงานและผู้รับผิดชอบโครงการ</strong> แสดงรายละเอียดตามเอกสารแนบ</li>
+            }
+            @if (hasInstallationPlan)
             {
                 <li><strong>แผนการนำระบบขึ้นใช้งานจริง (Production)</strong> @(isFisheriesMemo
                     ? "สรุปขั้นตอนการเตรียมระบบ การ Freeze ข้อมูล และการปรับเปลี่ยน URL"
                     : "แสดงขั้นตอนและกำหนดการนำระบบขึ้นใช้งานจริงตามเอกสารแนบ")</li>
             }
-            @if (isFisheriesMemo || Model.SecurityReport != null)
+            @if (hasSecurityReport)
             {
                 <li><strong>ผลการตรวจสอบความปลอดภัยของระบบ</strong> @(isFisheriesMemo
                     ? "สรุปผลการสแกนช่องโหว่ของ Website Information, Website Member และ Web Admin โดยไม่พบความเสี่ยงระดับ Critical หรือ High"
                     : "แสดงผลการตรวจสอบและสถานะการจัดการความเสี่ยงตามเอกสารแนบ")</li>
             }
         </ol>
-
         }
+        }
+        @if (!Model.IsDepartmentTransfer)
+        {
         <section class="memo-tail">
-            @if (Model.IsDepartmentTransfer)
-            {
-                RenderOwners();
-            }
-
-            @if (!Model.IsDepartmentTransfer)
-            {
             <p class="intro">ทั้งนี้ ทีมพัฒนาระบบจะดำเนินการประสานงานกับผู้เกี่ยวข้อง รวมถึงเตรียมความพร้อมด้านระบบงาน ฐานข้อมูล และการปรับเปลี่ยนช่องทางการเข้าใช้งาน เพื่อให้การนำระบบขึ้นใช้งานจริงเป็นไปอย่างเรียบร้อย ลดผลกระทบต่อการให้บริการสมาชิก และสอดคล้องกับแผนการดำเนินโครงการ</p>
             <p class="intro memo-conclusion"><strong>จึงเรียนมาเพื่อโปรดทราบและพิจารณาแผนการนำระบบขึ้นใช้งานจริง (Production) ตามรายละเอียดและเอกสารแนบ เพื่อให้ทีมพัฒนาระบบดำเนินการในขั้นตอนที่เกี่ยวข้องต่อไป</strong></p>
 
@@ -642,24 +652,20 @@
                     </div>
                 </div>
             </div>
-            }
         </section>
-        @if (Model.IsDepartmentTransfer)
-        {
-            @:</section>
-        }
-        else
-        {
             @:</div>
-            <section class="transfer-attachment">
-                <h2 class="title">รายละเอียดประกอบการนำระบบขึ้นใช้งานจริง</h2>
-                @{ RenderAttachmentDetails(); }
-            </section>
+            if (hasAttachmentDetails)
+            {
+                <section class="transfer-attachment">
+                    <h2 class="title">รายละเอียดประกอบการนำระบบขึ้นใช้งานจริง</h2>
+                    @{ RenderAttachmentDetails(); }
+                </section>
+            }
             @if (Model.LatestSyncRun is { } syncRun)
             {
                 @await Html.PartialAsync("_ProductionMemoSync", syncRun, new ViewDataDictionary(ViewData) { ["ShowSyncChart"] = true })
             }
-            @if (Model.SecurityReport is { } securityReport)
+            @if (hasSecurityReport && Model.SecurityReport is { } securityReport)
             {
                 <section class="transfer-attachment">
                     @await Html.PartialAsync("~/Views/SecurityScans/_ProjectReportContent.cshtml", securityReport)
