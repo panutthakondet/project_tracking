@@ -108,11 +108,11 @@
                            data-oracle-columns="@(canChangePairs ? JsonSerializer.Serialize(draft.Oracle.Select(item => item.Columns.Keys)) : null)"
                            data-oracle-preferred-dates="@(canChangePairs ? JsonSerializer.Serialize(draft.Oracle.Select(SyncComparison.PreferredDataPackDateColumn)) : null)">
                         <colgroup>
-                            <col style="width: 27%;" /><col style="width: 31%;" />
-                            <col style="width: 22%;" /><col style="width: 20%;" />
+                            <col style="width: 5.5%;" /><col style="width: 25%;" /><col style="width: 30%;" />
+                            <col style="width: 20%;" /><col style="width: 19.5%;" />
                         </colgroup>
                         <thead>
-                            <tr><th scope="col">MariaDB</th><th scope="col">Oracle</th><th scope="col">SUM</th><th scope="col">คอลัมน์วันที่</th></tr>
+                            <tr><th scope="col" class="sync-table-order">ลำดับ</th><th scope="col">MariaDB</th><th scope="col">Oracle</th><th scope="col">SUM</th><th scope="col">คอลัมน์วันที่</th></tr>
                         </thead>
                         <tbody>
                         @for (var index = 0; index < draft.Maria.Length; index++)
@@ -123,6 +123,7 @@
                             var oracleName = selection < 0 ? "ไม่เลือก" : draft.Oracle[selection].Name;
                             <tr data-sum-candidates="@(canChangePairs ? JsonSerializer.Serialize(SyncComparison.Sums(mariaObject, mariaObject)) : null)"
                                 data-date-candidates="@(canChangePairs ? JsonSerializer.Serialize(SyncComparison.MariaDateColumns(mariaObject)) : null)">
+                                <td class="sync-table-order">@(index + 1)</td>
                                 <th scope="row">@mariaObject.Name</th>
                                 <td class="sync-oracle-cell">
                                     @if (canChangePairs)
@@ -225,6 +226,7 @@
     var visibleMetrics = result.Metrics.Where(metric => !metric.Metric.StartsWith("NON_NULL:", StringComparison.OrdinalIgnoreCase));
     var summary = SyncComparison.SummarizeTables(visibleMetrics);
     var differentTables = SyncComparison.TablesWithDifferences(result.Metrics);
+    var tableNumber = 0;
     <section class="sync-panel" id="sync-result">
         <h2>ผลเปรียบเทียบข้อมูล</h2>
         @if (draft != null && differentTables.Count > 0)
@@ -244,6 +246,7 @@
             <table class="table sync-result-table">
                 <thead>
                     <tr>
+                        <th scope="col" class="sync-table-order">ลำดับ</th>
                         <th scope="col">ตาราง</th>
                         <th scope="col">
                             <div class="sync-metric-grid">
@@ -257,6 +260,7 @@
                 @foreach (var table in visibleMetrics.GroupBy(metric => metric.Table, StringComparer.OrdinalIgnoreCase))
                 {
                     <tr class="@(table.Any(metric => metric.Status != "ตรงกัน") ? "sync-result-different" : null)">
+                        <td class="sync-table-order">@(++tableNumber)</td>
                         <th scope="row">@table.Key</th>
                         <td>
                             <ul class="sync-table-metrics">

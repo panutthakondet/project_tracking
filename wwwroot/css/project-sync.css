@@ -177,6 +177,13 @@
     --bs-table-bg: color-mix(in srgb, var(--bs-danger-bg-subtle, #fbe4e6) 45%, var(--bs-body-bg, #fff));
     background-color: var(--bs-table-bg);
 }
+.sync-panel :is(#sync-structure, .sync-result-table) .sync-table-order {
+    padding-inline: .3rem;
+    text-align: center;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.sync-result-table .sync-table-order { width: 3.4rem; }
 .sync-result-table th[scope="row"] { width: 24%; vertical-align: top; }
 .sync-table-metrics { list-style: none; padding: 0; margin: 0; }
 .sync-metric-grid {
