@@ -107,12 +107,13 @@
         .primary { background:#183b64; color:white; }
         header { border-bottom:3px solid #183b64; padding:0 0 18px; margin-bottom:20px; }
         h1 { margin:0 0 6px; font-size:28px; } .muted { color:#000; }
-        .chart-cover { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:16px; align-items:start; margin-bottom:24px; }
+        .chart-cover { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:16px; align-items:stretch; margin-bottom:24px; }
         .chart-cover .weekly-chart { margin:0; }
         .weekly-comparison { grid-column:1 / -1; }
         .employee-chart-heading { font-size:20px; grid-column:1 / -1; }
         .employee-chart-layout .employee-chart-legend { flex:1 1 100%; }
         .employee-chart-layout .employee-donut { margin-inline:auto; }
+        .employee-chart figcaption { min-height:2.5em; }
         .employee-chart-period { display:block; font-weight:400; }
         .employee-chart-layout { display:flex; flex-wrap:wrap; align-items:center; gap:12px 20px; }
         .employee-donut { width:132px; aspect-ratio:1; flex:none; border-radius:50%; display:grid; place-items:center; background:conic-gradient(var(--donut-stops)); }
@@ -260,7 +261,7 @@
                     return (employee.Name, employee.Count, Color: color, Stop: $"{color} {start}% {end}%");
                 }).ToList();
 
-                <figure class="weekly-chart">
+                <figure class="weekly-chart employee-chart">
                     <figcaption>
                         @block.Title
                         @if (block.Tone != "all")
