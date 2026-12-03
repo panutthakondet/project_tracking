@@ -24,14 +24,8 @@
 }
 <script>
     (() => {
-        const startedAt = performance.now();
-        const finish = window.ProjectTrackingLoading?.show("กำลังโหลด ProjectSync…", { delay: 0 });
-        if (!finish) return;
-
-        window.addEventListener("DOMContentLoaded", () => {
-            const minimumVisibleTime = 250;
-            setTimeout(finish, Math.max(0, minimumVisibleTime - (performance.now() - startedAt)));
-        }, { once: true });
+        const finish = window.ProjectTrackingLoading?.show("กำลังโหลด ProjectSync…");
+        if (finish) window.addEventListener("DOMContentLoaded", finish, { once: true });
     })();
 </script>
 <div class="sync-page">
@@ -158,12 +152,12 @@
                                 <td>
                                     @if (canChangePairs)
                                     {
+                                        <input type="hidden" name="dateColumns[@mariaObject.Name]" value="@pair?.DataPackDateColumn" data-date-value />
                                         <details class="sync-field-picker" data-date-picker hidden>
                                             <summary aria-label="เลือกคอลัมน์วันที่สำหรับ @mariaObject.Name">
                                                 <span data-date-summary>เลือกคอลัมน์</span>
                                             </summary>
-                                            <div class="sync-picker-options" data-date-options data-field-name="dateColumns[@mariaObject.Name]"
-                                                 data-saved-date="@pair?.DataPackDateColumn" role="radiogroup"
+                                            <div class="sync-picker-options" data-date-options data-radio-group="sync-date-@index" role="radiogroup"
                                                  aria-label="คอลัมน์วันที่สำหรับ @mariaObject.Name"></div>
                                         </details>
                                     }

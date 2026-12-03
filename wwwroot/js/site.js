@@ -132,8 +132,6 @@
     }
 
     function enhanceSelect(select) {
-        if (!shouldEnhance(select)) return;
-
         destroySelect2(select);
 
         const wrapper = document.createElement("div");
@@ -420,7 +418,8 @@
         const scope = root || document;
         initProjectCoopFilters(scope);
         restoreNativeSearchSelects(scope);
-        scope.querySelectorAll("select").forEach(enhanceSelect);
+        // Read select visibility before adding wrappers that invalidate layout.
+        Array.from(scope.querySelectorAll("select")).filter(shouldEnhance).forEach(enhanceSelect);
     }
 
     window.ProjectTrackingDropdowns = {

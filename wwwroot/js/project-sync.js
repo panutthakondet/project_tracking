@@ -3,7 +3,7 @@
         const link = event.target.closest("[data-sync-navigation]");
         if (link && !event.defaultPrevented && event.button === 0 &&
             !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
-            window.ProjectTrackingLoading?.show("กำลังโหลดรอบ ProjectSync…", { delay: 0 });
+            window.ProjectTrackingLoading?.show("กำลังโหลดรอบ ProjectSync…");
         }
     });
 
@@ -12,86 +12,91 @@
 
     const oracleColumns = JSON.parse(table.dataset.oracleColumns)
         .map(columns => new Set(columns.map(column => column.toUpperCase())));
-
     const preferredDates = JSON.parse(table.dataset.oraclePreferredDates);
+
+    function renderChoices(container, columns, checkedColumns, radioName) {
+        const fragment = document.createDocumentFragment();
+        const isRadio = Boolean(radioName);
+        for (const column of columns) {
+            const label = document.createElement("label");
+            label.className = "d-flex align-items-center gap-2 mb-1";
+            const input = document.createElement("input");
+            input.type = isRadio ? "radio" : "checkbox";
+            if (isRadio) input.name = radioName;
+            input.value = column;
+            input.checked = checkedColumns.has(column);
+            label.append(input, document.createTextNode(column || "ทั้งตาราง (ไม่กรองวันที่)"));
+            fragment.append(label);
+        }
+        container.replaceChildren(fragment);
+    }
 
     for (const row of table.querySelectorAll("[data-sum-candidates]")) {
         const oracle = row.querySelector("[data-sync-oracle]");
-        const value = row.querySelector("[data-sum-value]");
-        const picker = row.querySelector("[data-sum-picker]");
-        const options = row.querySelector("[data-sum-options]");
-        const count = row.querySelector("[data-sum-count]");
-        const candidates = JSON.parse(row.dataset.sumCandidates);
+        const sumValue = row.querySelector("[data-sum-value]");
+        const sumPicker = row.querySelector("[data-sum-picker]");
+        const sumOptions = row.querySelector("[data-sum-options]");
+        const sumCount = row.querySelector("[data-sum-count]");
+        const sumCandidates = JSON.parse(row.dataset.sumCandidates);
+        const dateValue = row.querySelector("[data-date-value]");
         const datePicker = row.querySelector("[data-date-picker]");
         const dateOptions = row.querySelector("[data-date-options]");
         const dateSummary = row.querySelector("[data-date-summary]");
         const dateCandidates = JSON.parse(row.dataset.dateCandidates);
-        let chosenDate = dateOptions.dataset.savedDate ?? "";
+        let availableSums, availableDates, selectedSums;
 
-        function updateDateSelection() {
-            chosenDate = dateOptions.querySelector("input:checked")?.value ?? "";
-            dateSummary.textContent = chosenDate || "เลือกคอลัมน์";
-            dateSummary.title = chosenDate;
+        function updateSumCount() {
+            sumCount.textContent = selectedSums.size;
+            sumCount.hidden = selectedSums.size === 0;
         }
 
-        function renderDateOptions(columns, oracleIndex) {
-            const preferred = preferredDates[oracleIndex];
-            const available = preferred ? [preferred] :
-                dateCandidates.filter(column => columns?.has(column.toUpperCase()));
-            const matched = available.find(column => column.toUpperCase() === chosenDate.toUpperCase()) ?? "";
-            dateOptions.replaceChildren();
-
-            if (available.length > 0) {
-                for (const column of ["", ...available]) {
-                    const label = document.createElement("label");
-                    label.className = "d-flex align-items-center gap-2 mb-1";
-                    const radio = document.createElement("input");
-                    radio.type = "radio";
-                    radio.name = dateOptions.dataset.fieldName;
-                    radio.value = column;
-                    radio.checked = column === matched;
-                    label.append(radio, document.createTextNode(column || "ทั้งตาราง (ไม่กรองวันที่)"));
-                    dateOptions.append(label);
-                }
-            }
-
-            datePicker.hidden = available.length === 0;
-            updateDateSelection();
+        function updateDateSummary() {
+            dateSummary.textContent = dateValue.value || "เลือกคอลัมน์";
+            dateSummary.title = dateValue.value;
         }
 
-        function updateSelection() {
-            const selected = Array.from(options.querySelectorAll("input:checked"), input => input.value);
-            value.value = selected.join(",");
-            count.textContent = selected.length;
-            count.hidden = selected.length === 0;
+        function openSums() {
+            if (sumPicker.open && availableSums.length)
+                renderChoices(sumOptions, availableSums, selectedSums);
         }
 
-        function renderOptions() {
+        function openDates() {
+            if (datePicker.open && availableDates.length)
+                renderChoices(dateOptions, ["", ...availableDates], new Set([dateValue.value]), dateOptions.dataset.radioGroup);
+        }
+
+        function updateAvailableColumns() {
             const oracleIndex = Number(oracle.value);
             const columns = oracleColumns[oracleIndex];
-            renderDateOptions(columns, oracleIndex);
-            const selected = new Set(value.value.split(",").map(column => column.trim().toUpperCase()));
-            const available = candidates.filter(column => columns?.has(column.toUpperCase()));
-            options.replaceChildren();
+            const matches = column => columns?.has(column.toUpperCase());
+            availableSums = sumCandidates.filter(matches);
+            const preferred = preferredDates[oracleIndex];
+            availableDates = preferred ? [preferred] : dateCandidates.filter(matches);
 
-            for (const column of available) {
-                const label = document.createElement("label");
-                label.className = "d-flex align-items-center gap-2 mb-1";
-                const checkbox = document.createElement("input");
-                checkbox.type = "checkbox";
-                checkbox.value = column;
-                checkbox.checked = selected.has(column.toUpperCase());
-                label.append(checkbox, document.createTextNode(column));
-                options.append(label);
-            }
-
-            picker.hidden = available.length === 0;
-            updateSelection();
+            const savedSums = new Set(sumValue.value.split(",").map(column => column.trim().toUpperCase()));
+            selectedSums = new Set(availableSums.filter(column => savedSums.has(column.toUpperCase())));
+            sumValue.value = [...selectedSums].join(",");
+            dateValue.value = availableDates.find(column => column.toUpperCase() === dateValue.value.toUpperCase()) ?? "";
+            sumPicker.hidden = availableSums.length === 0;
+            datePicker.hidden = availableDates.length === 0;
+            updateSumCount();
+            updateDateSummary();
+            openSums();
+            openDates();
         }
 
-        oracle.addEventListener("change", renderOptions);
-        options.addEventListener("change", updateSelection);
-        dateOptions.addEventListener("change", updateDateSelection);
-        renderOptions();
+        oracle.addEventListener("change", updateAvailableColumns);
+        sumPicker.addEventListener("toggle", openSums);
+        datePicker.addEventListener("toggle", openDates);
+        sumOptions.addEventListener("change", () => {
+            selectedSums = new Set(Array.from(sumOptions.querySelectorAll("input:checked"), input => input.value));
+            sumValue.value = [...selectedSums].join(",");
+            updateSumCount();
+        });
+        dateOptions.addEventListener("change", () => {
+            dateValue.value = dateOptions.querySelector("input:checked")?.value ?? "";
+            updateDateSummary();
+        });
+        updateAvailableColumns();
     }
 })();
