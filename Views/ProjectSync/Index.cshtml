@@ -186,9 +186,9 @@
                     </tr>
                 </thead>
                 <tbody>
-                @foreach (var table in visibleMetrics.GroupBy(metric => metric.Table))
+                @foreach (var table in visibleMetrics.GroupBy(metric => metric.Table, StringComparer.OrdinalIgnoreCase))
                 {
-                    <tr>
+                    <tr class="@(table.Any(metric => metric.Status != "ตรงกัน") ? "sync-result-different" : null)">
                         <th scope="row">@table.Key</th>
                         <td>
                             <ul class="sync-table-metrics">

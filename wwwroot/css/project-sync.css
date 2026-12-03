@@ -105,6 +105,10 @@
     line-height: 1.4;
     padding: .45rem .65rem;
 }
+.sync-panel .sync-result-table tr.sync-result-different > :is(th, td) {
+    --bs-table-bg: var(--bs-danger-bg-subtle, #fbe4e6);
+    background-color: var(--bs-table-bg);
+}
 .sync-result-table th[scope="row"] { width: 24%; vertical-align: top; }
 .sync-table-metrics { list-style: none; padding: 0; margin: 0; }
 .sync-metric-grid {
