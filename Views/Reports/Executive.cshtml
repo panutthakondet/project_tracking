@@ -162,6 +162,14 @@
         @@media print { body { background:white; padding:0; font-size:11pt; } .actions { display:none; } .weekly-chart { break-inside:avoid; print-color-adjust:exact; -webkit-print-color-adjust:exact; } .section { border:0; padding:0; border-radius:0; } .section + .section { break-before:page; } table, .project-summary table { font-size:10pt; min-width:0; } thead { display:table-header-group; } tr { break-inside:avoid; } .table-wrap { overflow:visible; } a { color:inherit; } }
         @@media print {
             .chart-cover + .section { break-before:page; }
+            .work-list:has(.work-entry) { border:0; }
+            .work-entry {
+                margin-bottom:2mm;
+                border:1px solid #9aa8b7;
+                box-decoration-break:clone;
+                -webkit-box-decoration-break:clone;
+            }
+            .work-entry.cooperative-end { border-bottom:2px solid #75889d; }
             .report:not(.project-summary-report) > header { padding-bottom:2mm; margin-bottom:3mm; }
             .chart-cover { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:2.5mm; margin-bottom:0; line-height:1.25; }
             .weekly-comparison { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:2mm 4mm; }
