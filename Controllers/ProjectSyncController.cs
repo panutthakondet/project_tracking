@@ -75,7 +75,7 @@ public sealed class ProjectSyncController(AppDbContext db) : BaseController
     {
         var run = await db.Set<ProjectSyncRun>().FirstOrDefaultAsync(r => r.ProjectId == projectId && r.Id == runId, ct);
         if (run == null) return NotFound();
-        if (operation is not ("plan" or "edit-plan" or "oracle" or "mariadb" or "compare" or "compare-again")) return BadRequest();
+        if (operation is not ("plan" or "edit-plan" or "oracle" or "mariadb" or "data-pack" or "compare" or "compare-again")) return BadRequest();
         try
         {
             if (!ModelState.IsValid) throw new FormatException("ข้อมูลที่ส่งมาไม่ถูกต้อง");
@@ -87,6 +87,11 @@ public sealed class ProjectSyncController(AppDbContext db) : BaseController
             var selected = operation is "plan" or "edit-plan"
                 ? pairs.Where(pair => pair.Oracle >= 0).ToArray()
                 : plan!;
+            if (operation == "data-pack")
+            {
+                return File(Encoding.UTF8.GetBytes(SyncComparison.MakeDataPack(draft, selected)),
+                    "application/octet-stream", $"sync-{runId}-data-pack.sql");
+            }
             var sql = SyncComparison.MakeSql(draft, selected);
             if (operation is "plan" or "edit-plan")
             {

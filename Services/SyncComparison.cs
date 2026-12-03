@@ -56,15 +56,8 @@ public static class SyncComparison
     {
         var mariaSql = new List<string>();
         var oracleSql = new List<string>();
-        if (pairs.Length == 0 || pairs.Select(p => p.Maria).Distinct().Count() != pairs.Length
-            || pairs.Select(p => p.Oracle).Distinct().Count() != pairs.Length)
-            throw new FormatException("เลือกคู่ตารางอย่างน้อยหนึ่งคู่ และใช้แต่ละตารางหรือ View เพียงครั้งเดียว");
-        foreach (var pair in pairs)
+        foreach (var (pair, maria, oracle) in GetPairs(draft, pairs))
         {
-            if ((uint)pair.Maria >= draft.Maria.Length || (uint)pair.Oracle >= draft.Oracle.Length)
-                throw new FormatException("คู่ตารางไม่ถูกต้อง");
-            var maria = draft.Maria[pair.Maria];
-            var oracle = draft.Oracle[pair.Oracle];
             var sums = (pair.SumColumns ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Distinct(StringComparer.OrdinalIgnoreCase);
             Add("ROW_COUNT", "COUNT(*)", "COUNT(*)");
@@ -87,6 +80,54 @@ public static class SyncComparison
 
         return (Join(mariaSql), Join(oracleSql));
         static string Join(List<string> statements) => string.Join("\nUNION ALL\n", statements) + "\nORDER BY table_key, metric;\n";
+    }
+
+    public static string MakeDataPack(SyncDraft draft, SyncPair[] pairs)
+    {
+        var statements = new List<string>
+        {
+            "-- Oracle: run as a script in the schema containing the destination tables.",
+            "-- Each destination is replaced using the columns shared with its paired view.",
+            "BEGIN"
+        };
+        foreach (var (_, maria, oracle) in GetPairs(draft, pairs))
+        {
+            var sourceColumns = oracle.Columns.Keys.ToDictionary(name => name, StringComparer.OrdinalIgnoreCase);
+            var matched = maria.Columns.Keys.Where(sourceColumns.ContainsKey).ToArray();
+            if (matched.Length == 0)
+                throw new FormatException($"ตาราง {maria.Name} และ View {oracle.Name} ไม่มีคอลัมน์ชื่อเดียวกันสำหรับสร้าง SQL Pack Data");
+
+            var target = QuoteOracle(maria.Name.ToUpperInvariant());
+            var source = string.Join(".", oracle.Name.Split('.').Select(QuoteOracle));
+            var insertColumns = string.Join(", ", matched.Select(name => QuoteOracle(name.ToUpperInvariant())));
+            var selectColumns = string.Join(", ", matched.Select(name => QuoteOracle(sourceColumns[name])));
+            statements.Add($"    DELETE FROM {target};");
+            statements.Add($"    INSERT INTO {target} ({insertColumns})");
+            statements.Add($"    SELECT {selectColumns} FROM {source};");
+            statements.Add("");
+        }
+        statements.AddRange(["    COMMIT;", "EXCEPTION", "    WHEN OTHERS THEN", "        ROLLBACK;", "        RAISE;", "END;", "/"]);
+        return string.Join("\n", statements) + "\n";
+    }
+
+    private static string QuoteOracle(string name)
+    {
+        if (!Regex.IsMatch(name, $"^{Identifier}$"))
+            throw new FormatException("ชื่อ Table, View หรือคอลัมน์ไม่ถูกต้อง");
+        return $"\"{name}\"";
+    }
+
+    private static IEnumerable<(SyncPair Pair, SyncObject Maria, SyncObject Oracle)> GetPairs(SyncDraft draft, SyncPair[] pairs)
+    {
+        if (pairs.Length == 0 || pairs.Select(p => p.Maria).Distinct().Count() != pairs.Length
+            || pairs.Select(p => p.Oracle).Distinct().Count() != pairs.Length)
+            throw new FormatException("เลือกคู่ตารางอย่างน้อยหนึ่งคู่ และใช้แต่ละตารางหรือ View เพียงครั้งเดียว");
+        foreach (var pair in pairs)
+        {
+            if ((uint)pair.Maria >= draft.Maria.Length || (uint)pair.Oracle >= draft.Oracle.Length)
+                throw new FormatException("คู่ตารางไม่ถูกต้อง");
+            yield return (pair, draft.Maria[pair.Maria], draft.Oracle[pair.Oracle]);
+        }
     }
 
     public static SyncMetric[] Compare(string maria, string oracle, string expectedSql, SyncDraft draft)
