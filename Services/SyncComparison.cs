@@ -97,6 +97,23 @@ public static class SyncComparison
         static string Join(List<string> statements) => string.Join("\nUNION ALL\n", statements) + "\nORDER BY table_key, metric;\n";
     }
 
+    public static HashSet<string> TablesWithDifferences(IEnumerable<SyncMetric> metrics) =>
+        metrics.Where(metric => !metric.Metric.StartsWith("NON_NULL:", StringComparison.OrdinalIgnoreCase)
+                && metric.Maria.HasValue && metric.Oracle.HasValue && metric.Maria != metric.Oracle)
+            .Select(metric => metric.Table).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    public static string MakeDifferenceDataPack(SyncDraft draft, SyncResult result)
+    {
+        var tables = TablesWithDifferences(result.Metrics);
+        if (tables.Count == 0)
+            throw new FormatException("รอบนี้ไม่มีตารางที่มีผลต่าง");
+
+        var pairs = GetPairs(draft, result.Pairs)
+            .Where(pair => tables.Contains(pair.Maria.Name))
+            .Select(pair => pair.Pair).ToArray();
+        return MakeDataPack(draft, pairs);
+    }
+
     public static string MakeDataPack(SyncDraft draft, SyncPair[] pairs)
     {
         var statements = new List<string>();

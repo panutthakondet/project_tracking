@@ -167,6 +167,14 @@
     var summary = SyncComparison.SummarizeTables(visibleMetrics);
     <section class="sync-panel" id="sync-result">
         <h2>ผลเปรียบเทียบข้อมูล</h2>
+        @if (SyncComparison.TablesWithDifferences(result.Metrics).Count > 0)
+        {
+            <form asp-action="Process" asp-route-projectId="@projectId" asp-route-runId="@(Model!.Id)" method="post" class="mb-3">
+                <button type="submit" class="btn btn-outline-primary" name="operation" value="difference-data-pack" data-loading="off">
+                    ดาวน์โหลด SQL Pack Data เฉพาะตารางที่มีผลต่าง
+                </button>
+            </form>
+        }
         <dl class="sync-metrics">
             <div><dt>ทั้งหมด</dt><dd>@summary.Total ตาราง</dd></div>
             <div><dt>ตรงกัน</dt><dd>@summary.Matching ตาราง</dd></div>
