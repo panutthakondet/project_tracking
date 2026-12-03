@@ -413,6 +413,11 @@
         .memo-approval-signature {
             grid-column: 2;
             justify-self: center;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            justify-items: center;
+            width: 0;
+            white-space: nowrap;
             padding-top: 14mm;
             text-align: center;
         }
@@ -421,7 +426,7 @@
             display: grid;
             grid-template-columns: repeat(3, max-content);
             align-items: center;
-            column-gap: clamp(8pt, 3vw, 24pt);
+            column-gap: 12pt;
         }
 
         .memo-approval-heading {
