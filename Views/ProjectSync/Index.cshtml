@@ -128,10 +128,13 @@
                                 <td>
                                     @if (canChangePairs)
                                     {
-                                        <select class="form-select" data-sync-date data-saved-date="@pair?.DataPackDateColumn"
-                                                name="dateColumns[@mariaObject.Name]" aria-label="คอลัมน์วันที่สำหรับ @mariaObject.Name">
-                                            <option value="">ทั้งตาราง (ไม่กรองวันที่)</option>
-                                        </select>
+                                        <span data-date-empty></span>
+                                        <details data-date-picker hidden>
+                                            <summary>เลือกคอลัมน์วันที่ <span data-date-summary></span></summary>
+                                            <div class="mt-2" data-date-options data-field-name="dateColumns[@mariaObject.Name]"
+                                                 data-saved-date="@pair?.DataPackDateColumn" role="radiogroup"
+                                                 aria-label="คอลัมน์วันที่สำหรับ @mariaObject.Name"></div>
+                                        </details>
                                     }
                                     else
                                     {

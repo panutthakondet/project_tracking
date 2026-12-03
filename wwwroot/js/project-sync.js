@@ -15,20 +15,43 @@
         const empty = row.querySelector("[data-sum-empty]");
         const count = row.querySelector("[data-sum-count]");
         const candidates = JSON.parse(row.dataset.sumCandidates);
-        const date = row.querySelector("[data-sync-date]");
+        const datePicker = row.querySelector("[data-date-picker]");
+        const dateOptions = row.querySelector("[data-date-options]");
+        const dateSummary = row.querySelector("[data-date-summary]");
+        const dateEmpty = row.querySelector("[data-date-empty]");
         const dateCandidates = JSON.parse(row.dataset.dateCandidates);
-        let chosenDate = date.dataset.savedDate ?? "";
+        let chosenDate = dateOptions.dataset.savedDate ?? "";
+
+        function updateDateSelection() {
+            chosenDate = dateOptions.querySelector("input:checked")?.value ?? "";
+            dateSummary.textContent = chosenDate ? `(${chosenDate})` : "";
+        }
 
         function renderDateOptions(columns, oracleIndex) {
             const preferred = preferredDates[oracleIndex];
             const available = preferred ? [preferred] :
                 dateCandidates.filter(column => columns?.has(column.toUpperCase()));
-            const matched = available.find(column => column.toUpperCase() === chosenDate.toUpperCase());
-            date.replaceChildren(new Option("ทั้งตาราง (ไม่กรองวันที่)", ""),
-                ...available.map(column => new Option(column, column)));
-            date.value = matched ?? "";
-            chosenDate = date.value;
-            date.disabled = available.length === 0;
+            const matched = available.find(column => column.toUpperCase() === chosenDate.toUpperCase()) ?? "";
+            dateOptions.replaceChildren();
+
+            if (available.length > 0) {
+                for (const column of ["", ...available]) {
+                    const label = document.createElement("label");
+                    label.className = "d-flex align-items-center gap-2 mb-1";
+                    const radio = document.createElement("input");
+                    radio.type = "radio";
+                    radio.name = dateOptions.dataset.fieldName;
+                    radio.value = column;
+                    radio.checked = column === matched;
+                    label.append(radio, document.createTextNode(column || "ทั้งตาราง (ไม่กรองวันที่)"));
+                    dateOptions.append(label);
+                }
+            }
+
+            datePicker.hidden = available.length === 0;
+            dateEmpty.hidden = !datePicker.hidden;
+            dateEmpty.textContent = columns ? "ไม่มีคอลัมน์วันที่" : "เลือก Oracle ก่อน";
+            updateDateSelection();
         }
 
         function updateSelection() {
@@ -64,7 +87,7 @@
 
         oracle.addEventListener("change", renderOptions);
         options.addEventListener("change", updateSelection);
-        date.addEventListener("change", () => { chosenDate = date.value; });
+        dateOptions.addEventListener("change", updateDateSelection);
         renderOptions();
     }
 })();
