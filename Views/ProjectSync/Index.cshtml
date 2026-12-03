@@ -11,6 +11,9 @@
     bool editPairs = ViewBag.EditPairs == true;
     bool canChangePairs = plan == null || editPairs;
     var history = (List<ProjectSyncRun>)ViewBag.History;
+    var canDelete = string.Equals(Context.Session.GetString("Role")?.Trim(), "ADMIN", StringComparison.OrdinalIgnoreCase)
+        || (Context.Session.GetString("Menus") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Contains("Projects.Delete", StringComparer.OrdinalIgnoreCase);
 }
 @functions {
     private static string FormatMetricValue(decimal? value) =>
@@ -210,6 +213,10 @@
 }
 <section class="sync-panel" id="sync-history">
     <h2>ประวัติรอบเปรียบเทียบ</h2>
+    @if (TempData["SyncSuccess"] is string success)
+    {
+        <div class="alert alert-success" role="status">@success</div>
+    }
     @if (history.Count == 0)
     {
         <p>ยังไม่มีรอบเปรียบเทียบ</p>
@@ -223,6 +230,13 @@
                     <a asp-action="Index" asp-route-projectId="@projectId" asp-route-runId="@run.Id" aria-current="@(Model?.Id == run.Id ? "page" : null)">รอบ #@run.RoundNumber</a>
                     <span>@run.CreatedAtUtc.AddHours(7).ToString("yyyy-MM-dd HH:mm") น.</span>
                     <span class="sync-status">@(run.ComparedAtUtc.HasValue ? "บันทึกผลแล้ว" : "รอดำเนินการ")</span>
+                    @if (canDelete)
+                    {
+                        <form asp-action="DeleteRun" asp-route-projectId="@projectId" asp-route-runId="@run.Id" method="post"
+                              onsubmit="return confirm('ลบรอบ #@run.RoundNumber พร้อมประวัติและผลเปรียบเทียบของรอบนี้หรือไม่?');">
+                            <button type="submit" class="btn btn-outline-danger btn-sm" aria-label="ลบรอบ #@run.RoundNumber">ลบ</button>
+                        </form>
+                    }
                 </li>
             }
         </ul>

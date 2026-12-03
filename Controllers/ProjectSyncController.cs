@@ -161,6 +161,19 @@ public sealed class ProjectSyncController(AppDbContext db) : BaseController
         return RedirectToAction(nameof(Index), new { projectId, runId, edit = operation == "edit-plan" });
     }
 
+    [HttpPost, ValidateAntiForgeryToken, RequireMenu("Projects.Delete")]
+    public async Task<IActionResult> DeleteRun(int projectId, int runId, CancellationToken ct)
+    {
+        var deleted = await db.Set<ProjectSyncRun>()
+            .Where(run => run.ProjectId == projectId && run.Id == runId)
+            .ExecuteDeleteAsync(ct);
+
+        if (deleted == 0) return NotFound();
+        TempData["SyncSuccess"] = "ลบรอบเปรียบเทียบแล้ว";
+        return RedirectToAction(nameof(Index), controllerName: null,
+            routeValues: new { projectId }, fragment: "sync-history");
+    }
+
     private static async Task<string> Read(IFormFile? file, CancellationToken ct)
     {
         if (file == null || file.Length is < 1 or > 2097152)
