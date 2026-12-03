@@ -67,6 +67,10 @@
     border-color: var(--pt-accent-border, var(--sync-line)) !important;
     color: var(--sync-text) !important;
 }
+.sync-panel .btn-outline-primary {
+    background: var(--pt-accent-soft, var(--sync-soft)) !important;
+    border-color: var(--pt-accent) !important;
+}
 .sync-panel :is(.btn-outline-primary, .btn-outline-secondary):is(:hover, :focus-visible, :active) {
     background: var(--pt-accent-dark, #115e59) !important;
     border-color: var(--pt-accent-dark, #115e59) !important;
