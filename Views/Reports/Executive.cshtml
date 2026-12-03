@@ -161,13 +161,21 @@
         @@media print { body { background:white; padding:0; font-size:11pt; } .actions { display:none; } .weekly-chart { break-inside:avoid; print-color-adjust:exact; -webkit-print-color-adjust:exact; } .section { border:0; padding:0; border-radius:0; } .section + .section { break-before:page; } table, .project-summary table { font-size:10pt; min-width:0; } thead { display:table-header-group; } tr { break-inside:avoid; } .table-wrap { overflow:visible; } a { color:inherit; } }
         @@media print {
             .chart-cover + .section { break-before:page; }
-            .chart-cover { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:3mm; }
-            .employee-donut { width:30mm; }
-            .employee-chart-layout { gap:3mm; }
-            .weekly-chart { padding:3mm; }
-            .weekly-chart figcaption { margin-bottom:2mm; }
-            .weekly-chart-row { margin-bottom:2mm; grid-template-columns:minmax(0, 1fr) auto; }
-            .weekly-chart-track { height:3mm; }
+            .report:not(.project-summary-report) > header { padding-bottom:2mm; margin-bottom:3mm; }
+            .chart-cover { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:2.5mm; margin-bottom:0; line-height:1.25; }
+            .weekly-comparison { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:2mm 4mm; }
+            .weekly-comparison figcaption { grid-column:1 / -1; margin-bottom:0; }
+            .employee-chart-heading { font-size:13pt; }
+            .employee-donut { width:24mm; }
+            .employee-chart-layout { gap:2mm; }
+            .employee-chart-legend { font-size:9pt; }
+            .employee-chart-legend.is-long { columns:2; column-gap:3mm; }
+            .weekly-chart { padding:2.5mm; }
+            .weekly-chart figcaption { font-size:11pt; margin-bottom:2mm; }
+            .weekly-comparison figcaption { margin-bottom:0; }
+            .weekly-chart-row { margin-bottom:0; grid-template-columns:1fr; gap:1mm; font-size:9pt; }
+            .weekly-chart-label small { display:block; }
+            .weekly-chart-track { height:2.5mm; }
             .project-summary-report .section + .section { break-before:auto; }
             .project-summary-report .section-head { break-after:avoid; break-inside:avoid; }
             .project-summary-report thead { break-after:avoid; }
@@ -270,7 +278,7 @@
                             <div class="employee-donut" style="--donut-stops:@string.Join(", ", employeeSlices.Select(slice => slice.Stop));background-color:@employeeSlices[0].Color" aria-hidden="true">
                                 <div class="employee-donut-total"><strong>@block.Items.Count.ToString("N0")</strong>งาน</div>
                             </div>
-                            <ul class="employee-chart-legend">
+                            <ul class="employee-chart-legend @(employeeSlices.Count > 12 ? "is-long" : "")">
                                 @foreach (var employee in employeeSlices)
                                 {
                                     <li>
