@@ -208,13 +208,11 @@
                             {
                                 <div><strong>งานที่รับผิดชอบ :</strong> <span class="work-note-text">@item.Responsibility</span></div>
                             }
-                            <div>
-                                <strong>รายละเอียดงาน :</strong> @item.Title
-                                @if (!string.IsNullOrWhiteSpace(ProjectTracking.Services.ProjectRichText.PlainText(item.WorkDetail)))
-                                {
-                                    <text> / </text>@Html.Raw(ProjectTracking.Services.ProjectRichText.ToHtml(item.WorkDetail, includeFontSize: false, lineBreakSeparator: " / "))
-                                }
-                            </div>
+                            <div><strong>งวดงาน :</strong> @item.Title</div>
+                            @if (!string.IsNullOrWhiteSpace(ProjectTracking.Services.ProjectRichText.PlainText(item.WorkDetail)))
+                            {
+                                <div><strong>รายละเอียดงาน :</strong> @Html.Raw(ProjectTracking.Services.ProjectRichText.ToHtml(item.WorkDetail, includeFontSize: false, lineBreakSeparator: " / "))</div>
+                            }
                             <div><span class="period-deadline @(item.PeriodEndDate?.Date < Model.GeneratedAt.Date ? "is-overdue" : "")">กำหนดส่งงวด : @DateText(item.PeriodEndDate)</span></div>
                             @if (!string.IsNullOrWhiteSpace(item.PeriodNote))
                             {
