@@ -186,18 +186,21 @@
         </div>
         @foreach (var block in sections)
         {
+            var rows = block.Items.GroupBy(item => (item.ProjectId, item.ProjectName))
+                .SelectMany(group => group.Select((item, index) => (Item: item, ShowProject: index == 0)))
+                .ToList();
             <section class="section" id="@block.Tone">
                 <div class="section-head"><div><h2>@block.Title</h2><div class="period">@block.Period</div></div><span>@block.Items.Count.ToString("N0") รายการ</span></div>
                 <div class="table-wrap">
                     <table>
                         <colgroup><col style="width:5%" /><col style="width:24%" /><col style="width:27%" /><col style="width:16%" /><col style="width:15%" /><col style="width:13%" /></colgroup>
                         <thead><tr><th>ลำดับ</th><th>สหกรณ์ / โครงการ</th><th>งาน</th><th>ผู้รับผิดชอบ</th><th>กำหนดเริ่ม–สิ้นสุด</th><th>สถานะ</th></tr></thead>
-                        @for (var index = 0; index < block.Items.Count; index++)
+                        @for (var index = 0; index < rows.Count; index++)
                         {
-                            var item = block.Items[index];
-                            var cooperativeEnd = index == block.Items.Count - 1 || !string.Equals(item.CooperativeName, block.Items[index + 1].CooperativeName, StringComparison.OrdinalIgnoreCase);
+                            var (item, showProject) = rows[index];
+                            var cooperativeEnd = index == rows.Count - 1 || !string.Equals(item.CooperativeName, rows[index + 1].Item.CooperativeName, StringComparison.OrdinalIgnoreCase);
                             <tbody class="work-entry @(cooperativeEnd ? "cooperative-end" : "")">
-                            <tr><td>@(index + 1)</td><td>@item.ProjectName</td><td>@item.Title<br /><span class="period-deadline @(item.PeriodEndDate?.Date < Model.GeneratedAt.Date ? "is-overdue" : "")">กำหนดส่งงวด: @DateText(item.PeriodEndDate)</span></td><td>@(string.IsNullOrWhiteSpace(item.OwnerName) ? "ยังไม่ระบุ" : item.OwnerName)</td><td>@DateText(item.StartDate)<br />ถึง @DateText(item.EndDate)
+                            <tr><td>@(index + 1)</td><td>@(showProject ? item.ProjectName : "")</td><td>@item.Title<br /><span class="period-deadline @(item.PeriodEndDate?.Date < Model.GeneratedAt.Date ? "is-overdue" : "")">กำหนดส่งงวด: @DateText(item.PeriodEndDate)</span></td><td>@(string.IsNullOrWhiteSpace(item.OwnerName) ? "ยังไม่ระบุ" : item.OwnerName)</td><td>@DateText(item.StartDate)<br />ถึง @DateText(item.EndDate)
                             @if (item.EndDate?.Date < Model.GeneratedAt.Date) { <span class="late">เกินกำหนด @((Model.GeneratedAt.Date - item.EndDate.Value.Date).Days) วัน</span> }
                             </td><td><span class="work-status status-@StatusTone(string.IsNullOrWhiteSpace(item.StatusCode) ? item.Status : item.StatusCode)">@item.Status</span></td></tr>
                             @{
