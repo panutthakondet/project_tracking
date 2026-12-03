@@ -411,18 +411,17 @@
         }
 
         .memo-approval-signature {
+            grid-column: 2;
+            justify-self: center;
             padding-top: 14mm;
-            width: fit-content;
-            max-width: 100%;
-            margin-inline-end: auto;
             text-align: center;
         }
 
-        .memo-approval-row {
-            display: flex;
+        .memo-approval-options {
+            display: grid;
+            grid-template-columns: repeat(3, max-content);
             align-items: center;
-            gap: 12pt;
-            margin-bottom: 4pt;
+            column-gap: clamp(8pt, 3vw, 24pt);
         }
 
         .memo-approval-heading {
@@ -430,13 +429,8 @@
             white-space: nowrap;
         }
 
-        .memo-approval-options {
-            display: flex;
-            align-items: center;
-            gap: clamp(8pt, 3vw, 24pt);
-        }
-
         .memo-approval-options label {
+            justify-self: center;
             display: flex;
             align-items: center;
             gap: 8pt;
@@ -632,17 +626,15 @@
             </div>
 
             <div class="memo-approval">
-                <div class="memo-approval-row">
+                <div class="memo-approval-options" role="group" aria-labelledby="memo-approval-heading">
                     <div class="memo-approval-heading" id="memo-approval-heading">สำหรับผู้อนุมัติ</div>
-                    <div class="memo-approval-options" role="group" aria-labelledby="memo-approval-heading">
-                        <label><input type="radio" name="memo-approval" value="approved" /> อนุมัติ</label>
-                        <label><input type="radio" name="memo-approval" value="rejected" /> ไม่อนุมัติ</label>
+                    <label><input type="radio" name="memo-approval" value="approved" /> อนุมัติ</label>
+                    <label><input type="radio" name="memo-approval" value="rejected" /> ไม่อนุมัติ</label>
+                    <div class="memo-approval-signature">
+                        <div>………………………………………………….</div>
+                        <div>(นายสอง ยาสมุทร)</div>
+                        <div>ผู้จัดการฝ่ายพัฒนาธุรกิจ</div>
                     </div>
-                </div>
-                <div class="memo-approval-signature">
-                    <div>………………………………………………….</div>
-                    <div>(นายสอง ยาสมุทร)</div>
-                    <div>ผู้จัดการฝ่ายพัฒนาธุรกิจ</div>
                 </div>
             </div>
             }
