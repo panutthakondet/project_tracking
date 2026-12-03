@@ -119,7 +119,7 @@ public static class SyncComparison
         IReadOnlySet<string>? tables = null) =>
         GetPairs(draft, pairs).Where(pair => tables == null || tables.Contains(pair.Maria.Name))
             .Select(pair => (pair.Maria.Name, Columns: DataPackDateColumns(pair.Maria, pair.Oracle)))
-            .Where(pair => pair.Columns.Length > 1)
+            .Where(pair => pair.Columns.Length > 0)
             .ToDictionary(pair => pair.Name, pair => pair.Columns, StringComparer.OrdinalIgnoreCase);
 
     public static string MakeDataPack(SyncDraft draft, SyncPair[] pairs,
@@ -145,16 +145,10 @@ public static class SyncComparison
             var insertColumns = string.Join(", ", primaryKey.Select(DataPackIdentifier));
             var selectColumns = string.Join(", ", primaryKey.Select(name => DataPackIdentifier(sourceColumns[name])));
             var select = $"SELECT {selectColumns}\nFROM {source}";
-            var dateOptions = DataPackDateColumns(maria, oracle);
-            var dateColumn = dateOptions.FirstOrDefault();
-            if (dateOptions.Length > 1)
-            {
-                var choice = dateColumns?.GetValueOrDefault(maria.Name);
-                dateColumn = dateOptions.FirstOrDefault(option => string.Equals(option, choice, StringComparison.OrdinalIgnoreCase))
-                    ?? throw new FormatException($"กรุณาเลือกคอลัมน์วันที่สำหรับตาราง {maria.Name} ในส่วนดาวน์โหลด SQL Pack Data ({string.Join(", ", dateOptions)})");
-            }
-            if (dateColumn != null && !sourceColumns.ContainsKey(dateColumn))
-                throw new FormatException($"View {oracle.Name} ไม่มีคอลัมน์ {dateColumn} ในโครงสร้างของรอบนี้");
+            var choice = dateColumns?.GetValueOrDefault(maria.Name);
+            var dateColumn = string.IsNullOrWhiteSpace(choice) ? null :
+                DataPackDateColumns(maria, oracle).FirstOrDefault(option => string.Equals(option, choice, StringComparison.OrdinalIgnoreCase))
+                ?? throw new FormatException($"คอลัมน์วันที่ที่เลือกสำหรับตาราง {maria.Name} ไม่ถูกต้อง");
 
             if (dateColumn != null)
             {
@@ -177,10 +171,11 @@ public static class SyncComparison
 
     private static string[] DataPackDateColumns(SyncObject maria, SyncObject oracle)
     {
-        if (string.Equals(oracle.Name.Split('.')[^1], "VM_LON_M_LOAN_CARD_DETAIL", StringComparison.OrdinalIgnoreCase))
+        var sourceColumns = oracle.Columns.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (string.Equals(oracle.Name.Split('.')[^1], "VM_LON_M_LOAN_CARD_DETAIL", StringComparison.OrdinalIgnoreCase)
+            && sourceColumns.Contains("LOAN_PAYMENT_DATE"))
             return ["LOAN_PAYMENT_DATE"];
 
-        var sourceColumns = oracle.Columns.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (sourceColumns.Contains("OPERATE_DATE"))
             return ["OPERATE_DATE"];
 
