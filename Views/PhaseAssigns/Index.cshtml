@@ -112,6 +112,8 @@ thead .sticky-col { z-index: 5; }
 
 .dragging-row { opacity: .65; }
 .sortable-ghost { opacity: .35; }
+.assign-drag-handle { cursor: grab; padding: .25rem; touch-action: none; }
+.assign-drag-handle:active { cursor: grabbing; }
 
 /* Keep light-surface copy independent of theme text colors. */
 html body main.route-controller-phaseassigns :is(.assign-filter-form, .assign-period-group) {
@@ -799,6 +801,7 @@ html body main.route-controller-phaseassigns :is(
     </style>
 
     @* Card layout for assign records *@
+    var canReorderCards = CanMenu("PhaseAssigns.Edit");
     var groups = Model
         .GroupBy(a => GetPhasePeriod(a))
         .OrderBy(group => group.Key.Phase ?? int.MaxValue)
@@ -809,7 +812,7 @@ html body main.route-controller-phaseassigns :is(
     }
     else
     {
-        <div class="assign-card-list" id="phase-assignments">
+        <div class="assign-card-list" id="phase-assignments" data-project-id="@selectedProjectId" data-reorder-url="@Url.Action("ReorderGroup")">
         @foreach (var group in groups)
         {
             var row = 1;
@@ -821,6 +824,7 @@ html body main.route-controller-phaseassigns :is(
                 : phaseOrder.HasValue ? $"ส่วนที่ {phaseOrder}"
                 : periodOrder.HasValue ? $"งวดที่ {periodOrder}"
                 : "ไม่ระบุส่วนและงวดงาน";
+            var canReorderGroup = canReorderCards && orderedCards.Count > 1;
             <section class="assign-period-group">
             <h2 class="assign-period-heading">
                 @heading
@@ -841,7 +845,7 @@ html body main.route-controller-phaseassigns :is(
                     }
                 }
             </h2>
-            <div class="assign-card-list">
+            <div class="assign-card-list" data-reorder-group="@(canReorderGroup ? "true" : null)">
             @foreach (var a in orderedCards)
             {
             var lastLog = a.Logs?.OrderByDescending(l => l.RoundNo).FirstOrDefault();
@@ -868,7 +872,13 @@ html body main.route-controller-phaseassigns :is(
             <div class="assign-card" data-assign-id="@a.AssignId">
                 <header class="assign-title-line">
 
-                    <span class="assign-card-index">#@row</span>
+                    <span class="assign-card-index">
+                        @if (canReorderGroup)
+                        {
+                            <span class="assign-drag-handle" title="ลากเพื่อสลับการ์ดในงวดงาน" aria-hidden="true">⠿</span>
+                        }
+                        #@row
+                    </span>
                     <span class="assign-card-person">
                         <img class="pt-owner-avatar"
                              src="@ProfileImage(a.Employee)"
@@ -1042,6 +1052,12 @@ else
 <form id="antiForgeryForm" method="post" style="display:none;">@Html.AntiForgeryToken()</form>
 
 @section Scripts{
+@if (CanMenu("PhaseAssigns.Edit") && selectedProjectId.HasValue)
+{
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+    <script src="~/js/phase-assign-reorder.js" asp-append-version="true" defer></script>
+}
+
 <script>
 document.addEventListener("DOMContentLoaded", function () {
     const form = document.getElementById("filterForm");

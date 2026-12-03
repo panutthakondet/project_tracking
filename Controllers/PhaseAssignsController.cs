@@ -1141,6 +1141,41 @@ namespace ProjectTracking.Controllers
         // =====================================================
         // REORDER (Drag & Drop -> Persist to phase_sort)
         // =====================================================
+        public sealed record ReorderGroupRequest(int ProjectId, int[] AssignIds);
+
+        [HttpPost, ValidateAntiForgeryToken]
+        [RequireMenu("PhaseAssigns.Edit")]
+        public async Task<IActionResult> ReorderGroup([FromBody] ReorderGroupRequest? request, CancellationToken ct)
+        {
+            if (request?.AssignIds is not { Length: >= 2 } ids || ids.Distinct().Count() != ids.Length)
+                return BadRequest();
+
+            var rows = await (from assignment in _context.PhaseAssigns
+                              join phase in _context.ProjectPhases on assignment.PhaseId equals phase.PhaseId
+                              where phase.ProjectId == request.ProjectId
+                              orderby assignment.PhaseSort ?? int.MaxValue, assignment.AssignId
+                              select new { Assignment = assignment, Phase = phase.PhaseOrder, Period = phase.PeriodOrder })
+                .ToListAsync(ct);
+            var byId = rows.ToDictionary(row => row.Assignment.AssignId);
+            if (!byId.TryGetValue(ids[0], out var first) || ids.Any(id =>
+                    !byId.TryGetValue(id, out var row) || (row.Phase, row.Period) != (first.Phase, first.Period)))
+                return BadRequest();
+
+            // Replace only the slots shown in the filtered list, preserving the relative order of all other cards.
+            var selected = ids.ToHashSet();
+            var next = 0;
+            for (var index = 0; index < rows.Count; index++)
+            {
+                var assignment = rows[index].Assignment;
+                if (selected.Contains(assignment.AssignId))
+                    assignment = byId[ids[next++]].Assignment;
+                assignment.PhaseSort = index + 1;
+            }
+
+            await _context.SaveChangesAsync(ct);
+            return NoContent();
+        }
+
         public sealed class ReorderRequest
         {
             [JsonPropertyName("phaseId")]
