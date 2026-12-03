@@ -179,9 +179,13 @@
 
 .sync-metrics > div {
     padding: .7rem .85rem;
-    background: var(--sync-soft);
+    background: color-mix(in srgb, var(--sync-metric-color) 13%, var(--sync-surface));
+    border: 1px solid color-mix(in srgb, var(--sync-metric-color) 42%, var(--sync-surface));
     border-radius: .65rem;
 }
+.sync-metric-total { --sync-metric-color: var(--pt-accent, #0f766e); }
+.sync-metric-matching { --sync-metric-color: var(--bs-success, #198754); }
+.sync-metric-different { --sync-metric-color: var(--bs-danger, #dc3545); }
 
 .sync-metrics dd { font-size: 1.35rem; font-weight: 700; margin: 0; }
 .sync-history-list { list-style: none; padding: 0; margin: 0; }
