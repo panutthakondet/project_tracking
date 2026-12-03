@@ -195,28 +195,28 @@
                         <div class="work-entry work-note @(cooperativeEnd ? "cooperative-end" : "")" role="listitem">
                             <div><strong>ลำดับ :</strong> @(index + 1)</div>
                             <div><strong>สหกรณ์ / โครงการ :</strong> @item.ProjectName</div>
+                            <div><strong>งวดงาน :</strong> @item.Title</div>
+                            <div><strong>สถานะ :</strong> <span class="work-status status-@StatusTone(string.IsNullOrWhiteSpace(item.StatusCode) ? item.Status : item.StatusCode)">@item.Status</span></div>
                             <div><strong>ผู้รับผิดชอบ :</strong> @(string.IsNullOrWhiteSpace(item.OwnerName) ? "ยังไม่ระบุ" : item.OwnerName)</div>
                             <div>
-                                <strong>กำหนดเริ่ม–สิ้นสุด :</strong> @DateText(item.StartDate) ถึง @DateText(item.EndDate)
+                                <strong>กำหนดแผนงาน–สิ้นสุด :</strong> @DateText(item.StartDate) ถึง @DateText(item.EndDate)
                                 @if (item.EndDate?.Date < Model.GeneratedAt.Date)
                                 {
                                     <span class="late">เกินกำหนด @((Model.GeneratedAt.Date - item.EndDate.Value.Date).Days) วัน</span>
                                 }
                             </div>
-                            <div><strong>สถานะ :</strong> <span class="work-status status-@StatusTone(string.IsNullOrWhiteSpace(item.StatusCode) ? item.Status : item.StatusCode)">@item.Status</span></div>
-                            @if (!string.IsNullOrWhiteSpace(item.Responsibility))
-                            {
-                                <div><strong>งานที่รับผิดชอบ :</strong> <span class="work-note-text">@item.Responsibility</span></div>
-                            }
-                            <div><strong>งวดงาน :</strong> @item.Title</div>
-                            @if (!string.IsNullOrWhiteSpace(ProjectTracking.Services.ProjectRichText.PlainText(item.WorkDetail)))
-                            {
-                                <div><strong>รายละเอียดงาน :</strong> @Html.Raw(ProjectTracking.Services.ProjectRichText.ToHtml(item.WorkDetail, includeFontSize: false, lineBreakSeparator: " / "))</div>
-                            }
                             <div><span class="period-deadline @(item.PeriodEndDate?.Date < Model.GeneratedAt.Date ? "is-overdue" : "")">กำหนดส่งงวด : @DateText(item.PeriodEndDate)</span></div>
                             @if (!string.IsNullOrWhiteSpace(item.PeriodNote))
                             {
                                 <div><strong>หมายเหตุในงวดงาน :</strong> <span class="work-note-text">@item.PeriodNote</span></div>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(item.Responsibility))
+                            {
+                                <div><strong>งานที่รับผิดชอบ :</strong> <span class="work-note-text">@item.Responsibility</span></div>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(ProjectTracking.Services.ProjectRichText.PlainText(item.WorkDetail)))
+                            {
+                                <div><strong>รายละเอียดงาน :</strong> @Html.Raw(ProjectTracking.Services.ProjectRichText.ToHtml(item.WorkDetail, includeFontSize: false, lineBreakSeparator: " / "))</div>
                             }
                         </div>
                     }
