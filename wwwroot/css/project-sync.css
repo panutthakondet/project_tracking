@@ -72,29 +72,26 @@
 }
 #sync-structure thead th { vertical-align: middle; }
 #sync-structure :is(th, td) { padding: .55rem .75rem; }
-#sync-structure tbody :is(th[scope="row"], td) {
-    font-size: var(--sync-pair-value-font-size);
-}
-#sync-structure tbody th[scope="row"] {
-    font-weight: 500;
-}
 #sync-structure .sync-oracle-cell {
     --pt-control-font-size: var(--sync-pair-value-font-size);
 }
-#sync-structure .sync-oracle-cell :is(.pt-search-select__input, .pt-search-select__option) {
+#sync-structure tbody :is(th[scope="row"], td, .sync-field-picker, .sync-field-picker summary, .sync-picker-options label,
+    .form-select, .pt-search-select__input, .pt-search-select__option),
+#sync-structure .pt-search-select__input::placeholder {
+    font-family: var(--pt-font-family, inherit) !important;
     font-size: var(--sync-pair-value-font-size) !important;
+    font-weight: 500 !important;
+    line-height: 1.35 !important;
 }
 #sync-structure .form-select {
     min-width: 0;
     max-width: 100%;
     min-height: 2.5rem;
-    font-size: var(--sync-pair-value-font-size);
     text-overflow: ellipsis;
 }
 #sync-structure .sync-field-picker {
     border: 1px solid var(--sync-line);
     border-radius: .55rem;
-    font-size: inherit;
     background: var(--sync-surface);
 }
 #sync-structure .sync-field-picker > summary {

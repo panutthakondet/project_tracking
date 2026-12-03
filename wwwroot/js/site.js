@@ -419,8 +419,8 @@
     };
 
     document.addEventListener("DOMContentLoaded", function () {
-        if (document.querySelector("main.route-controller-projects.route-action-index")) {
-            // คืนค่าตัวกรองและสร้างช่องค้นหาให้เสร็จในรอบเดียว ก่อนเปิดแสดงหน้า Projects
+        if (document.querySelector("main.route-controller-projects.route-action-index, #sync-structure")) {
+            // Initialize searchable dropdowns before yielding to the next render.
             initProjectDropdowns(document);
             document.dispatchEvent(new Event("projecttracking:dropdowns-ready"));
         } else {
