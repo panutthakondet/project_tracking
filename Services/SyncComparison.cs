@@ -5,7 +5,10 @@ using System.Text.RegularExpressions;
 namespace ProjectTracking.Services;
 
 public sealed record SyncObject(string Name, Dictionary<string, string> Columns, string[]? PrimaryKey = null);
-public sealed record SyncPair(int Maria, int Oracle, string? SumColumns);
+public sealed record SyncPair(int Maria, int Oracle, string? SumColumns)
+{
+    public string? DataPackDateColumn { get; init; }
+}
 public sealed record SyncMetric(string Table, string Metric, decimal? Maria, decimal? Oracle, string Status);
 public sealed record SyncDraft(SyncObject[] Maria, SyncObject[] Oracle);
 public sealed record SyncResult(SyncPair[] Pairs, SyncMetric[] Metrics);
@@ -121,6 +124,20 @@ public static class SyncComparison
             .Select(pair => (pair.Maria.Name, Columns: DataPackDateColumns(pair.Maria, pair.Oracle)))
             .Where(pair => pair.Columns.Length > 0)
             .ToDictionary(pair => pair.Name, pair => pair.Columns, StringComparer.OrdinalIgnoreCase);
+
+    public static SyncPair[] ApplyDataPackDateChoices(SyncDraft draft, SyncPair[] pairs,
+        IReadOnlyDictionary<string, string>? choices) =>
+        GetPairs(draft, pairs).Select(item =>
+        {
+            if (choices == null || !choices.TryGetValue(item.Maria.Name, out var choice))
+                return item.Pair;
+
+            var column = string.IsNullOrWhiteSpace(choice) ? null :
+                DataPackDateColumns(item.Maria, item.Oracle)
+                    .FirstOrDefault(option => string.Equals(option, choice, StringComparison.OrdinalIgnoreCase))
+                ?? throw new FormatException($"คอลัมน์วันที่ที่เลือกสำหรับตาราง {item.Maria.Name} ไม่ถูกต้อง");
+            return item.Pair with { DataPackDateColumn = column };
+        }).ToArray();
 
     public static string MakeDataPack(SyncDraft draft, SyncPair[] pairs,
         IReadOnlyDictionary<string, string>? dateColumns = null)

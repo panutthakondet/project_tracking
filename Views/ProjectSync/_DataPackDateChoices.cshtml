@@ -1,11 +1,11 @@
-@model Dictionary<string, string[]>
+@model (Dictionary<string, string[]> Choices, Dictionary<string, string?> Saved, string SaveOperation)
 
-@if (Model.Count > 0)
+@if (Model.Choices.Count > 0)
 {
     <fieldset class="mb-3">
         <legend class="fs-6 fw-semibold">คอลัมน์วันที่สำหรับ SQL Pack Data</legend>
         <div class="sync-inputs">
-            @foreach (var (table, columns) in Model)
+            @foreach (var (table, columns) in Model.Choices)
             {
                 <label>
                     @table
@@ -13,11 +13,14 @@
                         <option value="">ทั้งตาราง (ไม่กรองวันที่)</option>
                         @foreach (var column in columns)
                         {
-                            <option value="@column">@column</option>
+                            <option value="@column" selected="@(string.Equals(Model.Saved.GetValueOrDefault(table), column, StringComparison.OrdinalIgnoreCase))">@column</option>
                         }
                     </select>
                 </label>
             }
         </div>
+        <button type="submit" class="btn btn-outline-primary mt-2" name="operation" value="@Model.SaveOperation" formnovalidate>
+            บันทึกคอลัมน์วันที่
+        </button>
     </fieldset>
 }

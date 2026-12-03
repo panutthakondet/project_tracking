@@ -8,6 +8,9 @@
     var draft = Model == null ? null : JsonSerializer.Deserialize<SyncDraft>(Model.StructureJson);
     var result = Model?.ResultJson == null ? null : JsonSerializer.Deserialize<SyncResult>(Model.ResultJson);
     var plan = Model?.PlanJson == null ? null : JsonSerializer.Deserialize<SyncPair[]>(Model.PlanJson);
+    var savedDates = draft == null || plan == null ? new Dictionary<string, string?>() :
+        plan.ToDictionary(pair => draft.Maria[pair.Maria].Name, pair => pair.DataPackDateColumn, StringComparer.OrdinalIgnoreCase);
+    var dateSavedSection = TempData["SyncDateChoicesSaved"] as string;
     bool editPairs = ViewBag.EditPairs == true;
     bool canChangePairs = plan == null || editPairs;
     var history = (List<ProjectSyncRun>)ViewBag.History;
@@ -63,6 +66,10 @@
         : draft.Maria.Select(item => SyncComparison.Suggest(item, draft.Oracle)).ToHashSet();
     var unmatchedOracle = draft.Oracle.Where((_, index) => !selectedOracle.Contains(index)).Select(item => item.Name).ToArray();
     <section class="sync-panel" id="sync-setup">
+        @if (dateSavedSection == "sync-setup")
+        {
+            <div class="alert alert-success" role="status">บันทึกคอลัมน์วันที่ของรอบนี้แล้ว</div>
+        }
         <div class="sync-panel-heading">
             <div>
                 <h2>จับคู่ตาราง · รอบ #@Model.RoundNumber</h2>
@@ -125,7 +132,7 @@
             </details>
             @if (!canChangePairs && plan != null)
             {
-                <partial name="_DataPackDateChoices" model="SyncComparison.DataPackDateChoices(draft, plan)" />
+                <partial name="_DataPackDateChoices" model="@((SyncComparison.DataPackDateChoices(draft, plan), savedDates, "save-data-pack-dates"))" />
             }
             <div class="sync-action-bar">
                 @if (canChangePairs)
@@ -171,11 +178,15 @@
     var summary = SyncComparison.SummarizeTables(visibleMetrics);
     var differentTables = SyncComparison.TablesWithDifferences(result.Metrics);
     <section class="sync-panel" id="sync-result">
+        @if (dateSavedSection == "sync-result")
+        {
+            <div class="alert alert-success" role="status">บันทึกคอลัมน์วันที่ของรอบนี้แล้ว</div>
+        }
         <h2>ผลเปรียบเทียบข้อมูล</h2>
         @if (draft != null && differentTables.Count > 0)
         {
             <form asp-action="Process" asp-route-projectId="@projectId" asp-route-runId="@(Model!.Id)" method="post" class="mb-3">
-                <partial name="_DataPackDateChoices" model="SyncComparison.DataPackDateChoices(draft, result.Pairs, differentTables)" />
+                <partial name="_DataPackDateChoices" model="@((SyncComparison.DataPackDateChoices(draft, result.Pairs, differentTables), savedDates, "save-difference-pack-dates"))" />
                 <button type="submit" class="btn btn-outline-primary" name="operation" value="difference-data-pack" data-loading="off">
                     ดาวน์โหลด SQL Pack Data เฉพาะตารางที่มีผลต่าง
                 </button>

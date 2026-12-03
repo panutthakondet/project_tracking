@@ -85,7 +85,7 @@ public sealed class ProjectSyncController(AppDbContext db) : BaseController
     {
         var run = await db.Set<ProjectSyncRun>().FirstOrDefaultAsync(r => r.ProjectId == projectId && r.Id == runId, ct);
         if (run == null) return NotFound();
-        if (operation is not ("plan" or "edit-plan" or "oracle" or "mariadb" or "data-pack" or "difference-data-pack" or "compare" or "compare-again")) return BadRequest();
+        if (operation is not ("plan" or "edit-plan" or "oracle" or "mariadb" or "data-pack" or "difference-data-pack" or "save-data-pack-dates" or "save-difference-pack-dates" or "compare" or "compare-again")) return BadRequest();
         try
         {
             if (!ModelState.IsValid) throw new FormatException("ข้อมูลที่ส่งมาไม่ถูกต้อง");
@@ -97,17 +97,27 @@ public sealed class ProjectSyncController(AppDbContext db) : BaseController
             var selected = operation is "plan" or "edit-plan"
                 ? pairs.Where(pair => pair.Oracle >= 0).ToArray()
                 : plan!;
-            if (operation == "data-pack")
+            if (operation is "save-data-pack-dates" or "save-difference-pack-dates" or "data-pack" or "difference-data-pack")
             {
-                return File(Encoding.UTF8.GetBytes(SyncComparison.MakeDataPack(draft, selected, dateColumns)),
-                    "application/octet-stream", $"sync-{runId}-data-pack.sql");
-            }
-            if (operation == "difference-data-pack")
-            {
+                var datePlan = SyncComparison.ApplyDataPackDateChoices(draft, selected, dateColumns);
+                if (operation is "save-data-pack-dates" or "save-difference-pack-dates")
+                {
+                    run.PlanJson = JsonSerializer.Serialize(datePlan);
+                    await db.SaveChangesAsync(ct);
+                    var section = operation == "save-difference-pack-dates" ? "sync-result" : "sync-setup";
+                    TempData["SyncDateChoicesSaved"] = section;
+                    return RedirectToAction(nameof(Index), controllerName: null, routeValues: new { projectId, runId }, fragment: section);
+                }
+
+                var exportDates = datePlan.ToDictionary(pair => draft.Maria[pair.Maria].Name,
+                    pair => pair.DataPackDateColumn ?? "", StringComparer.OrdinalIgnoreCase);
+                if (operation == "data-pack")
+                    return File(Encoding.UTF8.GetBytes(SyncComparison.MakeDataPack(draft, selected, exportDates)),
+                        "application/octet-stream", $"sync-{runId}-data-pack.sql");
+
                 if (saved == null)
                     throw new FormatException("กรุณาบันทึกผลเปรียบเทียบก่อนดาวน์โหลด SQL Pack Data เฉพาะตารางที่มีผลต่าง");
-
-                return File(Encoding.UTF8.GetBytes(SyncComparison.MakeDifferenceDataPack(draft, saved, dateColumns)),
+                return File(Encoding.UTF8.GetBytes(SyncComparison.MakeDifferenceDataPack(draft, saved, exportDates)),
                     "application/octet-stream", $"sync-{runId}-difference-data-pack.sql");
             }
             var sql = SyncComparison.MakeSql(draft, selected);
@@ -164,7 +174,12 @@ public sealed class ProjectSyncController(AppDbContext db) : BaseController
         }
         catch (Exception ex) when (ex is FormatException or Microsoft.VisualBasic.FileIO.MalformedLineException or DbUpdateConcurrencyException)
         {
-            TempData["SyncError"] = ex is FormatException ? ex.Message : "อ่าน CSV ไม่ได้ หรือรอบนี้ถูกบันทึกแล้ว";
+            TempData["SyncError"] = ex switch
+            {
+                FormatException => ex.Message,
+                DbUpdateConcurrencyException => "รอบนี้ถูกแก้ไขพร้อมกัน กรุณาลองอีกครั้ง",
+                _ => "อ่าน CSV ไม่ได้"
+            };
         }
         return RedirectToAction(nameof(Index), new { projectId, runId, edit = operation == "edit-plan" });
     }
