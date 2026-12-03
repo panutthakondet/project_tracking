@@ -72,6 +72,9 @@
 }
 #sync-structure thead th { vertical-align: middle; }
 #sync-structure :is(th, td) { padding: .55rem .75rem; }
+#sync-structure tbody th[scope="row"] {
+    --sync-pair-value-font-size: .875rem;
+}
 #sync-structure .sync-oracle-cell {
     --pt-control-font-size: var(--sync-pair-value-font-size);
 }
