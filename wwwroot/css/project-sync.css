@@ -66,32 +66,35 @@
 .sync-panel .table thead th { background: var(--sync-soft); }
 .sync-panel .table :is(th, td) { padding: .65rem .8rem; overflow-wrap: anywhere; }
 .sync-panel #sync-structure {
-    --sync-table-name-font-size: .8rem;
+    --sync-pair-value-font-size: .8rem;
     min-width: 60rem;
     table-layout: fixed;
 }
 #sync-structure thead th { vertical-align: middle; }
 #sync-structure :is(th, td) { padding: .55rem .75rem; }
+#sync-structure tbody :is(th[scope="row"], td) {
+    font-size: var(--sync-pair-value-font-size);
+}
 #sync-structure tbody th[scope="row"] {
-    font-size: var(--sync-table-name-font-size);
+    font-weight: 500;
 }
 #sync-structure .sync-oracle-cell {
-    --pt-control-font-size: var(--sync-table-name-font-size);
+    --pt-control-font-size: var(--sync-pair-value-font-size);
 }
 #sync-structure .sync-oracle-cell :is(.pt-search-select__input, .pt-search-select__option) {
-    font-size: var(--sync-table-name-font-size) !important;
+    font-size: var(--sync-pair-value-font-size) !important;
 }
 #sync-structure .form-select {
     min-width: 0;
     max-width: 100%;
     min-height: 2.5rem;
-    font-size: var(--sync-table-name-font-size);
+    font-size: var(--sync-pair-value-font-size);
     text-overflow: ellipsis;
 }
 #sync-structure .sync-field-picker {
     border: 1px solid var(--sync-line);
     border-radius: .55rem;
-    font-size: .875rem;
+    font-size: inherit;
     background: var(--sync-surface);
 }
 #sync-structure .sync-field-picker > summary {
