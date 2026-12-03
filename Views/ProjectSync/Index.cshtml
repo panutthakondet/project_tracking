@@ -100,7 +100,7 @@
                             <tr data-sum-candidates="@(canChangePairs ? JsonSerializer.Serialize(SyncComparison.Sums(mariaObject, mariaObject)) : null)"
                                 data-date-candidates="@(canChangePairs ? JsonSerializer.Serialize(SyncComparison.MariaDateColumns(mariaObject)) : null)">
                                 <th scope="row">@mariaObject.Name</th>
-                                <td>
+                                <td class="sync-oracle-cell">
                                     <input type="hidden" name="pairs[@index].Maria" value="@index" />
                                     <select class="form-select" data-sync-oracle name="pairs[@index].Oracle" aria-label="Oracle สำหรับ @mariaObject.Name" disabled="@(!canChangePairs)">
                                         <option value="-1" selected="@(selection < 0)">ไม่เลือก</option>

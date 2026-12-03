@@ -75,8 +75,13 @@
 #sync-structure tbody th[scope="row"] {
     font-size: var(--sync-table-name-font-size);
 }
-#sync-structure .form-select {
+#sync-structure .sync-oracle-cell {
     --pt-control-font-size: var(--sync-table-name-font-size);
+}
+#sync-structure .sync-oracle-cell :is(.pt-search-select__input, .pt-search-select__option) {
+    font-size: var(--sync-table-name-font-size) !important;
+}
+#sync-structure .form-select {
     min-width: 0;
     max-width: 100%;
     min-height: 2.5rem;
