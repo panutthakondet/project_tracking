@@ -123,6 +123,10 @@
                     </table>
                 </div>
             </details>
+            @if (!canChangePairs && plan != null)
+            {
+                <partial name="_DataPackDateChoices" model="SyncComparison.DataPackDateChoices(draft, plan)" />
+            }
             <div class="sync-action-bar">
                 @if (canChangePairs)
                 {
@@ -165,11 +169,13 @@
 {
     var visibleMetrics = result.Metrics.Where(metric => !metric.Metric.StartsWith("NON_NULL:", StringComparison.OrdinalIgnoreCase));
     var summary = SyncComparison.SummarizeTables(visibleMetrics);
+    var differentTables = SyncComparison.TablesWithDifferences(result.Metrics);
     <section class="sync-panel" id="sync-result">
         <h2>ผลเปรียบเทียบข้อมูล</h2>
-        @if (SyncComparison.TablesWithDifferences(result.Metrics).Count > 0)
+        @if (draft != null && differentTables.Count > 0)
         {
             <form asp-action="Process" asp-route-projectId="@projectId" asp-route-runId="@(Model!.Id)" method="post" class="mb-3">
+                <partial name="_DataPackDateChoices" model="SyncComparison.DataPackDateChoices(draft, result.Pairs, differentTables)" />
                 <button type="submit" class="btn btn-outline-primary" name="operation" value="difference-data-pack" data-loading="off">
                     ดาวน์โหลด SQL Pack Data เฉพาะตารางที่มีผลต่าง
                 </button>

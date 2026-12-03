@@ -81,7 +81,7 @@ public sealed class ProjectSyncController(AppDbContext db) : BaseController
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Process(int projectId, int runId, string operation,
-        List<SyncPair> pairs, IFormFile? maria, IFormFile? oracle, CancellationToken ct)
+        List<SyncPair> pairs, [FromForm] Dictionary<string, string>? dateColumns, IFormFile? maria, IFormFile? oracle, CancellationToken ct)
     {
         var run = await db.Set<ProjectSyncRun>().FirstOrDefaultAsync(r => r.ProjectId == projectId && r.Id == runId, ct);
         if (run == null) return NotFound();
@@ -99,7 +99,7 @@ public sealed class ProjectSyncController(AppDbContext db) : BaseController
                 : plan!;
             if (operation == "data-pack")
             {
-                return File(Encoding.UTF8.GetBytes(SyncComparison.MakeDataPack(draft, selected)),
+                return File(Encoding.UTF8.GetBytes(SyncComparison.MakeDataPack(draft, selected, dateColumns)),
                     "application/octet-stream", $"sync-{runId}-data-pack.sql");
             }
             if (operation == "difference-data-pack")
@@ -107,7 +107,7 @@ public sealed class ProjectSyncController(AppDbContext db) : BaseController
                 if (saved == null)
                     throw new FormatException("กรุณาบันทึกผลเปรียบเทียบก่อนดาวน์โหลด SQL Pack Data เฉพาะตารางที่มีผลต่าง");
 
-                return File(Encoding.UTF8.GetBytes(SyncComparison.MakeDifferenceDataPack(draft, saved)),
+                return File(Encoding.UTF8.GetBytes(SyncComparison.MakeDifferenceDataPack(draft, saved, dateColumns)),
                     "application/octet-stream", $"sync-{runId}-difference-data-pack.sql");
             }
             var sql = SyncComparison.MakeSql(draft, selected);

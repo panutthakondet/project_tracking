@@ -1,0 +1,23 @@
+@model Dictionary<string, string[]>
+
+@if (Model.Count > 0)
+{
+    <fieldset class="mb-3">
+        <legend class="fs-6 fw-semibold">คอลัมน์วันที่สำหรับ SQL Pack Data</legend>
+        <div class="sync-inputs">
+            @foreach (var (table, columns) in Model)
+            {
+                <label>
+                    @table
+                    <select class="form-select" name="dateColumns[@table]">
+                        <option value="">เลือกคอลัมน์วันที่</option>
+                        @foreach (var column in columns)
+                        {
+                            <option value="@column">@column</option>
+                        }
+                    </select>
+                </label>
+            }
+        </div>
+    </fieldset>
+}
