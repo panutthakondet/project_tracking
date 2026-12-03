@@ -22,6 +22,18 @@
 @section Styles {
     <link rel="stylesheet" href="~/css/project-sync.css" asp-append-version="true" />
 }
+<script>
+    (() => {
+        const startedAt = performance.now();
+        const finish = window.ProjectTrackingLoading?.show("กำลังโหลด ProjectSync…", { delay: 0 });
+        if (!finish) return;
+
+        window.addEventListener("DOMContentLoaded", () => {
+            const minimumVisibleTime = 250;
+            setTimeout(finish, Math.max(0, minimumVisibleTime - (performance.now() - startedAt)));
+        }, { once: true });
+    })();
+</script>
 <div class="sync-page">
 <header class="index-hero">
     <div class="index-hero__content">
@@ -81,12 +93,6 @@
               data-loading-message="@(canChangePairs ? "กำลังบันทึกคู่ตาราง…" : "กำลังอ่าน CSV และเปรียบเทียบข้อมูล…")" data-loading-delay="0">
             @if (canChangePairs)
             {
-                <script>
-                    (() => {
-                        const finish = window.ProjectTrackingLoading?.show("กำลังเตรียมรายการจับคู่ตาราง…");
-                        if (finish) window.addEventListener("DOMContentLoaded", finish, { once: true });
-                    })();
-                </script>
                 <template id="sync-oracle-options">
                     <option value="-1">ไม่เลือก</option>
                     @for (var oracleIndex = 0; oracleIndex < draft.Oracle.Length; oracleIndex++)
