@@ -99,12 +99,7 @@ public static class SyncComparison
 
     public static string MakeDataPack(SyncDraft draft, SyncPair[] pairs)
     {
-        var statements = new List<string>
-        {
-            "-- Oracle: run as a script in the schema containing the destination tables.",
-            "-- Each destination is replaced using only the primary-key columns defined in the MariaDB structure.",
-            "BEGIN"
-        };
+        var statements = new List<string>();
         foreach (var (_, maria, oracle) in GetPairs(draft, pairs))
         {
             var sourceColumns = oracle.Columns.Keys.ToDictionary(name => name, StringComparer.OrdinalIgnoreCase);
@@ -116,24 +111,28 @@ public static class SyncComparison
             if (missing.Length > 0)
                 throw new FormatException($"View {oracle.Name} ไม่มีคอลัมน์ Primary Key ของ {maria.Name} ครบ ({string.Join(", ", missing)})");
 
-            var target = QuoteOracle(maria.Name.ToUpperInvariant());
-            var source = string.Join(".", oracle.Name.Split('.').Select(QuoteOracle));
-            var insertColumns = string.Join(", ", primaryKey.Select(name => QuoteOracle(name.ToUpperInvariant())));
-            var selectColumns = string.Join(", ", primaryKey.Select(name => QuoteOracle(sourceColumns[name])));
-            statements.Add($"    DELETE FROM {target};");
-            statements.Add($"    INSERT INTO {target} ({insertColumns})");
-            statements.Add($"    SELECT {selectColumns} FROM {source};");
+            var target = DataPackIdentifier(maria.Name);
+            var sourceParts = oracle.Name.Split('.').Select(DataPackIdentifier).ToArray();
+            var source = sourceParts.Length == 2 && sourceParts[0] == "DBO"
+                ? sourceParts[1]
+                : string.Join(".", sourceParts);
+            var insertColumns = string.Join(", ", primaryKey.Select(DataPackIdentifier));
+            var selectColumns = string.Join(", ", primaryKey.Select(name => DataPackIdentifier(sourceColumns[name])));
+            statements.Add($"DELETE FROM {target};");
+            statements.Add($"INSERT INTO {target} ({insertColumns})");
+            statements.Add($"SELECT {selectColumns}");
+            statements.Add($"FROM {source};");
+            statements.Add("COMMIT;");
             statements.Add("");
         }
-        statements.AddRange(["    COMMIT;", "EXCEPTION", "    WHEN OTHERS THEN", "        ROLLBACK;", "        RAISE;", "END;", "/"]);
         return string.Join("\n", statements) + "\n";
     }
 
-    private static string QuoteOracle(string name)
+    private static string DataPackIdentifier(string name)
     {
         if (!Regex.IsMatch(name, $"^{Identifier}$"))
             throw new FormatException("ชื่อ Table, View หรือคอลัมน์ไม่ถูกต้อง");
-        return $"\"{name}\"";
+        return name.ToUpperInvariant();
     }
 
     private static IEnumerable<(SyncPair Pair, SyncObject Maria, SyncObject Oracle)> GetPairs(SyncDraft draft, SyncPair[] pairs)
