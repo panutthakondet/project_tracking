@@ -136,19 +136,14 @@ public static class SyncComparison
             var insertColumns = string.Join(", ", primaryKey.Select(DataPackIdentifier));
             var selectColumns = string.Join(", ", primaryKey.Select(name => DataPackIdentifier(sourceColumns[name])));
             var select = $"SELECT {selectColumns}\nFROM {source}";
-            var dateColumnName = sourceParts[^1] == "VM_LON_M_LOAN_CARD_DETAIL"
-                ? "LOAN_PAYMENT_DATE"
-                : "OPERATE_DATE";
-            if (sourceColumns.TryGetValue(dateColumnName, out var dateColumn))
+            var dateColumn = GetDataPackDateColumn(maria, oracle, sourceParts[^1], sourceColumns);
+            if (dateColumn != null)
             {
                 select += $"\nWHERE {source}.{DataPackIdentifier(dateColumn)} >= to_date('XX/XX/XXXX','dd/mm/yyyy')";
                 statements.Add($"DELETE FROM {target}\nWHERE ({insertColumns}) IN (\n{select}\n);");
             }
             else
             {
-                if (dateColumnName == "LOAN_PAYMENT_DATE")
-                    throw new FormatException($"View {oracle.Name} ไม่มีคอลัมน์ {dateColumnName} ในโครงสร้างของรอบนี้");
-
                 statements.Add($"DELETE FROM {target};");
             }
 
@@ -159,6 +154,26 @@ public static class SyncComparison
             statements.Add("");
         }
         return string.Join("\n", statements) + "\n";
+    }
+
+    private static string? GetDataPackDateColumn(SyncObject maria, SyncObject oracle, string viewName,
+        IReadOnlyDictionary<string, string> sourceColumns)
+    {
+        if (viewName == "VM_LON_M_LOAN_CARD_DETAIL")
+            return sourceColumns.GetValueOrDefault("LOAN_PAYMENT_DATE")
+                ?? throw new FormatException($"View {oracle.Name} ไม่มีคอลัมน์ LOAN_PAYMENT_DATE ในโครงสร้างของรอบนี้");
+
+        if (sourceColumns.TryGetValue("OPERATE_DATE", out var operateDate))
+            return operateDate;
+
+        var dateColumns = maria.Columns
+            .Where(column => string.Equals(column.Value, "DATE", StringComparison.OrdinalIgnoreCase)
+                && sourceColumns.ContainsKey(column.Key))
+            .Select(column => sourceColumns[column.Key]).ToArray();
+        if (dateColumns.Length > 1)
+            throw new FormatException($"ตาราง {maria.Name} มีคอลัมน์ DATE ที่ตรงกับ View หลายคอลัมน์ ({string.Join(", ", dateColumns)}) กรุณาระบุคอลัมน์วันที่ที่จะใช้กรอง");
+
+        return dateColumns.SingleOrDefault();
     }
 
     private static string DataPackIdentifier(string name)
