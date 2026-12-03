@@ -35,7 +35,7 @@
         .report { max-width:1440px; margin:auto; color:#000; }
         .actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:18px; }
         .filter { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-right:auto; }
-        button,select,.button { font:inherit; padding:8px 14px; border:1px solid #b6c6d8; border-radius:8px; background:white; color:#172b43; text-decoration:none; cursor:pointer; }
+        button,select,input[type=date],.button { font:inherit; padding:8px 14px; border:1px solid #b6c6d8; border-radius:8px; background:white; color:#172b43; text-decoration:none; cursor:pointer; }
         .pt-native-select-hidden {
             position: absolute !important;
             width: 1px !important;
@@ -191,6 +191,13 @@
                     <option value="@employee.EmpId" selected="@(Model.EmpId == employee.EmpId)">@employee.EmpName</option>
                 }
             </select>
+            @if (!Model.ProjectSummaryOnly)
+            {
+                <label for="weekStart">วันเริ่มสัปดาห์</label>
+                <input type="date" id="weekStart" name="weekStart"
+                       value="@Model.WeekStart.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                       onchange="this.form.submit()" />
+            }
         </form>
         <button type="button" class="primary" onclick="window.print()">พิมพ์ / บันทึก PDF</button>
         <a asp-action="Index" class="button">ศูนย์รายงาน</a>
@@ -226,7 +233,13 @@
                 {
                     var barWidth = (100d * block.Items.Count / chartMax).ToString("0.##", CultureInfo.InvariantCulture);
                     <a class="weekly-chart-row" href="#@block.Tone">
-                        <span class="weekly-chart-label">@block.Title</span>
+                        <span class="weekly-chart-label">
+                            @block.Title
+                            @if (block.Tone != "all")
+                            {
+                                <small>(@block.Period)</small>
+                            }
+                        </span>
                         <strong class="weekly-chart-count">@block.Items.Count.ToString("N0") งาน / @block.Items.Select(item => item.ProjectId).Distinct().Count().ToString("N0") โครงการ</strong>
                         <span class="weekly-chart-track" aria-hidden="true"><span class="weekly-chart-bar @block.Tone" style="width:@(barWidth)%"></span></span>
                     </a>

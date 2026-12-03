@@ -202,9 +202,9 @@ namespace ProjectTracking.Controllers
         }
 
         [RequireMenu("Reports.Executive")]
-        public async Task<IActionResult> Executive(int? departmentId, int? empId)
+        public async Task<IActionResult> Executive(int? departmentId, int? empId, DateTime? weekStart)
         {
-            return View(await BuildExecutiveReportAsync(departmentId, empId));
+            return View(await BuildExecutiveReportAsync(departmentId, empId, weekStart: weekStart));
         }
 
         [RequireMenu("Reports.Executive")]
@@ -1129,7 +1129,7 @@ namespace ProjectTracking.Controllers
                 && end >= reportStart.Date;
         }
 
-        private async Task<ExecutiveReportViewModel> BuildExecutiveReportAsync(int? departmentId, int? empId, bool projectSummaryOnly = false)
+        private async Task<ExecutiveReportViewModel> BuildExecutiveReportAsync(int? departmentId, int? empId, bool projectSummaryOnly = false, DateTime? weekStart = null)
         {
             var options = await GetDepartmentOptionsAsync();
             departmentId = ValidateDepartmentId(departmentId, options);
@@ -1208,7 +1208,7 @@ namespace ProjectTracking.Controllers
                     .FirstOrDefaultAsync()
                 : null;
             var report = ExecutiveWorkSchedule.Create(work, now, departmentId, options,
-                string.IsNullOrWhiteSpace(author?.Name) ? HttpContext.Session.GetString("Username") ?? "-" : author.Name);
+                string.IsNullOrWhiteSpace(author?.Name) ? HttpContext.Session.GetString("Username") ?? "-" : author.Name, weekStart);
             report.GeneratedByPosition = string.IsNullOrWhiteSpace(author?.Position) ? "ยังไม่ระบุตำแหน่ง" : author.Position;
             report.EmpId = empId;
             report.EmployeeOptions = employeeOptions;
