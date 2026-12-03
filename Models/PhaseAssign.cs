@@ -38,7 +38,8 @@ namespace ProjectTracking.Models
             ["Design"] = "งานออกแบบระบบ",
             ["Development"] = "งานพัฒนาระบบ",
             ["Testing"] = "งานทดสอบระบบ",
-            ["ProductionInstall"] = "ติดตั้งบนระบบจริง"
+            ["ProductionInstall"] = "ติดตั้งบนระบบจริง",
+            ["HardwareInstall"] = "การติดตั้งอุปกรณ์ฮาร์ดแวร์"
         };
 
         [Column("work_type", TypeName = "varchar(20)")]
