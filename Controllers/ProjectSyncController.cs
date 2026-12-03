@@ -85,7 +85,7 @@ public sealed class ProjectSyncController(AppDbContext db) : BaseController
     {
         var run = await db.Set<ProjectSyncRun>().FirstOrDefaultAsync(r => r.ProjectId == projectId && r.Id == runId, ct);
         if (run == null) return NotFound();
-        if (operation is not ("plan" or "edit-plan" or "oracle" or "mariadb" or "data-pack" or "difference-data-pack" or "save-data-pack-dates" or "save-difference-pack-dates" or "compare" or "compare-again")) return BadRequest();
+        if (operation is not ("plan" or "edit-plan" or "oracle" or "mariadb" or "data-pack" or "difference-data-pack" or "compare" or "compare-again")) return BadRequest();
         try
         {
             if (!ModelState.IsValid) throw new FormatException("ข้อมูลที่ส่งมาไม่ถูกต้อง");
@@ -97,19 +97,9 @@ public sealed class ProjectSyncController(AppDbContext db) : BaseController
             var selected = operation is "plan" or "edit-plan"
                 ? pairs.Where(pair => pair.Oracle >= 0).ToArray()
                 : plan!;
-            if (operation is "save-data-pack-dates" or "save-difference-pack-dates" or "data-pack" or "difference-data-pack")
+            if (operation is "data-pack" or "difference-data-pack")
             {
-                var datePlan = SyncComparison.ApplyDataPackDateChoices(draft, selected, dateColumns);
-                if (operation is "save-data-pack-dates" or "save-difference-pack-dates")
-                {
-                    run.PlanJson = JsonSerializer.Serialize(datePlan);
-                    await db.SaveChangesAsync(ct);
-                    var section = operation == "save-difference-pack-dates" ? "sync-result" : "sync-setup";
-                    TempData["SyncDateChoicesSaved"] = section;
-                    return RedirectToAction(nameof(Index), controllerName: null, routeValues: new { projectId, runId }, fragment: section);
-                }
-
-                var exportDates = datePlan.ToDictionary(pair => draft.Maria[pair.Maria].Name,
+                var exportDates = selected.ToDictionary(pair => draft.Maria[pair.Maria].Name,
                     pair => pair.DataPackDateColumn ?? "", StringComparer.OrdinalIgnoreCase);
                 if (operation == "data-pack")
                     return File(Encoding.UTF8.GetBytes(SyncComparison.MakeDataPack(draft, selected, exportDates)),
@@ -123,8 +113,11 @@ public sealed class ProjectSyncController(AppDbContext db) : BaseController
             var sql = SyncComparison.MakeSql(draft, selected);
             if (operation is "plan" or "edit-plan")
             {
+                selected = SyncComparison.ApplyDataPackDateChoices(draft, selected, dateColumns);
                 var destination = run;
-                if (saved != null)
+                if (saved != null && !selected.OrderBy(pair => pair.Maria)
+                    .Select(pair => pair with { DataPackDateColumn = null })
+                    .SequenceEqual(plan!.OrderBy(pair => pair.Maria).Select(pair => pair with { DataPackDateColumn = null })))
                 {
                     destination = new ProjectSyncRun
                     {

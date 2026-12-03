@@ -118,13 +118,6 @@ public static class SyncComparison
         return MakeDataPack(draft, pairs, dateColumns);
     }
 
-    public static Dictionary<string, string[]> DataPackDateChoices(SyncDraft draft, SyncPair[] pairs,
-        IReadOnlySet<string>? tables = null) =>
-        GetPairs(draft, pairs).Where(pair => tables == null || tables.Contains(pair.Maria.Name))
-            .Select(pair => (pair.Maria.Name, Columns: DataPackDateColumns(pair.Maria, pair.Oracle)))
-            .Where(pair => pair.Columns.Length > 0)
-            .ToDictionary(pair => pair.Name, pair => pair.Columns, StringComparer.OrdinalIgnoreCase);
-
     public static SyncPair[] ApplyDataPackDateChoices(SyncDraft draft, SyncPair[] pairs,
         IReadOnlyDictionary<string, string>? choices) =>
         GetPairs(draft, pairs).Select(item =>
@@ -186,21 +179,23 @@ public static class SyncComparison
         return string.Join("\n", statements) + "\n";
     }
 
-    private static string[] DataPackDateColumns(SyncObject maria, SyncObject oracle)
+    public static string? PreferredDataPackDateColumn(SyncObject oracle)
     {
-        var sourceColumns = oracle.Columns.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var columns = oracle.Columns.Keys;
         if (string.Equals(oracle.Name.Split('.')[^1], "VM_LON_M_LOAN_CARD_DETAIL", StringComparison.OrdinalIgnoreCase)
-            && sourceColumns.Contains("LOAN_PAYMENT_DATE"))
-            return ["LOAN_PAYMENT_DATE"];
+            && columns.Contains("LOAN_PAYMENT_DATE", StringComparer.OrdinalIgnoreCase))
+            return "LOAN_PAYMENT_DATE";
 
-        if (sourceColumns.Contains("OPERATE_DATE"))
-            return ["OPERATE_DATE"];
-
-        return maria.Columns
-            .Where(column => string.Equals(column.Value, "DATE", StringComparison.OrdinalIgnoreCase)
-                && sourceColumns.Contains(column.Key))
-            .Select(column => column.Key).ToArray();
+        return columns.Contains("OPERATE_DATE", StringComparer.OrdinalIgnoreCase) ? "OPERATE_DATE" : null;
     }
+
+    public static IEnumerable<string> MariaDateColumns(SyncObject maria) =>
+        maria.Columns.Where(column => string.Equals(column.Value, "DATE", StringComparison.OrdinalIgnoreCase))
+            .Select(column => column.Key);
+
+    private static string[] DataPackDateColumns(SyncObject maria, SyncObject oracle) =>
+        PreferredDataPackDateColumn(oracle) is { } preferred ? [preferred] :
+        MariaDateColumns(maria).Intersect(oracle.Columns.Keys, StringComparer.OrdinalIgnoreCase).ToArray();
 
     private static string DataPackIdentifier(string name)
     {

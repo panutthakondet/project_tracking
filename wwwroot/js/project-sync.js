@@ -5,6 +5,8 @@
     const oracleColumns = JSON.parse(table.dataset.oracleColumns)
         .map(columns => new Set(columns.map(column => column.toUpperCase())));
 
+    const preferredDates = JSON.parse(table.dataset.oraclePreferredDates);
+
     for (const row of table.querySelectorAll("[data-sum-candidates]")) {
         const oracle = row.querySelector("[data-sync-oracle]");
         const value = row.querySelector("[data-sum-value]");
@@ -13,6 +15,21 @@
         const empty = row.querySelector("[data-sum-empty]");
         const count = row.querySelector("[data-sum-count]");
         const candidates = JSON.parse(row.dataset.sumCandidates);
+        const date = row.querySelector("[data-sync-date]");
+        const dateCandidates = JSON.parse(row.dataset.dateCandidates);
+        let chosenDate = date.dataset.savedDate ?? "";
+
+        function renderDateOptions(columns, oracleIndex) {
+            const preferred = preferredDates[oracleIndex];
+            const available = preferred ? [preferred] :
+                dateCandidates.filter(column => columns?.has(column.toUpperCase()));
+            const matched = available.find(column => column.toUpperCase() === chosenDate.toUpperCase());
+            date.replaceChildren(new Option("ทั้งตาราง (ไม่กรองวันที่)", ""),
+                ...available.map(column => new Option(column, column)));
+            date.value = matched ?? "";
+            chosenDate = date.value;
+            date.disabled = available.length === 0;
+        }
 
         function updateSelection() {
             const selected = Array.from(options.querySelectorAll("input:checked"), input => input.value);
@@ -21,7 +38,9 @@
         }
 
         function renderOptions() {
-            const columns = oracleColumns[Number(oracle.value)];
+            const oracleIndex = Number(oracle.value);
+            const columns = oracleColumns[oracleIndex];
+            renderDateOptions(columns, oracleIndex);
             const selected = new Set(value.value.split(",").map(column => column.trim().toUpperCase()));
             const available = candidates.filter(column => columns?.has(column.toUpperCase()));
             options.replaceChildren();
@@ -45,6 +64,7 @@
 
         oracle.addEventListener("change", renderOptions);
         options.addEventListener("change", updateSelection);
+        date.addEventListener("change", () => { chosenDate = date.value; });
         renderOptions();
     }
 })();
