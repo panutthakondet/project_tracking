@@ -1142,7 +1142,6 @@ namespace ProjectTracking.Controllers
             var ids = projects.Select(p => p.ProjectId).ToList();
             var projectNames = projects.ToDictionary(p => p.ProjectId, p => p.ProjectDisplayName);
             var cooperativeNames = projects.ToDictionary(p => p.ProjectId, p => p.Coop?.CoopName?.Trim() ?? "");
-            var projectNotes = projects.ToDictionary(p => p.ProjectId, p => ProjectRichText.PlainText(p.ProjectDetail));
             var phases = await _context.ProjectPhases.AsNoTracking().Include(p => p.StatusDefinition).Where(p => ids.Contains(p.ProjectId)).ToListAsync();
             var phaseMap = phases.ToDictionary(p => p.PhaseId);
             var assignsQuery = _context.PhaseAssigns.AsNoTracking().Include(a => a.Employee).Include(a => a.StatusDefinition)
@@ -1187,7 +1186,7 @@ namespace ProjectTracking.Controllers
                 work.Add(new() { ProjectName = projectNames[phase.ProjectId],
                     ProjectId = phase.ProjectId, EmpId = assign.EmpId,
                     CooperativeName = cooperativeNames[phase.ProjectId], PhaseOrder = assign.PhaseOrder ?? phase.PhaseOrder, PeriodOrder = phase.PeriodOrder,
-                    PeriodEndDate = phase.PeriodEndDate, Note = projectNotes[phase.ProjectId],
+                    PeriodEndDate = phase.PeriodEndDate,
                     Title = $"ส่วนที่ {assign.PhaseOrder ?? phase.PhaseOrder} / งวดที่ {phase.PeriodOrder} / {phase.PhaseName}",
                     Responsibility = assign.Role, WorkDetail = assign.WorkDetail, PeriodNote = assign.Remark,
                     OwnerName = assign.Employee?.EmpName ?? "ยังไม่ระบุ", Status = assign.StatusDescription,

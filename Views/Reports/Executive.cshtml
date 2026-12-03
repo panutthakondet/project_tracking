@@ -204,10 +204,8 @@
                                 var hasResponsibility = !string.IsNullOrWhiteSpace(item.Responsibility);
                                 var hasWorkDetail = !string.IsNullOrWhiteSpace(ProjectTracking.Services.ProjectRichText.PlainText(item.WorkDetail));
                                 var hasPeriodNote = !string.IsNullOrWhiteSpace(item.PeriodNote);
-                                var showProjectNote = !string.IsNullOrWhiteSpace(item.Note)
-                                    && !block.Items.Skip(index + 1).Any(later => later.ProjectId == item.ProjectId);
                             }
-                            @if (hasResponsibility || hasWorkDetail || hasPeriodNote || showProjectNote)
+                            @if (hasResponsibility || hasWorkDetail || hasPeriodNote)
                             {
                                 <tr class="work-note-row">
                                     <td colspan="6">
@@ -223,10 +221,6 @@
                                             @if (hasPeriodNote)
                                             {
                                                 <div><strong>หมายเหตุในงวดงาน :</strong> <span class="work-note-text">@item.PeriodNote</span></div>
-                                            }
-                                            @if (showProjectNote)
-                                            {
-                                                <div><strong>หมายเหตุในโครงการ :</strong> @item.Note</div>
                                             }
                                         </div>
                                     </td>
