@@ -47,6 +47,37 @@
 .sync-panel-heading { justify-content: space-between; margin-bottom: .75rem; }
 .sync-panel-heading :is(h2, p) { margin-bottom: .2rem; }
 
+/* The shared Bootstrap overrides use fixed colors; keep Sync actions on the active Tracking palette. */
+.sync-panel .btn {
+    border-radius: .65rem !important;
+    font-weight: 650;
+}
+.sync-panel .btn-primary {
+    background: linear-gradient(135deg, var(--pt-accent), var(--pt-accent-dark)) !important;
+    border: 1px solid var(--pt-accent-dark) !important;
+    color: var(--pt-accent-contrast, #fff) !important;
+}
+.sync-panel .btn-primary:is(:hover, :focus-visible, :active) {
+    background: var(--pt-accent-dark) !important;
+    transform: none;
+    opacity: 1;
+}
+.sync-panel :is(.btn-outline-primary, .btn-outline-secondary) {
+    background: var(--sync-surface) !important;
+    border-color: var(--pt-accent-border, var(--sync-line)) !important;
+    color: var(--sync-text) !important;
+}
+.sync-panel :is(.btn-outline-primary, .btn-outline-secondary):is(:hover, :focus-visible, :active) {
+    background: var(--pt-accent-soft, var(--sync-soft)) !important;
+    border-color: var(--pt-accent) !important;
+    color: var(--sync-text) !important;
+}
+.sync-panel .btn:focus-visible {
+    outline: 2px solid var(--pt-accent);
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
 .sync-inputs {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
