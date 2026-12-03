@@ -81,10 +81,12 @@
               data-loading-message="@(canChangePairs ? "กำลังบันทึกคู่ตาราง…" : "กำลังอ่าน CSV และเปรียบเทียบข้อมูล…")" data-loading-delay="0">
             @if (canChangePairs)
             {
-                <div class="sync-preparing" data-sync-preparing role="status">
-                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                    กำลังเตรียมรายการจับคู่ตาราง…
-                </div>
+                <script>
+                    (() => {
+                        const finish = window.ProjectTrackingLoading?.show("กำลังเตรียมรายการจับคู่ตาราง…");
+                        if (finish) window.addEventListener("DOMContentLoaded", finish, { once: true });
+                    })();
+                </script>
                 <template id="sync-oracle-options">
                     <option value="-1">ไม่เลือก</option>
                     @for (var oracleIndex = 0; oracleIndex < draft.Oracle.Length; oracleIndex++)

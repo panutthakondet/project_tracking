@@ -94,6 +94,4 @@
         dateOptions.addEventListener("change", updateDateSelection);
         renderOptions();
     }
-
-    document.querySelector("[data-sync-preparing]")?.remove();
 })();
