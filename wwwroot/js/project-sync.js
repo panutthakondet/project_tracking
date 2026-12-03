@@ -24,7 +24,8 @@
 
         function updateDateSelection() {
             chosenDate = dateOptions.querySelector("input:checked")?.value ?? "";
-            dateSummary.textContent = chosenDate ? `(${chosenDate})` : "";
+            dateSummary.textContent = chosenDate || "เลือกคอลัมน์";
+            dateSummary.title = chosenDate;
         }
 
         function renderDateOptions(columns, oracleIndex) {
@@ -57,7 +58,8 @@
         function updateSelection() {
             const selected = Array.from(options.querySelectorAll("input:checked"), input => input.value);
             value.value = selected.join(",");
-            count.textContent = selected.length ? `(${selected.length})` : "";
+            count.textContent = selected.length;
+            count.hidden = selected.length === 0;
         }
 
         function renderOptions() {

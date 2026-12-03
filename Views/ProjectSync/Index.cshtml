@@ -114,10 +114,12 @@
                                     @if (canChangePairs)
                                     {
                                         <input type="hidden" name="pairs[@index].SumColumns" value="@pair?.SumColumns" data-sum-value />
-                                        <span data-sum-empty></span>
-                                        <details data-sum-picker hidden>
-                                            <summary>เลือกฟิลด์ SUM <span data-sum-count></span></summary>
-                                            <div class="mt-2" data-sum-options role="group" aria-label="ฟิลด์ SUM สำหรับ @mariaObject.Name"></div>
+                                        <span class="sync-picker-empty" data-sum-empty></span>
+                                        <details class="sync-field-picker" data-sum-picker hidden>
+                                            <summary aria-label="เลือกฟิลด์ SUM สำหรับ @mariaObject.Name">
+                                                <span>เลือกฟิลด์</span><span class="sync-picker-count" data-sum-count hidden></span>
+                                            </summary>
+                                            <div class="sync-picker-options" data-sum-options role="group" aria-label="ฟิลด์ SUM สำหรับ @mariaObject.Name"></div>
                                         </details>
                                     }
                                     else
@@ -128,10 +130,12 @@
                                 <td>
                                     @if (canChangePairs)
                                     {
-                                        <span data-date-empty></span>
-                                        <details data-date-picker hidden>
-                                            <summary>เลือกคอลัมน์วันที่ <span data-date-summary></span></summary>
-                                            <div class="mt-2" data-date-options data-field-name="dateColumns[@mariaObject.Name]"
+                                        <span class="sync-picker-empty" data-date-empty></span>
+                                        <details class="sync-field-picker" data-date-picker hidden>
+                                            <summary aria-label="เลือกคอลัมน์วันที่สำหรับ @mariaObject.Name">
+                                                <span data-date-summary>เลือกคอลัมน์</span>
+                                            </summary>
+                                            <div class="sync-picker-options" data-date-options data-field-name="dateColumns[@mariaObject.Name]"
                                                  data-saved-date="@pair?.DataPackDateColumn" role="radiogroup"
                                                  aria-label="คอลัมน์วันที่สำหรับ @mariaObject.Name"></div>
                                         </details>
