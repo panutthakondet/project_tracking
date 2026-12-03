@@ -68,9 +68,10 @@
     color: var(--sync-text) !important;
 }
 .sync-panel :is(.btn-outline-primary, .btn-outline-secondary):is(:hover, :focus-visible, :active) {
-    background: var(--pt-accent-soft, var(--sync-soft)) !important;
-    border-color: var(--pt-accent) !important;
-    color: var(--sync-text) !important;
+    background: var(--pt-accent-dark, #115e59) !important;
+    border-color: var(--pt-accent-dark, #115e59) !important;
+    color: var(--pt-accent-contrast, #fff) !important;
+    -webkit-text-fill-color: currentColor !important;
 }
 .sync-panel .btn:focus-visible {
     outline: 2px solid var(--pt-accent);
