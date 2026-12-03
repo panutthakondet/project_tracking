@@ -34,12 +34,34 @@ public static class EmployeeNoteRichText
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException or FormatException) { return content; }
     }
-    public static string ToHtml(string content, bool rich, bool includeFontSize = true, bool preserveLineBreaks = true)
+    public static string ToHtml(string content, bool rich, bool includeFontSize = true, bool preserveLineBreaks = true, string? lineBreakSeparator = null)
     {
+        var hasText = false;
+        var pendingSeparator = false;
+
         string Encode(string text)
         {
-            var encoded = WebUtility.HtmlEncode(text);
-            return preserveLineBreaks ? encoded.Replace("\n", "<br>") : encoded;
+            if (lineBreakSeparator == null)
+            {
+                var encoded = WebUtility.HtmlEncode(text);
+                return preserveLineBreaks ? encoded.Replace("\n", "<br>") : encoded;
+            }
+
+            var lines = text.ReplaceLineEndings("\n").Split('\n');
+            var html = new System.Text.StringBuilder();
+            for (var index = 0; index < lines.Length; index++)
+            {
+                if (index > 0) pendingSeparator = hasText;
+                var line = lines[index];
+                if (!string.IsNullOrWhiteSpace(line))
+                {
+                    if (pendingSeparator) html.Append(WebUtility.HtmlEncode(lineBreakSeparator));
+                    pendingSeparator = false;
+                    hasText = true;
+                }
+                html.Append(WebUtility.HtmlEncode(line));
+            }
+            return html.ToString();
         }
 
         var normalized = rich ? Normalize(content) : null;

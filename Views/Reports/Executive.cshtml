@@ -212,7 +212,7 @@
                                 <strong>รายละเอียดงาน :</strong> @item.Title
                                 @if (!string.IsNullOrWhiteSpace(ProjectTracking.Services.ProjectRichText.PlainText(item.WorkDetail)))
                                 {
-                                    <text> / </text>@Html.Raw(ProjectTracking.Services.ProjectRichText.ToHtml(item.WorkDetail, includeFontSize: false, preserveLineBreaks: false))
+                                    <text> / </text>@Html.Raw(ProjectTracking.Services.ProjectRichText.ToHtml(item.WorkDetail, includeFontSize: false, lineBreakSeparator: " / "))
                                 }
                             </div>
                             <div><span class="period-deadline @(item.PeriodEndDate?.Date < Model.GeneratedAt.Date ? "is-overdue" : "")">กำหนดส่งงวด : @DateText(item.PeriodEndDate)</span></div>
