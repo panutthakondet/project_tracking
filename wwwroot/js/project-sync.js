@@ -12,13 +12,11 @@
         const value = row.querySelector("[data-sum-value]");
         const picker = row.querySelector("[data-sum-picker]");
         const options = row.querySelector("[data-sum-options]");
-        const empty = row.querySelector("[data-sum-empty]");
         const count = row.querySelector("[data-sum-count]");
         const candidates = JSON.parse(row.dataset.sumCandidates);
         const datePicker = row.querySelector("[data-date-picker]");
         const dateOptions = row.querySelector("[data-date-options]");
         const dateSummary = row.querySelector("[data-date-summary]");
-        const dateEmpty = row.querySelector("[data-date-empty]");
         const dateCandidates = JSON.parse(row.dataset.dateCandidates);
         let chosenDate = dateOptions.dataset.savedDate ?? "";
 
@@ -50,8 +48,6 @@
             }
 
             datePicker.hidden = available.length === 0;
-            dateEmpty.hidden = Boolean(columns);
-            dateEmpty.textContent = columns ? "" : "เลือก Oracle ก่อน";
             updateDateSelection();
         }
 
@@ -82,8 +78,6 @@
             }
 
             picker.hidden = available.length === 0;
-            empty.hidden = Boolean(columns);
-            empty.textContent = columns ? "" : "เลือก Oracle ก่อน";
             updateSelection();
         }
 

@@ -131,7 +131,6 @@
     border-top: 1px solid var(--sync-line);
     padding: .5rem .55rem .3rem;
 }
-.sync-picker-empty { color: var(--sync-muted); font-size: .85rem; }
 
 .sync-metrics {
     display: grid;

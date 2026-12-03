@@ -114,7 +114,6 @@
                                     @if (canChangePairs)
                                     {
                                         <input type="hidden" name="pairs[@index].SumColumns" value="@pair?.SumColumns" data-sum-value />
-                                        <span class="sync-picker-empty" data-sum-empty></span>
                                         <details class="sync-field-picker" data-sum-picker hidden>
                                             <summary aria-label="เลือกฟิลด์ SUM สำหรับ @mariaObject.Name">
                                                 <span>เลือกฟิลด์</span><span class="sync-picker-count" data-sum-count hidden></span>
@@ -130,7 +129,6 @@
                                 <td>
                                     @if (canChangePairs)
                                     {
-                                        <span class="sync-picker-empty" data-date-empty></span>
                                         <details class="sync-field-picker" data-date-picker hidden>
                                             <summary aria-label="เลือกคอลัมน์วันที่สำหรับ @mariaObject.Name">
                                                 <span data-date-summary>เลือกคอลัมน์</span>
