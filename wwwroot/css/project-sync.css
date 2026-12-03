@@ -190,3 +190,11 @@
 .sync-metric-grid > :nth-child(n+2):nth-child(-n+4) { text-align: right; }
 .sync-metric-grid > :last-child { text-align: center; }
 .sync-metric-number { white-space: nowrap; }
+
+.sync-preparing {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-block: .5rem;
+    color: var(--sync-muted);
+}

@@ -1,4 +1,12 @@
 (() => {
+    document.querySelector(".sync-page")?.addEventListener("click", event => {
+        const link = event.target.closest("[data-sync-navigation]");
+        if (link && !event.defaultPrevented && event.button === 0 &&
+            !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+            window.ProjectTrackingLoading?.show("กำลังโหลดรอบ ProjectSync…", { delay: 0 });
+        }
+    });
+
     const table = document.getElementById("sync-structure");
     if (!table?.dataset.oracleColumns) return;
 
@@ -86,4 +94,6 @@
         dateOptions.addEventListener("change", updateDateSelection);
         renderOptions();
     }
+
+    document.querySelector("[data-sync-preparing]")?.remove();
 })();

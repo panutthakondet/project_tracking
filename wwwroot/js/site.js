@@ -217,6 +217,16 @@
         }
 
         function renderOptions(filter = "") {
+            const templateId = select.dataset.ptOptionsTemplate;
+            if (templateId) {
+                const template = document.getElementById(templateId);
+                if (template instanceof HTMLTemplateElement) {
+                    const currentValue = select.value;
+                    select.replaceChildren(template.content.cloneNode(true));
+                    select.value = currentValue;
+                    delete select.dataset.ptOptionsTemplate;
+                }
+            }
             dropdown.innerHTML = "";
 
             const keyword = normalize(filter);

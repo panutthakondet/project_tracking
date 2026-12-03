@@ -50,7 +50,7 @@
 }
 <section class="sync-panel" id="sync-upload">
     <h2>นำเข้าโครงสร้าง</h2>
-    <form asp-action="Create" asp-route-projectId="@projectId" method="post" enctype="multipart/form-data" class="sync-inputs">
+    <form asp-action="Create" asp-route-projectId="@projectId" method="post" enctype="multipart/form-data" class="sync-inputs" data-loading-message="กำลังอ่านไฟล์โครงสร้างและสร้างรอบ…" data-loading-delay="0">
         <label>MariaDB (.sql) <input class="form-control" type="file" name="maria" accept=".sql" required /></label>
         <label>Oracle (.sql) <input class="form-control" type="file" name="oracle" accept=".sql" required /></label>
         <div class="sync-action"><button class="btn btn-primary">สร้างรอบ</button></div>
@@ -58,9 +58,9 @@
 </section>
 @if (draft != null && Model != null)
 {
-    var selectedOracle = plan != null
-        ? plan.Select(pair => pair.Oracle).ToHashSet()
-        : draft.Maria.Select(item => SyncComparison.Suggest(item, draft.Oracle)).ToHashSet();
+    var pairsByMaria = plan?.ToDictionary(pair => pair.Maria);
+    var suggestions = plan == null ? draft.Maria.Select(item => SyncComparison.Suggest(item, draft.Oracle)).ToArray() : null;
+    var selectedOracle = plan?.Select(pair => pair.Oracle).ToHashSet() ?? suggestions!.ToHashSet();
     var unmatchedOracle = draft.Oracle.Where((_, index) => !selectedOracle.Contains(index)).Select(item => item.Name).ToArray();
     <section class="sync-panel" id="sync-setup">
         <div class="sync-panel-heading">
@@ -77,7 +77,22 @@
                 <div>@string.Join(", ", unmatchedOracle)</div>
             </details>
         }
-        <form asp-action="Process" asp-route-projectId="@projectId" asp-route-runId="@Model.Id" method="post" enctype="multipart/form-data">
+        <form asp-action="Process" asp-route-projectId="@projectId" asp-route-runId="@Model.Id" method="post" enctype="multipart/form-data"
+              data-loading-message="@(canChangePairs ? "กำลังบันทึกคู่ตาราง…" : "กำลังอ่าน CSV และเปรียบเทียบข้อมูล…")" data-loading-delay="0">
+            @if (canChangePairs)
+            {
+                <div class="sync-preparing" data-sync-preparing role="status">
+                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                    กำลังเตรียมรายการจับคู่ตาราง…
+                </div>
+                <template id="sync-oracle-options">
+                    <option value="-1">ไม่เลือก</option>
+                    @for (var oracleIndex = 0; oracleIndex < draft.Oracle.Length; oracleIndex++)
+                    {
+                        <option value="@oracleIndex">@draft.Oracle[oracleIndex].Name</option>
+                    }
+                </template>
+            }
             <details class="sync-pairs" open="@canChangePairs">
                 <summary>รายการจับคู่ตาราง</summary>
                 <div class="table-responsive">
@@ -95,20 +110,25 @@
                         @for (var index = 0; index < draft.Maria.Length; index++)
                         {
                             var mariaObject = draft.Maria[index];
-                            var pair = plan?.FirstOrDefault(p => p.Maria == index);
-                            var selection = plan == null ? SyncComparison.Suggest(mariaObject, draft.Oracle) : pair?.Oracle ?? -1;
+                            var pair = pairsByMaria?.GetValueOrDefault(index);
+                            var selection = suggestions?[index] ?? pair?.Oracle ?? -1;
+                            var oracleName = selection < 0 ? "ไม่เลือก" : draft.Oracle[selection].Name;
                             <tr data-sum-candidates="@(canChangePairs ? JsonSerializer.Serialize(SyncComparison.Sums(mariaObject, mariaObject)) : null)"
                                 data-date-candidates="@(canChangePairs ? JsonSerializer.Serialize(SyncComparison.MariaDateColumns(mariaObject)) : null)">
                                 <th scope="row">@mariaObject.Name</th>
                                 <td class="sync-oracle-cell">
-                                    <input type="hidden" name="pairs[@index].Maria" value="@index" />
-                                    <select class="form-select" data-sync-oracle name="pairs[@index].Oracle" aria-label="Oracle สำหรับ @mariaObject.Name" disabled="@(!canChangePairs)">
-                                        <option value="-1" selected="@(selection < 0)">ไม่เลือก</option>
-                                        @for (var oracleIndex = 0; oracleIndex < draft.Oracle.Length; oracleIndex++)
-                                        {
-                                            <option value="@oracleIndex" selected="@(selection == oracleIndex)">@draft.Oracle[oracleIndex].Name</option>
-                                        }
-                                    </select>
+                                    @if (canChangePairs)
+                                    {
+                                        <input type="hidden" name="pairs[@index].Maria" value="@index" />
+                                        <select class="form-select" data-sync-oracle data-pt-options-template="sync-oracle-options"
+                                                name="pairs[@index].Oracle" aria-label="Oracle สำหรับ @mariaObject.Name">
+                                            <option value="@selection">@oracleName</option>
+                                        </select>
+                                    }
+                                    else
+                                    {
+                                        <span>@oracleName</span>
+                                    }
                                 </td>
                                 <td>
                                     @if (canChangePairs)
@@ -158,12 +178,12 @@
                     <button class="btn btn-primary" name="operation" value="@(editPairs ? "edit-plan" : "plan")">@(editPairs ? "บันทึกคู่ตาราง" : "ยืนยันคู่ตาราง")</button>
                     @if (editPairs)
                     {
-                        <a class="btn btn-outline-secondary" asp-action="Index" asp-route-projectId="@projectId" asp-route-runId="@Model.Id" asp-fragment="sync-setup">ยกเลิก</a>
+                        <a class="btn btn-outline-secondary" asp-action="Index" asp-route-projectId="@projectId" asp-route-runId="@Model.Id" asp-fragment="sync-setup" data-sync-navigation>ยกเลิก</a>
                     }
                 }
                 else
                 {
-                    <a class="btn btn-outline-primary" asp-action="Index" asp-route-projectId="@projectId" asp-route-runId="@Model.Id" asp-route-edit="true" asp-fragment="sync-setup">แก้ไขคู่ตาราง</a>
+                    <a class="btn btn-outline-primary" asp-action="Index" asp-route-projectId="@projectId" asp-route-runId="@Model.Id" asp-route-edit="true" asp-fragment="sync-setup" data-sync-navigation>แก้ไขคู่ตาราง</a>
                     <button class="btn btn-outline-primary" name="operation" value="oracle" data-loading="off" formnovalidate>ดาวน์โหลด SQL Oracle</button>
                     <button class="btn btn-outline-primary" name="operation" value="mariadb" data-loading="off" formnovalidate>ดาวน์โหลด SQL MariaDB</button>
                     <button class="btn btn-outline-primary" name="operation" value="data-pack" data-loading="off" formnovalidate>ดาวน์โหลด SQL Pack Data</button>
@@ -262,7 +282,7 @@
             @foreach (var run in history)
             {
                 <li>
-                    <a asp-action="Index" asp-route-projectId="@projectId" asp-route-runId="@run.Id" aria-current="@(Model?.Id == run.Id ? "page" : null)">รอบ #@run.RoundNumber</a>
+                    <a asp-action="Index" asp-route-projectId="@projectId" asp-route-runId="@run.Id" aria-current="@(Model?.Id == run.Id ? "page" : null)" data-sync-navigation>รอบ #@run.RoundNumber</a>
                     <span>@run.CreatedAtUtc.AddHours(7).ToString("yyyy-MM-dd HH:mm") น.</span>
                     <span class="sync-status">@(run.ComparedAtUtc.HasValue ? "บันทึกผลแล้ว" : "รอดำเนินการ")</span>
                     @if (canDelete)
@@ -279,7 +299,4 @@
 </section>
 </div>
 
-@if (canChangePairs && draft != null)
-{
-    <script src="~/js/project-sync.js" asp-append-version="true" defer></script>
-}
+<script src="~/js/project-sync.js" asp-append-version="true" defer></script>
