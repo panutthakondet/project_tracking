@@ -80,6 +80,11 @@
                                 @if (ViewData["CanEditMonitor"] is true)
                                 {
                                     <a asp-action="Edit" asp-route-id="@coop.Id" class="monitor-action">แก้ไข</a>
+                                    <form asp-action="Delete" asp-route-id="@coop.Id" method="post"
+                                          data-coop-name="@coop.Name"
+                                          onsubmit="return confirm('ลบรายการติดตาม ' + this.dataset.coopName + ' พร้อมประวัติการล่มหรือไม่?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="ลบรายการติดตาม @coop.Name">ลบ</button>
+                                    </form>
                                 }
                             </div>
                         </td>

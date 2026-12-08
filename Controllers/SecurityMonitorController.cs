@@ -118,6 +118,27 @@ public sealed class SecurityMonitorController(AppDbContext db) : BaseController
     }
 
     [HttpPost, ValidateAntiForgeryToken, RequireMenu("SecurityMonitor.Edit")]
+    public async Task<IActionResult> Delete(int id, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var deleted = await db.SecurityMonitorCoops.Where(coop => coop.Id == id).ExecuteDeleteAsync(ct);
+        if (deleted == 0) return RedirectToAction(nameof(Index));
+
+        var sites = db.SecurityMonitorSites.Where(site => site.SecurityMonitorCoopId == id);
+        var siteIds = await sites.Select(site => site.Id).ToListAsync(ct);
+        // Remove the sites first so an in-flight probe cannot record another outage.
+        await sites.ExecuteDeleteAsync(ct);
+        if (siteIds.Count > 0)
+        {
+            await db.SecurityMonitorOutages.Where(outage => siteIds.Contains(outage.SiteId))
+                .ExecuteDeleteAsync(ct);
+        }
+
+        await transaction.CommitAsync(ct);
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken, RequireMenu("SecurityMonitor.Edit")]
     public async Task<IActionResult> TestUrl(string url, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(url) || url.Length > 1000 || !SecurityUptimeProbe.TryGetUrl(url, out _))

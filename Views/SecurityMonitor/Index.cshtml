@@ -6,14 +6,16 @@
     <link rel="stylesheet" href="~/css/website-monitor.css" asp-append-version="true" />
 }
 <div class="website-monitor">
-<header class="monitor-heading">
-    <div>
-        <h1>Website Monitor</h1>
-        <p>ติดตามสถานะ Web Info รายสหกรณ์</p>
+<header class="index-hero">
+    <div class="index-hero__content">
+        <h1 class="index-title">@ViewData["Title"]</h1>
+        <p class="index-subtitle">ติดตามสถานะ Web Info รายสหกรณ์</p>
     </div>
     @if (ViewData["SchemaMissing"] is not true && ViewData["CanEditMonitor"] is true)
     {
-        <a asp-action="Edit" class="monitor-action">+ เพิ่มสหกรณ์</a>
+        <div class="index-actions">
+            <a asp-action="Edit" class="btn btn-outline-light">+ เพิ่มสหกรณ์</a>
+        </div>
     }
 </header>
 

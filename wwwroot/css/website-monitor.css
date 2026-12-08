@@ -10,24 +10,14 @@
     color:var(--monitor-text);
     font-size:14px;
 }
-.monitor-heading,
+.website-monitor > .index-hero { margin-bottom:0; }
+
 .monitor-filters,
 .monitor-panel {
     border:1px solid var(--monitor-border);
     border-radius:1rem;
     background:var(--monitor-surface);
 }
-.monitor-heading {
-    display:flex;
-    flex-wrap:wrap;
-    justify-content:space-between;
-    align-items:center;
-    gap:1rem;
-    padding:clamp(1rem, 2vw, 1.5rem);
-    border-inline-start:4px solid var(--monitor-accent);
-}
-.monitor-heading h1 { margin:0; font-size:clamp(22px, 2vw, 28px); }
-.monitor-heading p { margin:.25rem 0 0; color:var(--monitor-muted); }
 .monitor-action {
     display:inline-flex;
     align-items:center;
@@ -88,7 +78,8 @@
 .monitor-table th:first-child { width:34%; }
 .monitor-detail { display:block; font-weight:400; color:var(--monitor-muted); font-size:12px; }
 .monitor-number, .monitor-table time { font-variant-numeric:tabular-nums; white-space:nowrap; }
-.monitor-row-actions { display:flex; gap:.6rem; align-items:center; flex-wrap:wrap; white-space:nowrap; }
+.monitor-table thead th:last-child { text-align:end; }
+.monitor-row-actions { display:flex; gap:.6rem; align-items:center; justify-content:flex-end; flex-wrap:wrap; white-space:nowrap; }
 .monitor-row-actions a:not(.monitor-action) { color:var(--monitor-text); text-decoration:underline; text-underline-offset:.2em; }
 
 @media (max-width: 680px) {
