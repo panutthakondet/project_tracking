@@ -7,8 +7,10 @@
     ViewData["Title"] = "Dashboard";
 
     var dashboard = Model ?? new HomeDashboardViewModel();
-    var upcomingMeetings = ViewBag.DashboardUpcomingMeetings as IEnumerable<ProjectTracking.Services.UpcomingMeetingReminder> ?? [];
-    var meetingTickerText = string.Join("   •   ", upcomingMeetings.Select(meeting => $"{meeting.When} {meeting.Title}"));
+    var upcomingMeetings = ViewBag.DashboardUpcomingMeetings as IReadOnlyList<ProjectTracking.Services.UpcomingMeetingReminder> ?? [];
+    var fieldServiceReminders = dashboard.FieldServiceReminderVisits;
+    var reminderTickerText = string.Join("   •   ", upcomingMeetings.Select(meeting => $"{meeting.When} {meeting.Title}")
+        .Concat(fieldServiceReminders.Select(visit => $"{visit.DateText} {visit.Title}")));
     var attendanceProgressWidth = Math.Clamp(dashboard.MonthAttendanceRate, 0m, 100m).ToString("0.#", CultureInfo.InvariantCulture);
     var yearlyTaskAxisTicks = new[] { 30, 25, 20, 15, 10, 5, 0 };
     var yearlyCompletedTotal = dashboard.YearlyTasks.Sum(task => task.Completed);
@@ -222,21 +224,37 @@
                 </svg>
             </a>
         }
-        @if (!string.IsNullOrWhiteSpace(meetingTickerText))
+        @if (upcomingMeetings.Count > 0 || fieldServiceReminders.Count > 0)
         {
-            <div class="dashboard-meeting-ticker" title="@meetingTickerText" style="--meeting-ticker-duration: @(Math.Max(20, meetingTickerText.Length / 7))s" role="region" aria-label="แจ้งเตือนการประชุมของฉัน">
+            <div class="dashboard-meeting-ticker" title="@reminderTickerText" style="--meeting-ticker-duration: @(Math.Max(20, reminderTickerText.Length / 7))s" role="region" aria-label="แจ้งเตือนกำหนดการของฉัน">
                 <div class="dashboard-meeting-ticker__track">
                     <span class="dashboard-meeting-ticker__car" aria-hidden="true"><span></span></span>
-                    <strong>แจ้งเตือนการประชุม</strong>
-                    <ul class="dashboard-meeting-ticker__list">
-                        @foreach (var meeting in upcomingMeetings)
-                        {
-                            <li class="dashboard-meeting-ticker__item">
-                                <time class="dashboard-meeting-ticker__time">@meeting.When</time>
-                                <span>@meeting.Title</span>
-                            </li>
-                        }
-                    </ul>
+                    @if (upcomingMeetings.Count > 0)
+                    {
+                        <strong>แจ้งเตือนการประชุม</strong>
+                        <ul class="dashboard-meeting-ticker__list">
+                            @foreach (var meeting in upcomingMeetings)
+                            {
+                                <li class="dashboard-meeting-ticker__item">
+                                    <time class="dashboard-meeting-ticker__time">@meeting.When</time>
+                                    <span>@meeting.Title</span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    @if (fieldServiceReminders.Count > 0)
+                    {
+                        <strong>แจ้งเตือนงาน FieldService</strong>
+                        <ul class="dashboard-meeting-ticker__list">
+                            @foreach (var visit in fieldServiceReminders)
+                            {
+                                <li class="dashboard-meeting-ticker__item">
+                                    <span class="dashboard-meeting-ticker__time">@visit.DateText</span>
+                                    <span>@visit.Title</span>
+                                </li>
+                            }
+                        </ul>
+                    }
                 </div>
             </div>
         }

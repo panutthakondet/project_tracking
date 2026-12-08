@@ -174,13 +174,13 @@ namespace ProjectTracking.Controllers
                 .Split(',', StringSplitOptions.RemoveEmptyEntries)
                 .Select(key => key.Trim())
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var reminderLeadDays = currentUserId is int reminderUserId
+                ? UpcomingMeetingReminder.GetLeadDays(Request, reminderUserId)
+                : UpcomingMeetingReminder.DefaultLeadDays;
             if (currentEmpId is int meetingEmployeeId && (isAdmin || menuKeys.Contains("Meetings.Index")))
             {
-                var leadDays = currentUserId is int meetingUserId
-                    ? UpcomingMeetingReminder.GetLeadDays(Request, meetingUserId)
-                    : UpcomingMeetingReminder.DefaultLeadDays;
                 ViewBag.DashboardUpcomingMeetings = await UpcomingMeetingReminder.ReadAsync(
-                    _context, meetingEmployeeId, leadDays, HttpContext.RequestAborted);
+                    _context, meetingEmployeeId, reminderLeadDays, HttpContext.RequestAborted);
             }
 
             var canOpenStatusApprovals = role == "ADMIN"
@@ -251,7 +251,9 @@ namespace ProjectTracking.Controllers
                 });
             }
             ViewBag.CalendarQueueCount = calendarQueueCount;
-            var dashboard = await BuildHomeDashboardAsync(username ?? "-", today, currentEmpId, isAdmin, department);
+            var fieldServiceReminderEndDate = isAdmin || menuKeys.Contains("FieldService.Index")
+                ? today.AddDays(reminderLeadDays) : (DateTime?)null;
+            var dashboard = await BuildHomeDashboardAsync(username ?? "-", today, currentEmpId, isAdmin, department, fieldServiceReminderEndDate);
 
             var unreadNotificationCount = 0;
 
@@ -684,7 +686,8 @@ namespace ProjectTracking.Controllers
             DateTime today,
             int? currentEmpId,
             bool isAdmin,
-            string? requestedDepartment)
+            string? requestedDepartment,
+            DateTime? fieldServiceReminderEndDate)
         {
             var th = new CultureInfo("th-TH");
             var now = AttendancePolicyService.ThailandNow;
@@ -1060,6 +1063,16 @@ namespace ProjectTracking.Controllers
                     ? startText
                     : $"{startText} - {endDate.ToString("dd MMM", th)} {endDate.Year + 543}";
             }
+            var fieldServiceReminderVisits = currentEmpId is int reminderEmployeeId && fieldServiceReminderEndDate is DateTime lastDay
+                ? fieldServiceVisits.Where(visit => visit.VisitDate.Date <= lastDay
+                        && (visit.EndVisitDate ?? visit.VisitDate).Date >= today
+                        && !string.Equals(visit.Status, "CANCELLED", StringComparison.OrdinalIgnoreCase)
+                        && !string.Equals(visit.Status, "COMPLETED", StringComparison.OrdinalIgnoreCase)
+                        && visit.Assignees.Any(assignee => assignee.EmpId == reminderEmployeeId))
+                    .OrderBy(visit => visit.VisitDate).ThenBy(visit => visit.StartTime).ThenBy(visit => visit.VisitId)
+                    .Select(visit => new HomeDashboardFieldServiceItem { Title = visit.Title, DateText = FieldServiceDateText(visit) })
+                    .ToList()
+                : [];
             var currentAndPreviousMonthAttendance = await _context.Attendances
                 .AsNoTracking()
                 .Where(a => a.WorkDate >= attendanceRangeStart && a.WorkDate < nextMonthStart)
@@ -1524,6 +1537,7 @@ namespace ProjectTracking.Controllers
                     ? isAdmin ? "ภาพรวมงานเข้าไซต์ทั้งหมด" : "งานเข้าไซต์ที่มอบหมายให้คุณ"
                     : $"งานเข้าไซต์ของฝ่าย {selectedDashboardDepartmentName}",
                 UpcomingFieldServiceVisits = scopedUpcomingFieldServiceVisits,
+                FieldServiceReminderVisits = fieldServiceReminderVisits,
                 YearlyTasks = yearlyTasks,
                 YearlyTaskAxisMax = yearlyTaskAxisMax,
                 WatchProjects = watchProjects,

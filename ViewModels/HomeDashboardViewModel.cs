@@ -59,6 +59,7 @@ namespace ProjectTracking.ViewModels
         public List<HomeDashboardMetric> FieldServiceStatusMetrics { get; set; } = new();
         public string FieldServiceScopeText { get; set; } = "งานเข้าไซต์ของคุณ";
         public List<HomeDashboardFieldServiceItem> UpcomingFieldServiceVisits { get; set; } = new();
+        public IReadOnlyList<HomeDashboardFieldServiceItem> FieldServiceReminderVisits { get; init; } = [];
         public List<HomeDashboardTaskPeriod> YearlyTasks { get; set; } = new();
         public int YearlyTaskAxisMax { get; set; } = 4;
         public List<HomeDashboardWatchProject> WatchProjects { get; set; } = new();
