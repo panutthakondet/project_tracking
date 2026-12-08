@@ -82,9 +82,7 @@ html body main .dashboard-view .dashboard-meeting-ticker + .dashboard-global-dep
     width:var(--meeting-track-gap);
 }
 .dashboard-meeting-ticker__car > span::before,
-.dashboard-meeting-ticker__car > span::after,
-.dashboard-meeting-ticker__item::before,
-.dashboard-meeting-ticker__item::after {
+.dashboard-meeting-ticker__car > span::after {
     content:"";
     position:absolute;
     bottom:-.22rem;
@@ -122,14 +120,6 @@ html body main .dashboard-view .dashboard-meeting-ticker + .dashboard-global-dep
     border-radius:.55rem;
     background:var(--pt-surface, #fff);
 }
-.dashboard-meeting-ticker__item::before,
-.dashboard-meeting-ticker__item::after {
-    bottom:-.28rem;
-    width:.58rem;
-    height:.58rem;
-}
-.dashboard-meeting-ticker__item::before { inset-inline-start:.55rem; }
-.dashboard-meeting-ticker__item::after { inset-inline-end:.55rem; }
 .dashboard-meeting-ticker__time {
     padding:0 .35rem;
     border-radius:.3rem;
@@ -139,9 +129,7 @@ html body main .dashboard-view .dashboard-meeting-ticker + .dashboard-global-dep
 }
 .dashboard-meeting-ticker:hover .dashboard-meeting-ticker__track,
 .dashboard-meeting-ticker:hover .dashboard-meeting-ticker__car > span::before,
-.dashboard-meeting-ticker:hover .dashboard-meeting-ticker__car > span::after,
-.dashboard-meeting-ticker:hover .dashboard-meeting-ticker__item::before,
-.dashboard-meeting-ticker:hover .dashboard-meeting-ticker__item::after { animation-play-state:paused; }
+.dashboard-meeting-ticker:hover .dashboard-meeting-ticker__car > span::after { animation-play-state:paused; }
 @keyframes dashboard-meeting-scroll {
     from { transform:translateX(0); }
     to { transform:translateX(-100%); }
@@ -153,9 +141,7 @@ html body main .dashboard-view .dashboard-meeting-ticker + .dashboard-global-dep
     .dashboard-meeting-ticker__track { display:flex; flex-wrap:wrap; animation:none; padding-left:0; white-space:normal; overflow-wrap:anywhere; }
     .dashboard-meeting-ticker__car,
     .dashboard-meeting-ticker__time::before,
-    .dashboard-meeting-ticker__track > ul + strong::before,
-    .dashboard-meeting-ticker__item::before,
-    .dashboard-meeting-ticker__item::after { display:none; }
+    .dashboard-meeting-ticker__track > ul + strong::before { display:none; }
     .dashboard-meeting-ticker__list { min-width:0; flex-wrap:wrap; }
     .dashboard-meeting-ticker__item { max-width:100%; flex-wrap:wrap; }
 }
