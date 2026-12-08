@@ -84,9 +84,7 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
         var recipients = await db.Employees.AsNoTracking()
             .Where(employee => db.LoginUsers.Any(user => user.Status == "ACTIVE"
                 && (user.EmpId == employee.EmpId || (user.EmpId == null && employee.LoginUserId == user.UserId))
-                && (user.Role.Trim().ToUpper() == "ADMIN"
-                    || (db.UserMenus.Any(menu => menu.Username.Trim().ToUpper() == user.Username.Trim().ToUpper() && menu.MenuKey.Trim().ToUpper() == "SECURITYMONITOR.INDEX")
-                        && db.UserMenus.Any(menu => menu.Username.Trim().ToUpper() == user.Username.Trim().ToUpper() && menu.MenuKey.Trim().ToUpper() == "SECURITYMONITOR.EDIT")))))
+                && user.Role.Trim().ToUpper() == "ADMIN"))
             .Select(employee => employee.EmpId).ToListAsync(ct);
         if (recipients.Count == 0) return;
 
