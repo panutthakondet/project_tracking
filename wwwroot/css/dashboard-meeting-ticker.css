@@ -18,6 +18,10 @@
     animation:dashboard-meeting-scroll var(--meeting-ticker-duration, 20s) linear infinite;
 }
 .dashboard-meeting-ticker__track > strong {
+    padding:.2rem .65rem;
+    border:1px solid var(--pt-accent, #0f766e);
+    border-radius:.55rem;
+    background:var(--pt-accent-soft, #d9efeb);
     font-size:1.2em;
     line-height:1.35;
 }
