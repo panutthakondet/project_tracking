@@ -1,5 +1,6 @@
 .dashboard-meeting-ticker {
-    flex:1 1 180px;
+    width:100%;
+    margin-bottom:.75rem;
     min-width:0;
     overflow:hidden;
     color:var(--pt-surface-contrast,#173c43);
@@ -141,7 +142,7 @@
     to { transform:translateX(-100%); }
 }
 @media (max-width:720px) {
-    html body main .dashboard-view .dashboard-meeting-ticker { order:1; flex:1 1 120px; font-size:14px; }
+    html body main .dashboard-view .dashboard-meeting-ticker { font-size:14px; }
 }
 @media (prefers-reduced-motion:reduce) {
     .dashboard-meeting-ticker__track { display:flex; flex-wrap:wrap; animation:none; padding-left:0; white-space:normal; overflow-wrap:anywhere; }

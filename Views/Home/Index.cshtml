@@ -224,40 +224,6 @@
                 </svg>
             </a>
         }
-        @if (upcomingMeetings.Count > 0 || fieldServiceReminders.Count > 0)
-        {
-            <div class="dashboard-meeting-ticker" title="@reminderTickerText" style="--meeting-ticker-duration: @(Math.Max(20, reminderTickerText.Length / 7))s" role="region" aria-label="แจ้งเตือนกำหนดการของฉัน">
-                <div class="dashboard-meeting-ticker__track">
-                    <span class="dashboard-meeting-ticker__car" aria-hidden="true"><span></span></span>
-                    @if (upcomingMeetings.Count > 0)
-                    {
-                        <strong>แจ้งเตือนการประชุม</strong>
-                        <ul class="dashboard-meeting-ticker__list">
-                            @foreach (var meeting in upcomingMeetings)
-                            {
-                                <li class="dashboard-meeting-ticker__item">
-                                    <time class="dashboard-meeting-ticker__time">@meeting.When</time>
-                                    <span>@meeting.Title</span>
-                                </li>
-                            }
-                        </ul>
-                    }
-                    @if (fieldServiceReminders.Count > 0)
-                    {
-                        <strong>แจ้งเตือนงาน FieldService</strong>
-                        <ul class="dashboard-meeting-ticker__list">
-                            @foreach (var visit in fieldServiceReminders)
-                            {
-                                <li class="dashboard-meeting-ticker__item">
-                                    <span class="dashboard-meeting-ticker__time">@visit.DateText</span>
-                                    <span>@visit.Title</span>
-                                </li>
-                            }
-                        </ul>
-                    }
-                </div>
-            </div>
-        }
         @if (onlineUsers.Count > 0)
         {
             <div class="dashboard-online-users" aria-label="ผู้ใช้งานออนไลน์">
@@ -392,6 +358,41 @@
             }
         </div>
     </section>
+
+    @if (upcomingMeetings.Count > 0 || fieldServiceReminders.Count > 0)
+    {
+        <div class="dashboard-meeting-ticker" title="@reminderTickerText" style="--meeting-ticker-duration: @(Math.Max(20, reminderTickerText.Length / 7))s" role="region" aria-label="แจ้งเตือนกำหนดการของฉัน">
+            <div class="dashboard-meeting-ticker__track">
+                <span class="dashboard-meeting-ticker__car" aria-hidden="true"><span></span></span>
+                @if (upcomingMeetings.Count > 0)
+                {
+                    <strong>แจ้งเตือนการประชุม</strong>
+                    <ul class="dashboard-meeting-ticker__list">
+                        @foreach (var meeting in upcomingMeetings)
+                        {
+                            <li class="dashboard-meeting-ticker__item">
+                                <time class="dashboard-meeting-ticker__time">@meeting.When</time>
+                                <span>@meeting.Title</span>
+                            </li>
+                        }
+                    </ul>
+                }
+                @if (fieldServiceReminders.Count > 0)
+                {
+                    <strong>แจ้งเตือนงาน FieldService</strong>
+                    <ul class="dashboard-meeting-ticker__list">
+                        @foreach (var visit in fieldServiceReminders)
+                        {
+                            <li class="dashboard-meeting-ticker__item">
+                                <span class="dashboard-meeting-ticker__time">@visit.DateText</span>
+                                <span>@visit.Title</span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    }
 
     <nav class="dashboard-department-filter dashboard-global-department-bar" aria-label="เลือกฝ่ายสำหรับ Dashboard ทั้งหมด">
         <a asp-controller="Home"
