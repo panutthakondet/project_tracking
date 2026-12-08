@@ -224,8 +224,8 @@
         }
         @if (!string.IsNullOrWhiteSpace(meetingTickerText))
         {
-            <div class="dashboard-meeting-ticker" title="@meetingTickerText" style="--meeting-ticker-duration: @(Math.Max(20, meetingTickerText.Length / 7))s" aria-label="นัดประชุมของฉันล่วงหน้า 3 วัน">
-                <span class="dashboard-meeting-ticker__text">นัดประชุมล่วงหน้า 3 วัน · @meetingTickerText</span>
+            <div class="dashboard-meeting-ticker" title="@meetingTickerText" style="--meeting-ticker-duration: @(Math.Max(20, meetingTickerText.Length / 7))s" aria-label="แจ้งเตือนการประชุมของฉัน">
+                <span class="dashboard-meeting-ticker__text">แจ้งเตือนการประชุม · @meetingTickerText</span>
             </div>
         }
         @if (visibleOnlineUsers.Count > 0)
