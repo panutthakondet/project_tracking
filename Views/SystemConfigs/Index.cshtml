@@ -1108,7 +1108,7 @@
                                                 <span class="system-config-label">ค่าที่กำหนด / สถานะ</span>
                                                 @if (isReadOnly)
                                                 {
-                                                    <div class="system-config-updated">@item.ConfigValue</div>
+                                                    <input class="system-config-input" type="text" value="@item.ConfigValue" aria-label="@displayName" readonly />
                                                 }
                                                 else if (isStatusSetting)
                                                 {
