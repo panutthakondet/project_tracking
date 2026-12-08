@@ -7,8 +7,8 @@
     ViewData["Title"] = "Dashboard";
 
     var dashboard = Model ?? new HomeDashboardViewModel();
-    var dashboardMeetingSchedule = ViewBag.DashboardMeetingSchedule as IEnumerable<string> ?? Enumerable.Empty<string>();
-    var meetingTickerText = string.Join("   •   ", dashboardMeetingSchedule);
+    var upcomingMeetings = ViewBag.DashboardUpcomingMeetings as IEnumerable<ProjectTracking.Services.UpcomingMeetingReminder> ?? [];
+    var meetingTickerText = string.Join("   •   ", upcomingMeetings.Select(meeting => $"{meeting.When} {meeting.Title}"));
     var attendanceProgressWidth = Math.Clamp(dashboard.MonthAttendanceRate, 0m, 100m).ToString("0.#", CultureInfo.InvariantCulture);
     var yearlyTaskAxisTicks = new[] { 30, 25, 20, 15, 10, 5, 0 };
     var yearlyCompletedTotal = dashboard.YearlyTasks.Sum(task => task.Completed);

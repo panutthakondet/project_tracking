@@ -1,5 +1,7 @@
 @model ProjectTracking.ViewModels.AppearanceViewModel
 @using System.Globalization
+@using Microsoft.AspNetCore.Http
+@using ProjectTracking.Services
 
 @{
     ViewData["Title"] = "Theme & Appearance";
@@ -610,6 +612,24 @@
     @if (TempData["Error"] != null)
     {
         <div class="appearance-alert is-error">@TempData["Error"]</div>
+    }
+
+    @if (Context.Session.GetInt32("UserId") is int userId)
+    {
+        <section class="appearance-section">
+            <div class="appearance-section__head">
+                <h2>แจ้งเตือนการประชุม</h2>
+                <p>แสดงนัดของคุณตั้งแต่วันนี้ถึงอีก 3 วันเมื่อเข้าสู่ระบบ การตั้งค่านี้ใช้กับเบราว์เซอร์นี้</p>
+            </div>
+            <form asp-action="MeetingReminder" method="post">
+                <label class="form-check form-switch mb-3">
+                    <input class="form-check-input" type="checkbox" name="enabled" value="true"
+                           checked="@UpcomingMeetingReminder.IsPopupEnabled(Context.Request, userId)" />
+                    <span>แสดงป๊อปอัปหลังเข้าสู่ระบบ</span>
+                </label>
+                <button type="submit" class="btn btn-primary appearance-save">บันทึกการแจ้งเตือน</button>
+            </form>
+        </section>
     }
 
     <form asp-action="Appearance" method="post" id="appearanceForm">

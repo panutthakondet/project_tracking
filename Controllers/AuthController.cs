@@ -151,6 +151,7 @@ namespace ProjectTracking.Controllers
 
             HttpContext.Session.SetString("Menus", string.Join(",", menus));
             HttpContext.Session.SetString("ShowLoginFollowupPopup", "1");
+            HttpContext.Session.SetString(UpcomingMeetingReminder.LoginSessionKey, "1");
 
             // ✅ กัน open redirect
             if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl) && !IsVerifyEmailReturnUrl(returnUrl))

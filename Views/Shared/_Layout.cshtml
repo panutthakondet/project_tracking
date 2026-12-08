@@ -1,5 +1,6 @@
 ﻿@using Microsoft.EntityFrameworkCore
 @using Microsoft.Extensions.Logging
+@using ProjectTracking.Services
 @inject ILoggerFactory LayoutLoggerFactory
 @inject ProjectTracking.Data.AppDbContext LayoutDb
 @inject ProjectTracking.Services.UserThemeService LayoutThemeService
@@ -426,6 +427,19 @@
         .system-update-ack:hover {
             filter: brightness(1.03);
         }
+
+        .login-meeting-dialog {
+            width: min(36rem, calc(100% - 2rem));
+            max-height: 80vh;
+            padding: 1.25rem;
+            border: 1px solid var(--pt-border, #cad6e2);
+            border-radius: 1rem;
+            background: var(--pt-surface, #fff);
+            color: var(--pt-surface-contrast, #0f172a);
+        }
+
+        .login-meeting-dialog::backdrop { background: rgba(2, 12, 32, .58); }
+        .login-meeting-dialog h2 { font-size: 1.25rem; }
 
         .login-followup-backdrop {
             position: fixed;
@@ -2027,6 +2041,26 @@ body:has(.v2-shell-requirement-board) *::-webkit-scrollbar-thumb:hover{
 	    bool CanMenu(string key) => isAdmin || allowedMenus.Contains(key);
 	    var canProjectStatus = CanMenu("Home.Index");
 
+    IReadOnlyList<UpcomingMeetingReminder> loginMeetings = [];
+    if (userId is int meetingUserId && systemUpdateAnnouncements.Count == 0
+        && Context != null && Context.Session.GetString(UpcomingMeetingReminder.LoginSessionKey) == "1")
+    {
+        Context.Session.Remove(UpcomingMeetingReminder.LoginSessionKey);
+        if (CanMenu("Meetings.Index") && UpcomingMeetingReminder.IsPopupEnabled(Context.Request, meetingUserId)
+            && Context.Session.GetInt32("EmpId") is int meetingEmployeeId)
+        {
+            try
+            {
+                loginMeetings = ViewBag.DashboardUpcomingMeetings as IReadOnlyList<UpcomingMeetingReminder>
+                    ?? await UpcomingMeetingReminder.ReadAsync(LayoutDb, meetingEmployeeId, Context.RequestAborted);
+            }
+            catch (Exception ex) when (!Context.RequestAborted.IsCancellationRequested)
+            {
+                LayoutLoggerFactory.CreateLogger("MeetingReminder").LogError(ex, "Failed to load login meeting reminders.");
+            }
+        }
+    }
+
     // ✅ Group visibility (show dropdown when there is at least 1 allowed item)
     var canManagement = CanMenu("Employees.Index")
                      || CanMenu("PhaseWorkload.Index")
@@ -2586,6 +2620,25 @@ body:has(.v2-shell-requirement-board) *::-webkit-scrollbar-thumb:hover{
     </div>
 }
 
+@if (loginMeetings.Count > 0)
+{
+    <dialog id="loginMeetingDialog" class="login-meeting-dialog" aria-labelledby="loginMeetingTitle">
+        <h2 id="loginMeetingTitle">แจ้งเตือนการประชุม</h2>
+        <ul class="list-group mb-3">
+            @foreach (var meeting in loginMeetings)
+            {
+                <li class="list-group-item">
+                    <a asp-controller="Meetings" asp-action="Show" asp-route-id="@meeting.Id">@meeting.Title</a>
+                    <div>@meeting.When</div>
+                </li>
+            }
+        </ul>
+        <form method="dialog">
+            <button class="btn btn-primary" autofocus>ปิด</button>
+        </form>
+    </dialog>
+}
+
 @if (loginFollowups.Count > 0)
 {
     var today = DateTime.Today;
@@ -2721,14 +2774,24 @@ body:has(.v2-shell-requirement-board) *::-webkit-scrollbar-thumb:hover{
 <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
 
 <script>
+function showLoginMeetingDialog() {
+    const dialog = document.getElementById('loginMeetingDialog');
+    if (dialog && !dialog.open) dialog.showModal();
+}
+
 function closeLoginFollowupModal() {
     const modal = document.getElementById('loginFollowupModal');
-    if (modal) modal.remove();
+    if (!modal) return;
+    modal.remove();
+    showLoginMeetingDialog();
 }
 
 document.addEventListener('DOMContentLoaded', function () {
     const modal = document.getElementById('loginFollowupModal');
-    if (!modal) return;
+    if (!modal) {
+        showLoginMeetingDialog();
+        return;
+    }
 
     modal.addEventListener('click', function (event) {
         if (event.target === modal) closeLoginFollowupModal();

@@ -176,20 +176,8 @@ namespace ProjectTracking.Controllers
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
             if (currentEmpId is int meetingEmployeeId && (isAdmin || menuKeys.Contains("Meetings.Index")))
             {
-                var lastMeetingDate = today.AddDays(3);
-                var employeeMeetings = await _context.Meetings.AsNoTracking()
-                    .Where(meeting => meeting.MeetingDate >= today && meeting.MeetingDate <= lastMeetingDate
-                        && meeting.Status != "CANCELLED" && meeting.Status != "COMPLETED" && meeting.Status != "DONE"
-                        && meeting.Attendees.Any(attendee => attendee.UserId == meetingEmployeeId
-                            && attendee.Status != "rejected" && attendee.Status != "REJECTED"))
-                    .OrderBy(meeting => meeting.MeetingDate).ThenBy(meeting => meeting.StartTime).ThenBy(meeting => meeting.Id)
-                    .Select(meeting => new { meeting.Title, meeting.MeetingDate, meeting.StartTime })
-                    .ToListAsync(HttpContext.RequestAborted);
-
-                var thai = CultureInfo.GetCultureInfo("th-TH");
-                ViewBag.DashboardMeetingSchedule = employeeMeetings.Select(meeting =>
-                    $"{meeting.MeetingDate.ToString("d MMM", thai)} {meeting.StartTime.ToString(@"hh\:mm", CultureInfo.InvariantCulture)} น. {meeting.Title}")
-                    .ToList();
+                ViewBag.DashboardUpcomingMeetings = await UpcomingMeetingReminder.ReadAsync(
+                    _context, meetingEmployeeId, HttpContext.RequestAborted);
             }
 
             var canOpenStatusApprovals = role == "ADMIN"

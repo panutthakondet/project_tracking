@@ -29,6 +29,27 @@ namespace ProjectTracking.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         [RequireMenu("Settings.Appearance")]
+        public IActionResult MeetingReminder(bool enabled)
+        {
+            if (HttpContext.Session.GetInt32("UserId") is not int userId)
+                return RedirectToAction("Login", "Auth", new { returnUrl = "/Settings/Appearance" });
+
+            Response.Cookies.Append(UpcomingMeetingReminder.PreferenceCookie(userId), enabled ? "on" : "off",
+                new CookieOptions
+                {
+                    HttpOnly = true,
+                    Secure = Request.IsHttps,
+                    SameSite = SameSiteMode.Lax,
+                    MaxAge = TimeSpan.FromDays(365),
+                    Path = "/"
+                });
+            TempData["Success"] = "บันทึกการตั้งค่าแจ้งเตือนการประชุมแล้ว";
+            return RedirectToAction(nameof(Appearance));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [RequireMenu("Settings.Appearance")]
         public async Task<IActionResult> Appearance(AppearancePostViewModel model, CancellationToken cancellationToken)
         {
             var userId = HttpContext.Session.GetInt32("UserId");
