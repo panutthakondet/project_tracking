@@ -3,7 +3,7 @@
     min-width:0;
     overflow:hidden;
     color:var(--pt-surface-contrast,#173c43);
-    font-size:15px;
+    font-size:16px;
     font-weight:600;
     line-height:1.7;
     padding-block:6px;
@@ -46,7 +46,7 @@
     to { transform:translateX(-100%); }
 }
 @media (max-width:720px) {
-    html body main .dashboard-view .dashboard-meeting-ticker { order:1; flex:1 1 120px; font-size:13px; }
+    html body main .dashboard-view .dashboard-meeting-ticker { order:1; flex:1 1 120px; font-size:14px; }
 }
 @media (prefers-reduced-motion:reduce) {
     .dashboard-meeting-ticker__track { display:flex; flex-wrap:wrap; animation:none; padding-left:0; white-space:normal; overflow-wrap:anywhere; }
