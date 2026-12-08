@@ -13,6 +13,7 @@ namespace ProjectTracking.Services
 
     public static class TelegramNotificationFeatures
     {
+        public const string WebsiteMonitor = "WebsiteMonitor.Alerts";
         public const string MeetingsAuto = "Meetings.Auto";
         public const string MeetingsCreate = "Meetings.Create";
         public const string MeetingsUpdate = "Meetings.Update";
@@ -39,6 +40,7 @@ namespace ProjectTracking.Services
         public static readonly IReadOnlyList<NotificationFeatureDefinition> All =
             new List<NotificationFeatureDefinition>
             {
+                new(WebsiteMonitor, "Auto", "Website Monitor", "ส่ง Telegram เมื่อ Web Info ตอบช้าหรือใช้งานไม่ได้"),
                 new(MeetingsAuto, "Auto", "Auto Meetings", "ส่ง Telegram อัตโนมัติสำหรับเตือนประชุมล่วงหน้า"),
                 new(MeetingsCreate, "Meetings", "Create Meetings", "ส่ง Telegram เมื่อสร้าง Meeting"),
                 new(MeetingsUpdate, "Meetings", "Edit Meetings", "ส่ง Telegram เมื่อแก้ไข Meeting"),
