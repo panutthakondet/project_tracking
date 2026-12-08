@@ -15,6 +15,14 @@ html body main .dashboard-view .dashboard-global-searchbar:has(+ .dashboard-meet
 html body main .dashboard-view .dashboard-meeting-ticker + .dashboard-global-department-bar {
     margin-top:3px;
 }
+.dashboard-meeting-ticker__loop {
+    display:grid;
+    grid-auto-flow:column;
+    grid-auto-columns:1fr;
+    width:max-content;
+    min-width:200%;
+    animation:dashboard-meeting-scroll var(--meeting-ticker-duration, 20s) linear infinite;
+}
 .dashboard-meeting-ticker__track {
     display:inline-flex;
     align-items:center;
@@ -22,8 +30,7 @@ html body main .dashboard-view .dashboard-meeting-ticker + .dashboard-global-dep
     --meeting-card-gap:.5rem;
     gap:var(--meeting-track-gap);
     white-space:nowrap;
-    padding-left:100%;
-    animation:dashboard-meeting-scroll var(--meeting-ticker-duration, 20s) linear infinite;
+    padding-inline-end:1rem;
 }
 .dashboard-meeting-ticker__track > strong,
 .dashboard-meeting-ticker__item {
@@ -127,18 +134,20 @@ html body main .dashboard-view .dashboard-meeting-ticker + .dashboard-global-dep
     font-variant-numeric:tabular-nums;
     white-space:nowrap;
 }
-.dashboard-meeting-ticker:hover .dashboard-meeting-ticker__track,
+.dashboard-meeting-ticker:hover .dashboard-meeting-ticker__loop,
 .dashboard-meeting-ticker:hover .dashboard-meeting-ticker__car > span::before,
 .dashboard-meeting-ticker:hover .dashboard-meeting-ticker__car > span::after { animation-play-state:paused; }
 @keyframes dashboard-meeting-scroll {
     from { transform:translateX(0); }
-    to { transform:translateX(-100%); }
+    to { transform:translateX(-50%); }
 }
 @media (max-width:720px) {
     html body main .dashboard-view .dashboard-meeting-ticker { font-size:13px; }
 }
 @media (prefers-reduced-motion:reduce) {
-    .dashboard-meeting-ticker__track { display:flex; flex-wrap:wrap; animation:none; padding-left:0; white-space:normal; overflow-wrap:anywhere; }
+    .dashboard-meeting-ticker__loop { display:block; width:auto; min-width:0; animation:none; }
+    .dashboard-meeting-ticker__track { display:flex; flex-wrap:wrap; padding-inline-end:0; white-space:normal; overflow-wrap:anywhere; }
+    .dashboard-meeting-ticker__track[aria-hidden="true"] { display:none; }
     .dashboard-meeting-ticker__car,
     .dashboard-meeting-ticker__time::before,
     .dashboard-meeting-ticker__track > ul + strong::before { display:none; }
