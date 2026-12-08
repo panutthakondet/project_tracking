@@ -174,32 +174,21 @@ namespace ProjectTracking.Controllers
                 .Split(',', StringSplitOptions.RemoveEmptyEntries)
                 .Select(key => key.Trim())
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            if (isAdmin || menuKeys.Contains("Meetings.Index"))
+            if (currentEmpId is int meetingEmployeeId && (isAdmin || menuKeys.Contains("Meetings.Index")))
             {
                 var lastMeetingDate = today.AddDays(3);
-                var upcomingMeetings = _context.Meetings.AsNoTracking()
+                var employeeMeetings = await _context.Meetings.AsNoTracking()
                     .Where(meeting => meeting.MeetingDate >= today && meeting.MeetingDate <= lastMeetingDate
-                        && meeting.Status != "CANCELLED" && meeting.Status != "COMPLETED" && meeting.Status != "DONE");
-                var attendees = from meeting in upcomingMeetings
-                                from attendee in meeting.Attendees
-                                where attendee.Status != "rejected" && attendee.Status != "REJECTED"
-                                select new { MeetingId = meeting.Id, EmployeeId = attendee.UserId };
-                var organizers = upcomingMeetings.Where(meeting => meeting.CreatedBy.HasValue)
-                    .Select(meeting => new { MeetingId = meeting.Id, EmployeeId = meeting.CreatedBy!.Value });
-
-                var employeeMeetings = await (
-                    from participant in attendees.Union(organizers)
-                    join meeting in upcomingMeetings on participant.MeetingId equals meeting.Id
-                    join employee in _context.Employees.AsNoTracking() on participant.EmployeeId equals employee.EmpId
-                    where employee.Status == "ACTIVE"
-                    orderby employee.EmpName, employee.EmpId, meeting.MeetingDate, meeting.StartTime, meeting.Id
-                    select new { employee.EmpId, employee.EmpName, meeting.Title, meeting.MeetingDate, meeting.StartTime }
-                ).ToListAsync(HttpContext.RequestAborted);
+                        && meeting.Status != "CANCELLED" && meeting.Status != "COMPLETED" && meeting.Status != "DONE"
+                        && meeting.Attendees.Any(attendee => attendee.UserId == meetingEmployeeId
+                            && attendee.Status != "rejected" && attendee.Status != "REJECTED"))
+                    .OrderBy(meeting => meeting.MeetingDate).ThenBy(meeting => meeting.StartTime).ThenBy(meeting => meeting.Id)
+                    .Select(meeting => new { meeting.Title, meeting.MeetingDate, meeting.StartTime })
+                    .ToListAsync(HttpContext.RequestAborted);
 
                 var thai = CultureInfo.GetCultureInfo("th-TH");
-                ViewBag.DashboardMeetingSchedule = employeeMeetings.GroupBy(meeting => new { meeting.EmpId, meeting.EmpName })
-                    .Select(group => group.Key.EmpName + " — " + string.Join(" / ", group.Select(meeting =>
-                        $"{meeting.MeetingDate.ToString("d MMM", thai)} {meeting.StartTime.ToString(@"hh\:mm", CultureInfo.InvariantCulture)} น. {meeting.Title}")))
+                ViewBag.DashboardMeetingSchedule = employeeMeetings.Select(meeting =>
+                    $"{meeting.MeetingDate.ToString("d MMM", thai)} {meeting.StartTime.ToString(@"hh\:mm", CultureInfo.InvariantCulture)} น. {meeting.Title}")
                     .ToList();
             }
 
