@@ -5,7 +5,7 @@ using System.Globalization;
 
 namespace ProjectTracking.Services
 {
-    // Sends meeting reminders to Web and Telegram 3, 2, 1, and 0 days before the meeting.
+    // Sends meeting reminders to Web and Telegram daily from the configured lead time through the meeting day.
     // Email is sent once immediately when a meeting is created, not by this background service.
     public class MeetingReminderBackgroundService : BackgroundService
     {

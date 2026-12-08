@@ -1,4 +1,5 @@
 @using Microsoft.AspNetCore.Http
+@using ProjectTracking.Services
 @model ProjectTracking.ViewModels.SystemConfigPageViewModel
 @{
     ViewData["Title"] = "ตั้งค่าระบบ";
@@ -93,6 +94,7 @@
             "EMAIL_NOTIFICATION_ENABLED" => "การส่งอีเมล",
             "WEB_NOTIFICATION_ENABLED" => "การแจ้งเตือนบนเว็บและ Push",
             "MEETING_NOTIFICATION_RUN_AT" => "เวลาส่งแจ้งเตือนประชุม",
+            MeetingNotificationService.LeadDaysConfigKey => "จำนวนวันแจ้งเตือนประชุมล่วงหน้า",
             "MEETING_NOTIFICATION_LAST_AUTO_RUN_DATE" => "วันที่ส่งแจ้งเตือนประชุมล่าสุด",
             "OVERDUE_NOTIFICATION_RISK_DAYS" => "จำนวนวันก่อนครบกำหนดที่ถือว่าเสี่ยงล่าช้า",
             "OVERDUE_NOTIFICATION_RUN_AT" => "เวลาส่งแจ้งเตือนงานล่าช้า",
@@ -120,6 +122,7 @@
             "EMAIL_NOTIFICATION_ENABLED" => "ควบคุมการส่งอีเมลของระบบ รวมถึงอีเมลยืนยันบัญชี",
             "WEB_NOTIFICATION_ENABLED" => "ควบคุมการสร้างรายการแจ้งเตือนบนเว็บและการเข้าคิว Push สำหรับรายการใหม่",
             "MEETING_NOTIFICATION_RUN_AT" => "เวลาที่ระบบส่งแจ้งเตือนประชุมอัตโนมัติ ตามเวลาไทย",
+            MeetingNotificationService.LeadDaysConfigKey => "ส่งแจ้งเตือนทุกวันตั้งแต่จำนวนวันที่กำหนดจนถึงวันประชุม (0 = เฉพาะวันประชุม)",
             "MEETING_NOTIFICATION_LAST_AUTO_RUN_DATE" => "วันที่ระบบส่งแจ้งเตือนประชุมอัตโนมัติสำเร็จล่าสุด",
             "OVERDUE_NOTIFICATION_RISK_DAYS" => "จำนวนวันล่วงหน้าก่อนครบกำหนดที่ระบบจะถือว่างานมีความเสี่ยงล่าช้า",
             "OVERDUE_NOTIFICATION_RUN_AT" => "เวลาที่ระบบส่งแจ้งเตือนงานล่าช้าหรือเสี่ยงล่าช้า ตามเวลาไทย",
@@ -1086,6 +1089,7 @@
                                     {
                                         var displayName = ConfigDisplayName(item.ConfigKey);
                                         var displayDescription = ConfigDisplayDescription(item.ConfigKey, item.Description);
+                                        var isMeetingLeadDays = item.ConfigKey == MeetingNotificationService.LeadDaysConfigKey;
                                         var isStatusSetting = bool.TryParse(item.ConfigValue, out bool isEnabled);
                                         <div class="system-config-row"
                                              data-config-row
@@ -1122,6 +1126,11 @@
                                                     <input id="config_value_@index"
                                                            class="system-config-input"
                                                            name="Items[@index].ConfigValue"
+                                                           type="@(isMeetingLeadDays ? "number" : "text")"
+                                                           min="@(isMeetingLeadDays ? 0 : (int?)null)"
+                                                           max="@(isMeetingLeadDays ? MeetingNotificationService.MaxLeadDays : (int?)null)"
+                                                           step="@(isMeetingLeadDays ? 1 : (int?)null)"
+                                                           required="@isMeetingLeadDays"
                                                            value="@item.ConfigValue"
                                                            autocomplete="off" />
                                                 }

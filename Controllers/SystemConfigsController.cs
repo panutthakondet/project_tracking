@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using ProjectTracking.Data;
 using ProjectTracking.Middleware;
 using ProjectTracking.Models;
+using ProjectTracking.Services;
 using ProjectTracking.ViewModels;
 
 namespace ProjectTracking.Controllers
@@ -68,6 +69,14 @@ namespace ProjectTracking.Controllers
             if (postedItems.Count == 0)
             {
                 TempData["Error"] = "ไม่พบรายการค่าระบบสำหรับบันทึก";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var meetingLeadDays = postedItems.FirstOrDefault(item =>
+                string.Equals(item.ConfigKey, MeetingNotificationService.LeadDaysConfigKey, StringComparison.OrdinalIgnoreCase));
+            if (meetingLeadDays != null && !MeetingNotificationService.TryParseLeadDays(meetingLeadDays.ConfigValue, out _))
+            {
+                TempData["Error"] = $"กรุณาระบุจำนวนวันแจ้งเตือนประชุมล่วงหน้าเป็นเลขจำนวนเต็มตั้งแต่ 0 ถึง {MeetingNotificationService.MaxLeadDays}";
                 return RedirectToAction(nameof(Index));
             }
 

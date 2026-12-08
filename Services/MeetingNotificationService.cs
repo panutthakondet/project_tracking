@@ -8,7 +8,22 @@ namespace ProjectTracking.Services
 {
     public class MeetingNotificationService
     {
-        private static readonly int[] TelegramReminderDays = { 3, 2, 1, 0 };
+        public const string LeadDaysConfigKey = "MEETING_NOTIFICATION_LEAD_DAYS";
+        public const int DefaultLeadDays = 3;
+        public const int MaxLeadDays = 30;
+
+        public static bool TryParseLeadDays(string? value, out int days) =>
+            int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out days)
+            && days is >= 0 and <= MaxLeadDays;
+
+        private static async Task<int> ReadLeadDaysAsync(AppDbContext db, CancellationToken ct)
+        {
+            var value = await db.SystemConfigs.AsNoTracking()
+                .Where(config => config.ConfigKey == LeadDaysConfigKey)
+                .Select(config => config.ConfigValue)
+                .FirstOrDefaultAsync(ct);
+            return TryParseLeadDays(value?.Trim(), out var days) ? days : DefaultLeadDays;
+        }
         private static readonly SemaphoreSlim NotificationTableEnsureLock = new(1, 1);
         private const string CreatedEmailKind = "created_email";
         private const string CreatedTelegramKind = "created_telegram";
@@ -141,7 +156,7 @@ namespace ProjectTracking.Services
             await using var db = await _dbFactory.CreateDbContextAsync(ct);
             var today = DateTime.UtcNow.AddHours(7).Date;
             var sent = 0;
-            foreach (var days in TelegramReminderDays)
+            for (var days = await ReadLeadDaysAsync(db, ct); days >= 0; days--)
             {
                 var date = today.AddDays(days);
                 var ids = await db.Meetings.AsNoTracking().Where(m => m.MeetingDate == date && m.Status != "CANCELLED")
@@ -588,7 +603,7 @@ namespace ProjectTracking.Services
             var skipped = 0;
             var failed = 0;
 
-            foreach (var daysBefore in TelegramReminderDays)
+            for (var daysBefore = await ReadLeadDaysAsync(db, cancellationToken); daysBefore >= 0; daysBefore--)
             {
                 var reminderDate = today.AddDays(daysBefore);
                 var meetings = await LoadMeetingsByDateAsync(db, reminderDate, cancellationToken);
