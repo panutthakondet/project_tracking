@@ -7649,12 +7649,19 @@ html body main .dashboard-view :is(.overview-detail-btn, .dashboard-action-link)
         const collapsedText = toggle.textContent;
         const collapsedLabel = toggle.getAttribute("aria-label");
 
-        toggle.addEventListener("click", () => {
-            const expanded = toggle.getAttribute("aria-expanded") !== "true";
+        const onlineUsers = toggle.closest(".dashboard-online-users");
+
+        function setExpanded(expanded) {
             extraAvatars.forEach(avatar => { avatar.hidden = !expanded; });
             toggle.setAttribute("aria-expanded", String(expanded));
             toggle.textContent = expanded ? "ย่อ" : collapsedText;
             toggle.setAttribute("aria-label", expanded ? "ย่อรายชื่อผู้ใช้ออนไลน์" : collapsedLabel);
+        }
+
+        toggle.addEventListener("click", () => setExpanded(toggle.getAttribute("aria-expanded") !== "true"));
+        document.addEventListener("click", event => {
+            if (toggle.getAttribute("aria-expanded") === "true" && !onlineUsers.contains(event.target))
+                setExpanded(false);
         });
     })();
 </script>
