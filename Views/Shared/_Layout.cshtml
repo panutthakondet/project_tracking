@@ -2100,7 +2100,7 @@ body:has(.v2-shell-requirement-board) *::-webkit-scrollbar-thumb:hover{
 	                         || CanMenu("TestTemplateGroups.Index");
 	    canTestScenarios = canTestScenarios || CanMenu("TestTemplateGroupControls.Index");
 
-        var canTestIssuesSupport = canTestScenarios
+        var canTestIssuesSupport = CanMenu("SecurityMonitor.Index") || canTestScenarios
                                 || canIssues
                                 || canSupport;
 
@@ -2373,6 +2373,7 @@ body:has(.v2-shell-requirement-board) *::-webkit-scrollbar-thumb:hover{
                             <li class="nav-item dropdown">
 	                                <a class="nav-link dropdown-toggle @(
 	                                    (controller=="TestScenarios" && action!="PrintReport")
+	                                    || controller=="SecurityMonitor"
 	                                    || controller=="TestScenarioTemplates"
 	                                    || controller=="TestTemplateGroups"
 	                                    || controller=="TestTemplateGroupControls"
@@ -2385,6 +2386,10 @@ body:has(.v2-shell-requirement-board) *::-webkit-scrollbar-thumb:hover{
                                     <span class="nav-label">Quality</span>
                                 </a>
                                 <ul class="dropdown-menu">
+                                    @if (CanMenu("SecurityMonitor.Index"))
+                                    {
+                                        <li><a class="dropdown-item" asp-controller="SecurityMonitor" asp-action="Index">Security Monitor</a></li>
+                                    }
                                     @if (canTestScenarios)
                                     {
                                         <li><h6 class="dropdown-header">การทดสอบ</h6></li>

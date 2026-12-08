@@ -1,0 +1,39 @@
+@model ProjectTracking.Models.SecurityMonitorForm
+@{
+    ViewData["Title"] = ViewData["CoopId"] == null ? "เพิ่มสหกรณ์" : "แก้ไขสหกรณ์";
+}
+<header class="index-hero">
+    <div class="index-hero__content"><h1 class="index-title">@ViewData["Title"]</h1><p class="index-subtitle">Security Monitor</p></div>
+</header>
+
+<form asp-action="Edit" asp-route-id="@ViewData["CoopId"]" method="post" class="card"
+      id="monitor-edit" data-test-url="@Url.Action("TestUrl")">
+    <div class="card-body">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <div class="mb-3">
+            <label asp-for="Name" class="form-label">ชื่อสหกรณ์</label>
+            <input asp-for="Name" class="form-control" maxlength="200" required />
+            <span asp-validation-for="Name" class="text-danger"></span>
+        </div>
+        @foreach (var (field, label) in new[] { (nameof(Model.WebInfo), "Web Info"), (nameof(Model.WebMember), "Web Member"), (nameof(Model.WebAdmin), "Web Admin") })
+        {
+            <div class="mb-3" data-monitor-site>
+                <label for="@field" class="form-label">@label</label>
+                <div class="row g-2">
+                    <div class="col"><input id="@field" name="@field" value="@Html.Value(field)" type="url" class="form-control" placeholder="https://example.com" maxlength="1000" /></div>
+                    <div class="col-auto"><button class="btn btn-outline-primary" type="button" data-test>ทดสอบ URL</button></div>
+                </div>
+                @Html.ValidationMessage(field, null, new { @class = "text-danger" })
+                <div role="status" class="form-text" data-test-result></div>
+            </div>
+        }
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">บันทึก</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">กลับหน้ามอนิเตอร์</a>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/js/security-monitor.js" asp-append-version="true" defer></script>
+}

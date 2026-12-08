@@ -1,0 +1,37 @@
+@model IReadOnlyList<ProjectTracking.Models.SecurityMonitorOutage>
+@{
+    ViewData["Title"] = "ประวัติเหตุเว็บไซต์ล่ม";
+    var website = ViewData["Website"]?.ToString() switch
+    {
+        "WebInfo" => "Web Info", "WebMember" => "Web Member", "WebAdmin" => "Web Admin", _ => ""
+    };
+}
+<header class="index-hero">
+    <div class="index-hero__content">
+        <h1 class="index-title">ประวัติเหตุเว็บไซต์ล่ม</h1>
+        <p class="index-subtitle">@ViewData["CoopName"] · @website</p>
+    </div>
+    <div class="index-actions"><a asp-action="Index" class="btn btn-outline-light">กลับหน้ามอนิเตอร์</a></div>
+</header>
+@if (Model.Count == 0)
+{
+    <p>ยังไม่มีประวัติการล่มที่ระบบยืนยัน</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table">
+            <thead><tr><th scope="col">URL</th><th scope="col">เริ่มพบว่าล่ม (เวลาไทย)</th><th scope="col">สิ้นสุดการติดตามเหตุ (เวลาไทย)</th></tr></thead>
+            <tbody>
+                @foreach (var outage in Model)
+                {
+                    <tr>
+                        <td class="text-break">@outage.Url</td>
+                        <td>@outage.StartedAtUtc.AddHours(7).ToString("dd/MM/yyyy HH:mm:ss")</td>
+                        <td>@(outage.EndedAtUtc?.AddHours(7).ToString("dd/MM/yyyy HH:mm:ss") ?? "ยังไม่ยืนยันว่ากลับมาใช้งานได้")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

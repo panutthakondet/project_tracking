@@ -13,6 +13,9 @@ namespace ProjectTracking.Data
         // ======================
         // ===== TABLES =====
         // ======================
+        public DbSet<SecurityMonitorCoop> SecurityMonitorCoops => Set<SecurityMonitorCoop>();
+        public DbSet<SecurityMonitorSite> SecurityMonitorSites => Set<SecurityMonitorSite>();
+        public DbSet<SecurityMonitorOutage> SecurityMonitorOutages => Set<SecurityMonitorOutage>();
         public DbSet<SecurityIssueDefaults> SecurityIssueDefaults => Set<SecurityIssueDefaults>();
         public DbSet<SecurityWebsiteTarget> SecurityWebsiteTargets => Set<SecurityWebsiteTarget>();
         public DbSet<SecurityWebsiteScanPart> SecurityWebsiteScanParts => Set<SecurityWebsiteScanPart>();
@@ -148,6 +151,10 @@ namespace ProjectTracking.Data
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+            modelBuilder.Entity<SecurityMonitorSite>()
+                .HasIndex(site => new { site.SecurityMonitorCoopId, site.Kind }).IsUnique();
+            modelBuilder.Entity<SecurityMonitorOutage>().HasIndex(outage => new { outage.SiteId, outage.StartedAtUtc });
+
 
             modelBuilder.Entity<ProjectSyncRun>(entity =>
             {

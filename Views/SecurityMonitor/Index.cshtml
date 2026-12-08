@@ -1,0 +1,52 @@
+@model IReadOnlyList<ProjectTracking.Models.SecurityMonitorCoop>
+@{
+    ViewData["Title"] = "Security Monitor";
+
+}
+<header class="index-hero">
+    <div class="index-hero__content">
+        <h1 class="index-title">Security Monitor</h1>
+        <p class="index-subtitle">ติดตามการใช้งานเว็บไซต์รายสหกรณ์</p>
+    </div>
+    @if (ViewData["SchemaMissing"] is not true && ViewData["CanEditMonitor"] is true)
+    {
+        <div class="index-actions"><a asp-action="Edit" class="btn btn-outline-light">เพิ่มสหกรณ์</a></div>
+    }
+</header>
+
+@if (ViewData["SchemaMissing"] is true)
+{
+    <div class="alert alert-warning">ยังไม่ได้ติดตั้งตาราง Security Monitor บนฐานข้อมูล</div>
+}
+else
+{
+    <div class="d-flex flex-wrap gap-3 my-3">
+        <div>
+            <label for="monitor-coop-filter" class="form-label">ค้นหาสหกรณ์</label>
+            <input class="form-control" id="monitor-coop-filter" type="search" />
+        </div>
+        <div>
+            <label for="monitor-state-filter" class="form-label">สถานะเว็บไซต์</label>
+            <select class="form-select" id="monitor-state-filter" data-pt-dropdown="off">
+                <option value="">ทุกสถานะ</option>
+                <option value="Up">ใช้งานได้</option>
+                <option value="Slow">ตอบช้า</option>
+                <option value="Down">ใช้งานไม่ได้</option>
+                <option value="Unknown">ยังยืนยันไม่ได้</option>
+            </select>
+        </div>
+    </div>
+    <div id="monitor-status" data-status-url="@Url.Action("Status")"><partial name="_Status" model="Model" /></div>
+    <p id="monitor-no-matches" class="text-muted" role="status" hidden>ไม่พบสหกรณ์ตามตัวกรอง</p>
+    <p id="monitor-refresh-error" class="text-warning" role="status" hidden>อัปเดตผลตรวจไม่ได้ กำลังแสดงข้อมูลล่าสุดที่ได้รับ</p>
+    <section class="card mt-3">
+        <div class="card-body">
+            <h2 class="h5">เหตุการณ์ความปลอดภัย</h2>
+            <p class="mb-0">ยังไม่ได้เชื่อมข้อมูลจาก WAF หรือ Application Logs</p>
+        </div>
+    </section>
+}
+
+@section Scripts {
+    <script src="~/js/security-monitor.js" asp-append-version="true" defer></script>
+}

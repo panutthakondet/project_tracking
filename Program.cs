@@ -217,6 +217,7 @@ builder.Services.AddSignalR(options =>
 // Keep OverdueMailService registered for existing manual flows and future reference.
 builder.Services.AddHostedService<OverdueNotificationBackgroundService>();
 builder.Services.AddHostedService<MeetingReminderBackgroundService>();
+builder.Services.AddHostedService<ProjectTracking.Services.Security.SecurityUptimeWorker>();
 
 QuestPDF.Settings.License = LicenseType.Community;
 var app = builder.Build();
