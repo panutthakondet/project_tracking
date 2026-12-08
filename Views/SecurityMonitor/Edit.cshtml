@@ -3,7 +3,7 @@
     ViewData["Title"] = ViewData["CoopId"] == null ? "เพิ่มสหกรณ์" : "แก้ไขสหกรณ์";
 }
 <header class="index-hero">
-    <div class="index-hero__content"><h1 class="index-title">@ViewData["Title"]</h1><p class="index-subtitle">Security Monitor</p></div>
+    <div class="index-hero__content"><h1 class="index-title">@ViewData["Title"]</h1><p class="index-subtitle">Website Monitor</p></div>
 </header>
 
 <form asp-action="Edit" asp-route-id="@ViewData["CoopId"]" method="post" class="card"

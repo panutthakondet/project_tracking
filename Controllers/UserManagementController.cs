@@ -894,8 +894,8 @@ namespace ProjectTracking.Controllers
 
             if (key == "SecurityScans.Delete") return "ตรวจความปลอดภัยโครงการ - ลบระบบ เวอร์ชัน ประวัติรอบสแกนและรายงาน (ไม่ลบ Issue)";
             if (key == "SecurityScans.ApproveHosts") return "ตรวจความปลอดภัยโครงการ - อนุมัติและถอนโดเมนเว็บไซต์สำหรับสแกน";
-            if (key == "SecurityMonitor.Index") return "Security Monitor - ดูสถานะเว็บไซต์และประวัติการล่ม";
-            if (key == "SecurityMonitor.Edit") return "Security Monitor - จัดการสหกรณ์และทดสอบ URL";
+            if (key == "SecurityMonitor.Index") return "Website Monitor - ดูสถานะเว็บไซต์และประวัติการล่ม";
+            if (key == "SecurityMonitor.Edit") return "Website Monitor - จัดการสหกรณ์และทดสอบ URL";
             if (key == "SecurityScans.Index") return "ตรวจความปลอดภัยโครงการ - เข้าใช้งานและดูรายงาน";
             if (key == "SecurityScans.Edit") return "ตรวจความปลอดภัยโครงการ - จัดการระบบ เวอร์ชัน สั่งสแกน และติดตามผล";
             if (key == "SecurityScans.CreateIssues") return "ตรวจความปลอดภัยโครงการ - สร้างและเชื่อม Issues (ต้องมีสิทธิ์สร้างปัญหาโครงการด้วย)";
