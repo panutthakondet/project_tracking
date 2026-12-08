@@ -1,16 +1,19 @@
 @model IReadOnlyList<ProjectTracking.Models.SecurityMonitorCoop>
 @{
     ViewData["Title"] = "Website Monitor";
-
 }
-<header class="index-hero">
-    <div class="index-hero__content">
-        <h1 class="index-title">Website Monitor</h1>
-        <p class="index-subtitle">ติดตามสถานะ Web Info รายสหกรณ์</p>
+@section Styles {
+    <link rel="stylesheet" href="~/css/website-monitor.css" asp-append-version="true" />
+}
+<div class="website-monitor">
+<header class="monitor-heading">
+    <div>
+        <h1>Website Monitor</h1>
+        <p>ติดตามสถานะ Web Info รายสหกรณ์</p>
     </div>
     @if (ViewData["SchemaMissing"] is not true && ViewData["CanEditMonitor"] is true)
     {
-        <div class="index-actions"><a asp-action="Edit" class="btn btn-outline-light">เพิ่มสหกรณ์</a></div>
+        <a asp-action="Edit" class="monitor-action">+ เพิ่มสหกรณ์</a>
     }
 </header>
 
@@ -20,10 +23,10 @@
 }
 else
 {
-    <div class="d-flex flex-wrap gap-3 my-3">
+    <div class="monitor-filters">
         <div>
             <label for="monitor-coop-filter" class="form-label">ค้นหาสหกรณ์</label>
-            <input class="form-control" id="monitor-coop-filter" type="search" />
+            <input class="form-control" id="monitor-coop-filter" type="search" placeholder="พิมพ์ชื่อสหกรณ์" />
         </div>
         <div>
             <label for="monitor-state-filter" class="form-label">สถานะเว็บไซต์</label>
@@ -40,6 +43,8 @@ else
     <p id="monitor-no-matches" class="text-muted" role="status" hidden>ไม่พบสหกรณ์ตามตัวกรอง</p>
     <p id="monitor-refresh-error" class="text-warning" role="status" hidden>อัปเดตผลตรวจไม่ได้ กำลังแสดงข้อมูลล่าสุดที่ได้รับ</p>
 }
+
+</div>
 
 @section Scripts {
     <script src="~/js/security-monitor.js" asp-append-version="true" defer></script>

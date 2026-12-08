@@ -10,69 +10,83 @@
         ("Down", "ใช้งานไม่ได้", "danger"), ("Unknown", "ยังยืนยันไม่ได้", "secondary")
     };
 }
-<div class="row g-3 my-2">
+<div class="monitor-metrics">
     @foreach (var (code, label, color) in summaries)
     {
-        <div class="col-6 col-md-3">
-            <div class="card border-@color h-100">
-                <div class="card-body">
-                    <div>@label</div>
-                    <strong class="fs-4">@sites.Count(site => Status(site) == code)</strong>
-                </div>
-            </div>
+        <div class="monitor-metric monitor-tone-@color">
+            <span>@label</span>
+            <strong>@sites.Count(site => Status(site) == code)</strong>
         </div>
     }
 </div>
-<div class="card">
+<section class="monitor-panel" aria-labelledby="monitor-list-heading">
+    <h2 id="monitor-list-heading">สถานะเว็บไซต์รายสหกรณ์</h2>
     @if (Model.Count == 0)
     {
-        <p class="card-body mb-0">ยังไม่มีสหกรณ์ที่ตั้งค่าเว็บไซต์</p>
+        <p class="monitor-empty">ยังไม่มีสหกรณ์ที่ตั้งค่าเว็บไซต์</p>
     }
     else
     {
         <div class="table-responsive">
-            <table class="table align-middle mb-0">
-                <thead><tr><th scope="col">สหกรณ์</th><th scope="col">Web Info</th>@if (ViewData["CanEditMonitor"] is true) { <th scope="col">จัดการ</th> }</tr></thead>
+            <table class="monitor-table">
+                <thead>
+                    <tr>
+                        <th scope="col">สหกรณ์ / Web Info</th>
+                        <th scope="col">สถานะ</th>
+                        <th scope="col">เวลาตอบกลับ</th>
+                        <th scope="col">ตรวจล่าสุด (เวลาไทย)</th>
+                        <th scope="col">จัดการ</th>
+                    </tr>
+                </thead>
                 <tbody>
                 @foreach (var (coop, site) in Model.Select(coop => (Coop: coop, Site: coop.Sites.FirstOrDefault(
                     site => site.Kind == SecurityMonitorSite.WebInfoKind && site.Url != null)))
                     .OrderByDescending(row => row.Site != null && Status(row.Site) == "Down"))
                 {
-                    <tr data-monitor-coop="@coop.Name" data-monitor-states="@(site == null ? "" : Status(site))">
-                        <th scope="row">@coop.Name</th>
-                        <td>
+                    var status = site == null ? "" : Status(site);
+                    var summary = summaries.FirstOrDefault(item => item.Item1 == status, summaries[^1]);
+                    <tr data-monitor-coop="@coop.Name" data-monitor-states="@status">
+                        <th scope="row">@coop.Name
                             @if (site != null)
                             {
-                                var summary = summaries.FirstOrDefault(summary => summary.Item1 == Status(site), summaries[^1]);
-                                <span class="badge bg-@summary.Item3 @(summary.Item3 == "warning" ? "text-dark" : "")">@summary.Item2</span>
-                                <div class="small text-break">@site.Url</div>
-                                <a asp-action="History" asp-route-id="@site.Id" class="small">ประวัติการล่ม</a>
-                                @if (Status(site) == "Down" && site.DownSinceUtc is DateTime downSince)
-                                {
-                                    <div class="small">ล่มมาแล้ว @((int)(now - downSince).TotalMinutes) นาที</div>
-                                }
-                                @if (site.CheckedAtUtc is DateTime checkedAt)
-                                {
-                                    <div class="small">ตรวจล่าสุด @checkedAt.AddHours(7).ToString("dd/MM HH:mm:ss") · @site.Detail</div>
-                                }
-                                @if (site.ResponseMilliseconds is int ms)
-                                {
-                                    <div class="small">@ms ms</div>
-                                }
+                                <span class="monitor-detail text-break">@site.Url</span>
+                            }
+                        </th>
+                        <td>
+                            <span class="monitor-badge monitor-tone-@summary.Item3">@(site == null ? "ยังไม่ได้ตั้งค่า" : summary.Item2)</span>
+                            @if (status == "Down" && site?.DownSinceUtc is DateTime downSince)
+                            {
+                                <span class="monitor-detail">ล่มมาแล้ว @((int)(now - downSince).TotalMinutes) นาที</span>
+                            }
+                        </td>
+                        <td class="monitor-number">@(site?.ResponseMilliseconds is int ms ? $"{ms:N0} ms" : "—")</td>
+                        <td>
+                            @if (site?.CheckedAtUtc is DateTime checkedAt)
+                            {
+                                <time datetime="@checkedAt.ToString("yyyy-MM-ddTHH:mm:ss'Z'")">@checkedAt.AddHours(7).ToString("dd/MM HH:mm:ss")</time>
+                                <span class="monitor-detail">@site.Detail</span>
                             }
                             else
                             {
-                                <span class="text-muted">ยังไม่ได้ตั้งค่า</span>
+                                <span>—</span>
                             }
                         </td>
-                        @if (ViewData["CanEditMonitor"] is true)
-                        {
-                            <td><a asp-action="Edit" asp-route-id="@coop.Id" class="btn btn-sm btn-outline-primary">แก้ไข</a></td>
-                        }
+                        <td>
+                            <div class="monitor-row-actions">
+                                @if (site != null)
+                                {
+                                    <a asp-action="History" asp-route-id="@site.Id">ประวัติการล่ม</a>
+                                }
+                                @if (ViewData["CanEditMonitor"] is true)
+                                {
+                                    <a asp-action="Edit" asp-route-id="@coop.Id" class="monitor-action">แก้ไข</a>
+                                }
+                            </div>
+                        </td>
                     </tr>
                 }
                 </tbody>
             </table>
         </div>
     }
-</div>
+</section>
