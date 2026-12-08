@@ -619,7 +619,7 @@
         <section class="appearance-section">
             <div class="appearance-section__head">
                 <h2>แจ้งเตือนการประชุม</h2>
-                <p>แสดงนัดของคุณตั้งแต่วันนี้ถึงอีก 3 วันเมื่อเข้าสู่ระบบ การตั้งค่านี้ใช้กับเบราว์เซอร์นี้</p>
+                <p>กำหนดช่วงนัดที่แสดงบน Dashboard และป๊อปอัปหลังเข้าสู่ระบบ การตั้งค่านี้ใช้กับเบราว์เซอร์นี้</p>
             </div>
             <form asp-action="MeetingReminder" method="post">
                 <label class="form-check form-switch mb-3">
@@ -627,6 +627,13 @@
                            checked="@UpcomingMeetingReminder.IsPopupEnabled(Context.Request, userId)" />
                     <span>แสดงป๊อปอัปหลังเข้าสู่ระบบ</span>
                 </label>
+                <div class="mb-3">
+                    <label for="meetingLeadDays" class="form-label">จำนวนวันล่วงหน้า</label>
+                    <input id="meetingLeadDays" class="form-control w-auto" type="number" name="leadDays" min="0"
+                           max="@UpcomingMeetingReminder.MaxLeadDays" step="1" required
+                           value="@UpcomingMeetingReminder.GetLeadDays(Context.Request, userId)" aria-describedby="meetingLeadDaysHint" />
+                    <div id="meetingLeadDaysHint" class="form-text">ใส่ 0 เพื่อแสดงเฉพาะนัดวันนี้</div>
+                </div>
                 <button type="submit" class="btn btn-primary appearance-save">บันทึกการแจ้งเตือน</button>
             </form>
         </section>

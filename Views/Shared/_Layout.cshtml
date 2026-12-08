@@ -2052,7 +2052,8 @@ body:has(.v2-shell-requirement-board) *::-webkit-scrollbar-thumb:hover{
             try
             {
                 loginMeetings = ViewBag.DashboardUpcomingMeetings as IReadOnlyList<UpcomingMeetingReminder>
-                    ?? await UpcomingMeetingReminder.ReadAsync(LayoutDb, meetingEmployeeId, Context.RequestAborted);
+                    ?? await UpcomingMeetingReminder.ReadAsync(LayoutDb, meetingEmployeeId,
+                        UpcomingMeetingReminder.GetLeadDays(Context.Request, meetingUserId), Context.RequestAborted);
             }
             catch (Exception ex) when (!Context.RequestAborted.IsCancellationRequested)
             {

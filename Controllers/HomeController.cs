@@ -176,8 +176,11 @@ namespace ProjectTracking.Controllers
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
             if (currentEmpId is int meetingEmployeeId && (isAdmin || menuKeys.Contains("Meetings.Index")))
             {
+                var leadDays = currentUserId is int meetingUserId
+                    ? UpcomingMeetingReminder.GetLeadDays(Request, meetingUserId)
+                    : UpcomingMeetingReminder.DefaultLeadDays;
                 ViewBag.DashboardUpcomingMeetings = await UpcomingMeetingReminder.ReadAsync(
-                    _context, meetingEmployeeId, HttpContext.RequestAborted);
+                    _context, meetingEmployeeId, leadDays, HttpContext.RequestAborted);
             }
 
             var canOpenStatusApprovals = role == "ADMIN"
