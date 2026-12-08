@@ -16,10 +16,11 @@ public sealed class ProjectSyncController(AppDbContext db) : BaseController
     [HttpGet]
     public async Task<IActionResult> Index(int projectId, int? runId, bool edit, CancellationToken ct)
     {
-        var project = await db.Projects.AsNoTracking().FirstOrDefaultAsync(p => p.ProjectId == projectId, ct);
+        var project = await db.Projects.AsNoTracking().Include(p => p.Coop)
+            .FirstOrDefaultAsync(p => p.ProjectId == projectId, ct);
         if (project == null) return NotFound();
         var runs = db.Set<ProjectSyncRun>().AsNoTracking().Where(run => run.ProjectId == projectId);
-        ViewBag.ProjectName = project.ProjectName;
+        ViewBag.ProjectName = project.ProjectDisplayName;
         ViewBag.ProjectId = projectId;
         var history = await runs.OrderByDescending(run => run.Id).Take(100)
             .Select(run => new ProjectSyncRun { Id = run.Id, CreatedAtUtc = run.CreatedAtUtc, ComparedAtUtc = run.ComparedAtUtc })
