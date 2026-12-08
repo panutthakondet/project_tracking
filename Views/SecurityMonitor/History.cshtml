@@ -1,15 +1,12 @@
 @model IReadOnlyList<ProjectTracking.Models.SecurityMonitorOutage>
 @{
     ViewData["Title"] = "ประวัติเหตุเว็บไซต์ล่ม";
-    var website = ViewData["Website"]?.ToString() switch
-    {
-        "WebInfo" => "Web Info", "WebMember" => "Web Member", "WebAdmin" => "Web Admin", _ => ""
-    };
+
 }
 <header class="index-hero">
     <div class="index-hero__content">
         <h1 class="index-title">ประวัติเหตุเว็บไซต์ล่ม</h1>
-        <p class="index-subtitle">@ViewData["CoopName"] · @website</p>
+        <p class="index-subtitle">@ViewData["CoopName"] · Web Info</p>
     </div>
     <div class="index-actions"><a asp-action="Index" class="btn btn-outline-light">กลับหน้ามอนิเตอร์</a></div>
 </header>

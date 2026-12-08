@@ -16,7 +16,7 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
             {
                 using var scope = scopes.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-                var sites = await db.SecurityMonitorSites.AsNoTracking().Where(site => site.Url != null).ToListAsync(stoppingToken);
+                var sites = await db.SecurityMonitorSites.AsNoTracking().Where(site => site.Kind == SecurityMonitorSite.WebInfoKind && site.Url != null).ToListAsync(stoppingToken);
                 await Parallel.ForEachAsync(sites, new ParallelOptions
                 {
                     MaxDegreeOfParallelism = 6,

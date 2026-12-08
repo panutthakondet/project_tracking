@@ -43,9 +43,8 @@ public sealed class SecurityMonitorController(AppDbContext db) : BaseController
     [HttpGet]
     public async Task<IActionResult> History(int id, CancellationToken ct)
     {
-        var site = await db.SecurityMonitorSites.AsNoTracking().SingleOrDefaultAsync(item => item.Id == id, ct);
+        var site = await db.SecurityMonitorSites.AsNoTracking().SingleOrDefaultAsync(item => item.Id == id && item.Kind == SecurityMonitorSite.WebInfoKind, ct);
         if (site == null) return NotFound();
-        ViewData["Website"] = site.Kind;
         ViewData["CoopName"] = await db.SecurityMonitorCoops.Where(coop => coop.Id == site.SecurityMonitorCoopId)
             .Select(coop => coop.Name).SingleOrDefaultAsync(ct);
         return View(await db.SecurityMonitorOutages.AsNoTracking().Where(outage => outage.SiteId == id)
@@ -63,9 +62,7 @@ public sealed class SecurityMonitorController(AppDbContext db) : BaseController
         return View(new SecurityMonitorForm
         {
             Name = coop.Name,
-            WebInfo = coop.Sites.FirstOrDefault(site => site.Kind == nameof(SecurityMonitorForm.WebInfo))?.Url,
-            WebMember = coop.Sites.FirstOrDefault(site => site.Kind == nameof(SecurityMonitorForm.WebMember))?.Url,
-            WebAdmin = coop.Sites.FirstOrDefault(site => site.Kind == nameof(SecurityMonitorForm.WebAdmin))?.Url
+            WebInfo = coop.Sites.FirstOrDefault(site => site.Kind == SecurityMonitorSite.WebInfoKind)?.Url
         });
     }
 
@@ -73,15 +70,9 @@ public sealed class SecurityMonitorController(AppDbContext db) : BaseController
     public async Task<IActionResult> Edit(int? id, SecurityMonitorForm form, CancellationToken ct)
     {
         ViewData["CoopId"] = id;
-        var urls = new Dictionary<string, string?>
-        {
-            [nameof(form.WebInfo)] = form.WebInfo?.Trim(),
-            [nameof(form.WebMember)] = form.WebMember?.Trim(),
-            [nameof(form.WebAdmin)] = form.WebAdmin?.Trim()
-        };
-        foreach (var (kind, value) in urls)
-            if (!string.IsNullOrEmpty(value) && !SecurityUptimeProbe.TryGetUrl(value, out _))
-                ModelState.AddModelError(kind, "กรุณาใช้ URL HTTP หรือ HTTPS ของโดเมนสาธารณะ โดยเว้น query string และใช้พอร์ตมาตรฐาน");
+        var url = string.IsNullOrWhiteSpace(form.WebInfo) ? null : form.WebInfo.Trim();
+        if (url != null && !SecurityUptimeProbe.TryGetUrl(url, out _))
+            ModelState.AddModelError(nameof(form.WebInfo), "กรุณาใช้ URL HTTP หรือ HTTPS ของโดเมนสาธารณะ โดยเว้น query string และใช้พอร์ตมาตรฐาน");
         if (!ModelState.IsValid) return View(form);
 
         var coop = id.HasValue
@@ -89,17 +80,15 @@ public sealed class SecurityMonitorController(AppDbContext db) : BaseController
             : new SecurityMonitorCoop();
         if (coop == null) return NotFound();
         coop.Name = form.Name.Trim();
-        foreach (var (kind, value) in urls)
+        var site = coop.Sites.FirstOrDefault(item => item.Kind == SecurityMonitorSite.WebInfoKind);
+        if (site == null)
         {
-            var site = coop.Sites.FirstOrDefault(item => item.Kind == kind);
-            if (site == null)
-            {
-                site = new SecurityMonitorSite { Kind = kind };
-                coop.Sites.Add(site);
-            }
+            site = new SecurityMonitorSite { Kind = SecurityMonitorSite.WebInfoKind };
+            coop.Sites.Add(site);
+        }
 
-            var url = string.IsNullOrEmpty(value) ? null : value;
-            if (site.Url == url) continue;
+        if (site.Url != url)
+        {
             if (site.DownSinceUtc is DateTime outageStart)
             {
                 var outage = await db.SecurityMonitorOutages.FirstOrDefaultAsync(item => item.SiteId == site.Id

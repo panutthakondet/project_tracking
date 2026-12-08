@@ -14,6 +14,8 @@ public sealed class SecurityMonitorCoop
 [Table("security_monitor_sites")]
 public sealed class SecurityMonitorSite
 {
+    public const string WebInfoKind = nameof(SecurityMonitorForm.WebInfo);
+
     public int Id { get; set; }
     public int SecurityMonitorCoopId { get; set; }
     [MaxLength(20)] public string Kind { get; set; } = "";
@@ -40,6 +42,4 @@ public sealed class SecurityMonitorForm
 {
     [Required, StringLength(200)] public string Name { get; set; } = "";
     [StringLength(1000)] public string? WebInfo { get; set; }
-    [StringLength(1000)] public string? WebMember { get; set; }
-    [StringLength(1000)] public string? WebAdmin { get; set; }
 }

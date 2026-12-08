@@ -1,7 +1,6 @@
 @model IReadOnlyList<ProjectTracking.Models.SecurityMonitorCoop>
 @{
-    var kinds = new[] { "WebInfo", "WebMember", "WebAdmin" };
-    var sites = Model.SelectMany(coop => coop.Sites).Where(site => site.Url != null).ToList();
+    var sites = Model.SelectMany(coop => coop.Sites).Where(site => site.Kind == SecurityMonitorSite.WebInfoKind && site.Url != null).ToList();
     var now = DateTime.UtcNow;
     string Status(ProjectTracking.Models.SecurityMonitorSite site) =>
         site.CheckedAtUtc is DateTime checkedAt && now - checkedAt <= TimeSpan.FromMinutes(3)
@@ -33,41 +32,39 @@
     {
         <div class="table-responsive">
             <table class="table align-middle mb-0">
-                <thead><tr><th scope="col">สหกรณ์</th><th scope="col">Web Info</th><th scope="col">Web Member</th><th scope="col">Web Admin</th>@if (ViewData["CanEditMonitor"] is true) { <th scope="col">จัดการ</th> }</tr></thead>
+                <thead><tr><th scope="col">สหกรณ์</th><th scope="col">Web Info</th>@if (ViewData["CanEditMonitor"] is true) { <th scope="col">จัดการ</th> }</tr></thead>
                 <tbody>
-                @foreach (var coop in Model.OrderByDescending(coop => coop.Sites.Any(site => site.Url != null && Status(site) == "Down")))
+                @foreach (var (coop, site) in Model.Select(coop => (Coop: coop, Site: coop.Sites.FirstOrDefault(
+                    site => site.Kind == SecurityMonitorSite.WebInfoKind && site.Url != null)))
+                    .OrderByDescending(row => row.Site != null && Status(row.Site) == "Down"))
                 {
-                    <tr data-monitor-coop="@coop.Name" data-monitor-states="@string.Join(" ", coop.Sites.Where(site => site.Url != null).Select(Status).Distinct())">
+                    <tr data-monitor-coop="@coop.Name" data-monitor-states="@(site == null ? "" : Status(site))">
                         <th scope="row">@coop.Name</th>
-                        @foreach (var kind in kinds)
-                        {
-                            var site = coop.Sites.FirstOrDefault(site => site.Kind == kind && site.Url != null);
-                            <td>
-                                @if (site != null)
+                        <td>
+                            @if (site != null)
+                            {
+                                var summary = summaries.FirstOrDefault(summary => summary.Item1 == Status(site), summaries[^1]);
+                                <span class="badge bg-@summary.Item3 @(summary.Item3 == "warning" ? "text-dark" : "")">@summary.Item2</span>
+                                <div class="small text-break">@site.Url</div>
+                                <a asp-action="History" asp-route-id="@site.Id" class="small">ประวัติการล่ม</a>
+                                @if (Status(site) == "Down" && site.DownSinceUtc is DateTime downSince)
                                 {
-                                    var summary = summaries.FirstOrDefault(summary => summary.Item1 == Status(site), summaries[^1]);
-                                    <span class="badge bg-@summary.Item3 @(summary.Item3 == "warning" ? "text-dark" : "")">@summary.Item2</span>
-                                    <div class="small text-break">@site.Url</div>
-                                    <a asp-action="History" asp-route-id="@site.Id" class="small">ประวัติการล่ม</a>
-                                    @if (Status(site) == "Down" && site.DownSinceUtc is DateTime downSince)
-                                    {
-                                        <div class="small">ล่มมาแล้ว @((int)(now - downSince).TotalMinutes) นาที</div>
-                                    }
-                                    @if (site.CheckedAtUtc is DateTime checkedAt)
-                                    {
-                                        <div class="small">ตรวจล่าสุด @checkedAt.AddHours(7).ToString("dd/MM HH:mm:ss") · @site.Detail</div>
-                                    }
-                                    @if (site.ResponseMilliseconds is int ms)
-                                    {
-                                        <div class="small">@ms ms</div>
-                                    }
+                                    <div class="small">ล่มมาแล้ว @((int)(now - downSince).TotalMinutes) นาที</div>
                                 }
-                                else
+                                @if (site.CheckedAtUtc is DateTime checkedAt)
                                 {
-                                    <span class="text-muted">ยังไม่ได้ตั้งค่า</span>
+                                    <div class="small">ตรวจล่าสุด @checkedAt.AddHours(7).ToString("dd/MM HH:mm:ss") · @site.Detail</div>
                                 }
-                            </td>
-                        }
+                                @if (site.ResponseMilliseconds is int ms)
+                                {
+                                    <div class="small">@ms ms</div>
+                                }
+                            }
+                            else
+                            {
+                                <span class="text-muted">ยังไม่ได้ตั้งค่า</span>
+                            }
+                        </td>
                         @if (ViewData["CanEditMonitor"] is true)
                         {
                             <td><a asp-action="Edit" asp-route-id="@coop.Id" class="btn btn-sm btn-outline-primary">แก้ไข</a></td>
