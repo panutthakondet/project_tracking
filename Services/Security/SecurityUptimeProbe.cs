@@ -68,7 +68,7 @@ public static class SecurityUptimeProbe
                 return new("Down", $"HTTP {code}", ms);
             if (code is < 200 or >= 300)
                 return new("Unknown", $"HTTP {code}", ms);
-            return new(ms >= 2000 ? "Slow" : "Up", $"HTTP {code}", ms);
+            return new(ms >= 5000 ? "Slow" : "Up", $"HTTP {code}", ms);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {

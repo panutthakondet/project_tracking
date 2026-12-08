@@ -7,6 +7,8 @@ namespace ProjectTracking.Services.Security;
 
 public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<SecurityUptimeWorker> logger) : BackgroundService
 {
+    private const int AlertThreshold = 3;
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
@@ -27,8 +29,13 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
                     var probeDb = probeScope.ServiceProvider.GetRequiredService<AppDbContext>();
                     var result = await SecurityUptimeProbe.CheckAsync(site.Url!, ct);
                     var now = DateTime.UtcNow;
-                    var failures = result.Status == "Down" ? Math.Min(site.ConsecutiveFailures + 1, 3) : 0;
-                    var status = result.Status == "Down" && failures < 3 ? "Unknown" : result.Status;
+                    // The persisted counter tracks the current streak of failed or slow probes.
+                    var previousStreak = (result.Status == "Slow") == (site.Status == "Slow")
+                        ? site.ConsecutiveFailures : 0;
+                    var streak = result.Status is "Down" or "Slow"
+                        ? Math.Min(previousStreak + 1, AlertThreshold) : 0;
+                    var status = result.Status == "Down" && streak < AlertThreshold ? "Unknown" : result.Status;
+                    var newSlowAlert = status == "Slow" && streak == AlertThreshold && previousStreak < AlertThreshold;
                     var recovered = result.Status is "Up" or "Slow";
                     var newOutage = status == "Down" && !site.DownSinceUtc.HasValue;
                     DateTime? downSince = recovered ? null : site.DownSinceUtc ?? (newOutage ? now : null);
@@ -40,7 +47,7 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
                             .SetProperty(row => row.Status, status)
                             .SetProperty(row => row.Detail, result.Detail)
                             .SetProperty(row => row.ResponseMilliseconds, result.ResponseMilliseconds)
-                            .SetProperty(row => row.ConsecutiveFailures, failures)
+                            .SetProperty(row => row.ConsecutiveFailures, streak)
                             .SetProperty(row => row.DownSinceUtc, downSince), ct);
                     if (changed == 0) return;
                     if (newOutage)
@@ -60,7 +67,7 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
 
                     await transaction.CommitAsync(ct);
 
-                    if (newOutage || (status == "Slow" && site.Status != "Slow"))
+                    if (newOutage || newSlowAlert)
                         await NotifyAsync(probeScope.ServiceProvider, probeDb, site, result, ct);
                 });
             }
