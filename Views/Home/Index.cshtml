@@ -20,8 +20,8 @@
     var onlineUsers = ViewBag.OnlineUsers is IEnumerable<RequirementBoardOnlineUserViewModel> onlineUserRows
         ? onlineUserRows.ToList()
         : new List<RequirementBoardOnlineUserViewModel>();
-    var visibleOnlineUsers = onlineUsers.Take(5).ToList();
-    var hiddenOnlineCount = Math.Max(0, onlineUsers.Count - visibleOnlineUsers.Count);
+    const int collapsedOnlineCount = 5;
+    var hiddenOnlineCount = Math.Max(0, onlineUsers.Count - collapsedOnlineCount);
     var pendingStatusApprovalCount = Convert.ToInt32(ViewBag.PendingStatusApprovalCount ?? 0);
     var calendarQueueCount = Convert.ToInt32(ViewBag.CalendarQueueCount ?? 0);
     var canAttendanceCalendar = string.Equals(Context.Session.GetString("Role")?.Trim(), "ADMIN", StringComparison.OrdinalIgnoreCase)
@@ -258,21 +258,25 @@
                 </div>
             </div>
         }
-        @if (visibleOnlineUsers.Count > 0)
+        @if (onlineUsers.Count > 0)
         {
             <div class="dashboard-online-users" aria-label="ผู้ใช้งานออนไลน์">
-                @foreach (var user in visibleOnlineUsers)
-                {
-                    <span class="dashboard-online-avatar @user.ColorClass"
-                          title="@user.DisplayName">
-                        <img src="@user.AvatarPath"
-                             alt="@user.DisplayName"
-                             onerror="this.onerror=null;this.src='/images/Profile/profile.png';" />
-                    </span>
-                }
+                <div class="dashboard-online-avatars" id="dashboardOnlineAvatars">
+                    @for (var index = 0; index < onlineUsers.Count; index++)
+                    {
+                        var user = onlineUsers[index];
+                        <span class="dashboard-online-avatar @user.ColorClass" title="@user.DisplayName"
+                              data-online-extra="@(index >= collapsedOnlineCount ? "true" : null)" hidden="@(index >= collapsedOnlineCount)">
+                            <img src="@user.AvatarPath" alt="@user.DisplayName" loading="@(index >= collapsedOnlineCount ? "lazy" : null)"
+                                 onerror="this.onerror=null;this.src='/images/Profile/profile.png';" />
+                        </span>
+                    }
+                </div>
                 @if (hiddenOnlineCount > 0)
                 {
-                    <span class="dashboard-online-more">+@hiddenOnlineCount</span>
+                    <button type="button" class="dashboard-online-more" id="dashboardOnlineToggle"
+                            aria-controls="dashboardOnlineAvatars" aria-expanded="false"
+                            aria-label="แสดงผู้ใช้ออนไลน์เพิ่ม @hiddenOnlineCount คน">+@hiddenOnlineCount</button>
                 }
             </div>
         }
@@ -1445,6 +1449,16 @@
     box-shadow:0 10px 20px rgba(15,39,70,.08), 0 0 0 1px rgba(255,255,255,.36), inset 0 1px 0 rgba(255,255,255,.5);
 }
 
+.dashboard-online-avatars { display:flex; flex-wrap:wrap; align-items:center; row-gap:4px; min-width:0; }
+.dashboard-online-avatar[hidden] { display:none; }
+.dashboard-online-users { max-width:100%; }
+.dashboard-online-users:has(.dashboard-online-more[aria-expanded="true"]) .dashboard-online-avatars {
+    column-gap:3px;
+}
+.dashboard-online-users:has(.dashboard-online-more[aria-expanded="true"]) .dashboard-online-avatar {
+    margin-left:0;
+}
+
 .dashboard-online-avatar {
     position:relative;
     display:inline-flex;
@@ -1499,6 +1513,11 @@
     color:#0f2a45;
     font-size:12px;
     font-weight:1000;
+    flex-shrink:0;
+    border:0;
+    border-radius:999px;
+    background:transparent;
+    cursor:pointer;
 }
 
 .dashboard-global-tools {
@@ -7620,6 +7639,24 @@ html body main .dashboard-view :is(.overview-detail-btn, .dashboard-action-link)
         applyFilter();
     })();
 
+</script>
+<script>
+    (() => {
+        const toggle = document.getElementById("dashboardOnlineToggle");
+        if (!toggle) return;
+
+        const extraAvatars = document.getElementById(toggle.getAttribute("aria-controls")).querySelectorAll("[data-online-extra]");
+        const collapsedText = toggle.textContent;
+        const collapsedLabel = toggle.getAttribute("aria-label");
+
+        toggle.addEventListener("click", () => {
+            const expanded = toggle.getAttribute("aria-expanded") !== "true";
+            extraAvatars.forEach(avatar => { avatar.hidden = !expanded; });
+            toggle.setAttribute("aria-expanded", String(expanded));
+            toggle.textContent = expanded ? "ย่อ" : collapsedText;
+            toggle.setAttribute("aria-label", expanded ? "ย่อรายชื่อผู้ใช้ออนไลน์" : collapsedLabel);
+        });
+    })();
 </script>
 <script src="~/js/project-status-chart.js" asp-append-version="true"></script>
 <script src="~/js/issue-premium-chart.js" asp-append-version="true"></script>
