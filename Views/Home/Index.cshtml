@@ -7645,7 +7645,7 @@ html body main .dashboard-view :is(.overview-detail-btn, .dashboard-action-link)
         const toggle = document.getElementById("dashboardOnlineToggle");
         if (!toggle) return;
 
-        const extraAvatars = document.getElementById(toggle.getAttribute("aria-controls")).querySelectorAll("[data-online-extra]");
+        const extraAvatars = document.getElementById(toggle.getAttribute("aria-controls")).querySelectorAll('[data-online-extra="true"]');
         const collapsedText = toggle.textContent;
         const collapsedLabel = toggle.getAttribute("aria-label");
 
