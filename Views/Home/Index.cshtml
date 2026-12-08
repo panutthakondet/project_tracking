@@ -226,6 +226,7 @@
         {
             <div class="dashboard-meeting-ticker" title="@meetingTickerText" style="--meeting-ticker-duration: @(Math.Max(20, meetingTickerText.Length / 7))s" role="region" aria-label="แจ้งเตือนการประชุมของฉัน">
                 <div class="dashboard-meeting-ticker__track">
+                    <span class="dashboard-meeting-ticker__car" aria-hidden="true"><span></span></span>
                     <strong>แจ้งเตือนการประชุม</strong>
                     <ul class="dashboard-meeting-ticker__list">
                         @foreach (var meeting in upcomingMeetings)
