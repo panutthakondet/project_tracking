@@ -6,7 +6,7 @@
     font-size:16px;
     font-weight:600;
     line-height:1.7;
-    padding-block:6px 10px;
+    padding-block:6px 13px;
     border-radius:8px;
 }
 .dashboard-meeting-ticker__track {
@@ -84,6 +84,12 @@
     border:1px solid var(--pt-accent-border, var(--pt-border, #a7cfca));
     border-radius:.55rem;
     background:var(--pt-surface, #fff);
+}
+.dashboard-meeting-ticker__item::before,
+.dashboard-meeting-ticker__item::after {
+    bottom:-.35rem;
+    width:.7rem;
+    height:.7rem;
 }
 .dashboard-meeting-ticker__item::before { inset-inline-start:.55rem; }
 .dashboard-meeting-ticker__item::after { inset-inline-end:.55rem; }
