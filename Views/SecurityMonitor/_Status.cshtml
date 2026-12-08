@@ -6,8 +6,8 @@
         site.CheckedAtUtc is DateTime checkedAt && now - checkedAt <= TimeSpan.FromMinutes(3)
             ? site.Status : "Unknown";
     var summaries = new[] {
-        ("Up", "ใช้งานได้", "success"), ("Slow", "ตอบช้า", "warning"),
-        ("Down", "ใช้งานไม่ได้", "danger"), ("Unknown", "ยังยืนยันไม่ได้", "secondary")
+        ("Unknown", "ยังยืนยันไม่ได้", "secondary"), ("Down", "ใช้งานไม่ได้", "danger"),
+        ("Slow", "ตอบช้า", "warning"), ("Up", "ใช้งานได้", "success")
     };
 }
 <div class="monitor-metrics">
@@ -41,10 +41,12 @@
                 <tbody>
                 @foreach (var (coop, site) in Model.Select(coop => (Coop: coop, Site: coop.Sites.FirstOrDefault(
                     site => site.Kind == SecurityMonitorSite.WebInfoKind && site.Url != null)))
-                    .OrderByDescending(row => row.Site != null && Status(row.Site) == "Down"))
+                    .OrderBy(row => row.Site == null
+                        ? summaries.Length
+                        : Array.FindIndex(summaries, item => item.Item1 == Status(row.Site))))
                 {
                     var status = site == null ? "" : Status(site);
-                    var summary = summaries.FirstOrDefault(item => item.Item1 == status, summaries[^1]);
+                    var summary = summaries.FirstOrDefault(item => item.Item1 == status, summaries[0]);
                     <tr data-monitor-coop="@coop.Name" data-monitor-states="@status">
                         <th scope="row">@coop.Name
                             @if (site != null)
