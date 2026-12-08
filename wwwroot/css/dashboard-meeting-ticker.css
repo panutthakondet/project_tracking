@@ -19,14 +19,17 @@
     padding-left:100%;
     animation:dashboard-meeting-scroll var(--meeting-ticker-duration, 20s) linear infinite;
 }
+.dashboard-meeting-ticker__track > strong,
+.dashboard-meeting-ticker__item {
+    padding:.15rem .6rem;
+    font-size:inherit;
+    line-height:inherit;
+}
 .dashboard-meeting-ticker__track > strong {
     position:relative;
-    padding:.2rem .65rem;
     border:1px solid var(--pt-accent, #0f766e);
     border-radius:.55rem;
     background:var(--pt-accent-soft, #d9efeb);
-    font-size:1.2em;
-    line-height:1.35;
 }
 .dashboard-meeting-ticker__car {
     position:relative;
@@ -109,7 +112,6 @@
     display:inline-flex;
     align-items:center;
     gap:.45rem;
-    padding:.15rem .6rem;
     border:1px solid var(--pt-accent-border, var(--pt-border, #a7cfca));
     border-radius:.55rem;
     background:var(--pt-surface, #fff);
