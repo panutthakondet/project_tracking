@@ -9,7 +9,7 @@ namespace ProjectTracking.Services
     // Email is sent once immediately when a meeting is created, not by this background service.
     public class MeetingReminderBackgroundService : BackgroundService
     {
-        private const string LastAutoRunDateConfigKey = "MEETING_NOTIFICATION_LAST_AUTO_RUN_DATE";
+        public const string LastAutoRunDateConfigKey = "MEETING_NOTIFICATION_LAST_AUTO_RUN_DATE";
         private const string LastAutoRunDateDescription = "Last Bangkok date the automatic meeting reminder scheduler ran.";
         private const string RunDateFormat = "yyyy-MM-dd";
 

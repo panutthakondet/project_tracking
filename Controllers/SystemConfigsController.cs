@@ -62,6 +62,8 @@ namespace ProjectTracking.Controllers
                     ConfigValue = x.ConfigValue?.Trim() ?? "",
                     Description = x.Description?.Trim() ?? ""
                 })
+                .Where(item => !string.Equals(item.ConfigKey, MeetingReminderBackgroundService.LastAutoRunDateConfigKey,
+                    StringComparison.OrdinalIgnoreCase))
                 .GroupBy(x => x.ConfigKey, StringComparer.OrdinalIgnoreCase)
                 .Select(x => x.Last())
                 .ToList();
@@ -114,6 +116,12 @@ namespace ProjectTracking.Controllers
         public async Task<IActionResult> ToggleStatus(string? configKey, CancellationToken cancellationToken)
         {
             configKey = (configKey ?? "").Trim();
+            if (string.Equals(configKey, MeetingReminderBackgroundService.LastAutoRunDateConfigKey, StringComparison.OrdinalIgnoreCase))
+            {
+                TempData["Error"] = "รายการนี้อัปเดตโดยระบบ";
+                return RedirectToAction(nameof(Index));
+            }
+
             var config = await _context.SystemConfigs
                 .FirstOrDefaultAsync(x => x.ConfigKey == configKey, cancellationToken);
             if (config == null)
