@@ -147,10 +147,6 @@
 
                     <td>
                         <b>@emp.EmpName</b>
-                        @if (!string.IsNullOrWhiteSpace(emp.Alias))
-                        {
-                            <div class="employee-alias">ฉายา: @emp.Alias</div>
-                        }
                     </td>
 
                     <td>
@@ -265,11 +261,6 @@
                         <div class="employee-name">
                             @mobileRow. @emp.EmpName
                         </div>
-
-                        @if (!string.IsNullOrWhiteSpace(emp.Alias))
-                        {
-                            <div class="employee-alias">ฉายา: @emp.Alias</div>
-                        }
 
                         <div class="employee-email-text">
                             @(emp.LoginUser?.Email ?? "-")
@@ -639,5 +630,4 @@
 </style>
 
 <style>
-.employee-alias { color:var(--pt-surface-contrast-muted,#64748b); font-size:.85rem; line-height:1.5; margin-top:3px; overflow-wrap:anywhere; }
 </style>
