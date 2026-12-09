@@ -17,12 +17,15 @@
         grid-template-columns: minmax(0, 1fr) auto;
         gap: 18px;
         padding: 20px;
-        border: 1px solid #b9e4f7;
-        background: var(--bs-body-bg, #fff);
+        border: 1px solid var(--pt-border, #cbdde5);
+        border-inline-start: 4px solid var(--pt-accent, #0f766e);
+        border-radius: 16px;
+        background: var(--pt-surface, #fff);
+        overflow-wrap: anywhere;
     }
 
     .scenario-result-summary__code {
-        color: #64748b;
+        color: var(--pt-surface-contrast-muted, #526773);
         font-size: .88rem;
         font-weight: 500;
     }
@@ -36,12 +39,12 @@
 
     .scenario-result-summary p {
         margin: 0;
-        color: #607782;
+        color: var(--pt-surface-contrast-muted, #526773);
     }
 
     .scenario-result-summary__type {
         align-self: start;
-        color: #075985;
+        color: var(--pt-surface-contrast, #102f3a);
         font-weight: 600;
     }
 
@@ -49,10 +52,33 @@
         margin-top: 16px;
     }
 
+    .scenario-result-form > .card-body {
+        padding: clamp(16px, 2.5vw, 28px);
+    }
+
+    .scenario-result-status {
+        max-inline-size: 20rem;
+        margin-bottom: 16px;
+    }
+
     .scenario-result-grid {
         display: grid;
-        grid-template-columns: minmax(220px, .38fr) minmax(0, 1fr);
-        gap: 18px;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 16px;
+    }
+
+    .scenario-result-grid textarea {
+        resize: vertical;
+    }
+
+    .scenario-result-evidence {
+        margin-top: 20px;
+        padding-top: 16px;
+        border-top: 1px solid var(--pt-border, #cbdde5);
+    }
+
+    .scenario-result-form .pt-form-actions {
+        justify-content: flex-end;
     }
 
     .scenario-evidence-grid {
@@ -94,10 +120,16 @@
         font-size: .82rem;
     }
 
-    @@media (max-width: 760px) {
-        .scenario-result-summary,
+    @@media (max-width: 900px) {
         .scenario-result-grid {
-            grid-template-columns: 1fr;
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    @@media (max-width: 600px) {
+        .scenario-result-summary,
+        .scenario-evidence-grid {
+            grid-template-columns: minmax(0, 1fr);
         }
     }
 </style>
@@ -106,7 +138,6 @@
     <div class="index-hero__content">
         <span class="index-eyebrow">Test Scenario · @Model.scenario_code</span>
         <h2 class="index-title">ปรับสถานะการทดสอบ</h2>
-        <p class="index-subtitle">บันทึกผลทดสอบ หมายเหตุ และ Evidence โดยไม่แก้ข้อมูล Scenario</p>
     </div>
 </div>
 
@@ -134,44 +165,41 @@
     <div class="card-body">
         <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
+        <div class="form-group scenario-result-status">
+            <label asp-for="status" class="form-label">สถานะ</label>
+            <select asp-for="status" class="form-select" required>
+                <option value="READY">@TestScenarioDisplay.StatusText("READY")</option>
+                <option value="PASSED">@TestScenarioDisplay.StatusText("PASSED")</option>
+                <option value="FAILED">@TestScenarioDisplay.StatusText("FAILED")</option>
+            </select>
+            <span asp-validation-for="status" class="text-danger"></span>
+        </div>
+
         <div class="scenario-result-grid">
             <div class="form-group">
-                <label asp-for="status">สถานะ</label>
-                <select asp-for="status" class="form-control" required>
-                    <option value="READY">@TestScenarioDisplay.StatusText("READY")</option>
-                    <option value="PASSED">@TestScenarioDisplay.StatusText("PASSED")</option>
-                    <option value="FAILED">@TestScenarioDisplay.StatusText("FAILED")</option>
-                </select>
-                <span asp-validation-for="status" class="text-danger"></span>
-            </div>
-
-            <div class="form-group">
-                <label asp-for="remark">Remark</label>
+                <label asp-for="remark" class="form-label">Remark</label>
                 <textarea asp-for="remark"
                           class="form-control"
-                          rows="4"
+                          rows="6"
                           placeholder="ระบุผลการทดสอบ ปัญหาที่พบ หรือหมายเหตุเพิ่มเติม"></textarea>
+            </div>
+            <div class="form-group">
+                <label asp-for="log_response" class="form-label">Log Response</label>
+                <textarea asp-for="log_response" class="form-control font-monospace" rows="6"
+                          spellcheck="false" placeholder="วางข้อความ Log Response ที่ได้จากการทดสอบ"></textarea>
+                <span asp-validation-for="log_response" class="text-danger"></span>
             </div>
         </div>
 
-        <div class="form-group mt-3">
-            <label asp-for="log_response">Log Response</label>
-            <textarea asp-for="log_response" class="form-control font-monospace" rows="6"
-                      spellcheck="false" placeholder="วางข้อความ Log Response ที่ได้จากการทดสอบ"></textarea>
-            <span asp-validation-for="log_response" class="text-danger"></span>
-        </div>
-
-        <div class="form-group mt-3">
-            <label>แนบรูปภาพ (เพิ่ม/อัปเดต Evidence)</label>
+        <div class="form-group scenario-result-evidence">
+            <label for="scenario-evidence-files" class="form-label">แนบรูป Evidence</label>
             <input type="file"
+                   id="scenario-evidence-files"
                    name="files"
                    multiple
                    accept="image/*"
                    class="form-control"
                    data-paste-image-upload />
-            <small class="text-muted d-block mt-2">
-                เลือกได้หลายรูป หรือ Copy รูป/Screenshot แล้วกด Ctrl+V / Cmd+V เพื่อวาง
-            </small>
         </div>
 
         <div class="mt-4">
