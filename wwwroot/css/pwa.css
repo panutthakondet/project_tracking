@@ -13,7 +13,9 @@
 @media (min-width:721px) and (display-mode:fullscreen), (min-width:721px) and (display-mode:standalone) {
     html body .v2-sidebar {
         top:env(safe-area-inset-top,0px); left:env(safe-area-inset-left,0px);
-        height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+        box-sizing:border-box;
+        height:calc(100dvh - env(safe-area-inset-top,0px));
+        padding-bottom:env(safe-area-inset-bottom,0px);
     }
 }
 @media (max-width:720px) and (display-mode:fullscreen), (max-width:720px) and (display-mode:standalone) {
