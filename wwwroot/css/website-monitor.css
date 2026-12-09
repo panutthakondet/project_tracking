@@ -69,7 +69,7 @@
     white-space:nowrap;
 }
 .monitor-panel { overflow:hidden; }
-.monitor-compact-label { display:none; }
+.monitor-compact-label, .monitor-compact-order { display:none; }
 .monitor-panel h2 { margin:0; padding:.85rem 1rem; font-size:16px; }
 .monitor-empty { margin:0; padding:1rem; color:var(--monitor-muted); }
 .monitor-table { width:100%; min-width:48rem; border-collapse:collapse; }
@@ -78,7 +78,8 @@
 .monitor-table thead { background:var(--pt-surface-soft, #f1f5f9); }
 .monitor-table thead,
 .monitor-history-table thead { font-size:13px; }
-.monitor-table thead th:first-child { width:34%; }
+.monitor-table .monitor-coop-heading { width:34%; }
+.monitor-table .monitor-order { width:4.5rem; font-variant-numeric:tabular-nums; }
 .monitor-detail { display:block; font-weight:400; color:var(--monitor-muted); font-size:12px; }
 .monitor-number, .monitor-table time { font-variant-numeric:tabular-nums; white-space:nowrap; }
 .monitor-table thead th:last-child { text-align:end; }
@@ -104,6 +105,8 @@
         border-radius:.75rem;
     }
     .monitor-table tbody :is(th, td) { display:block; min-width:0; padding:.55rem .7rem; border:0; }
+    .monitor-table .monitor-order { display:none; }
+    .monitor-compact-order { display:inline-block; margin-inline-end:.35rem; color:var(--monitor-muted); }
     .monitor-table tbody th,
     .monitor-table .monitor-manage { grid-column:1 / -1; width:auto; }
     .monitor-table tbody th { overflow-wrap:anywhere; border-bottom:1px solid var(--monitor-border); }

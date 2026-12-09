@@ -52,7 +52,10 @@
                 if (inHost) counts.set(rowState, (counts.get(rowState) ?? 0) + 1);
                 row.hidden = !inHost || !row.dataset.monitorCoop.toLocaleLowerCase().includes(name)
                     || (state !== "" && rowState !== state);
-                if (!row.hidden) matches++;
+                if (!row.hidden) {
+                    matches++;
+                    for (const order of row.querySelectorAll("[data-monitor-order]")) order.textContent = matches;
+                }
             }
             for (const metric of panel.querySelectorAll("[data-monitor-metric]")) {
                 metric.textContent = counts.get(metric.dataset.monitorMetric) ?? 0;

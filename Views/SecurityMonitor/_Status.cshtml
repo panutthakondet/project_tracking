@@ -2,6 +2,7 @@
 @{
     var sites = Model.SelectMany(coop => coop.Sites).Where(site => site.Kind == SecurityMonitorSite.WebInfoKind && site.Url != null).ToList();
     var now = DateTime.UtcNow;
+    var rowNumber = 0;
     string Status(ProjectTracking.Models.SecurityMonitorSite site) =>
         site.CheckedAtUtc is DateTime checkedAt && now - checkedAt <= TimeSpan.FromMinutes(3)
             ? site.Status : "Unknown";
@@ -31,7 +32,8 @@
             <table class="monitor-table" role="table" aria-labelledby="monitor-list-heading">
                 <thead>
                     <tr>
-                        <th scope="col">สหกรณ์ / Web Info</th>
+                        <th scope="col" class="monitor-order text-center text-nowrap">ลำดับ</th>
+                        <th scope="col" class="monitor-coop-heading">สหกรณ์ / Web Info</th>
                         <th scope="col">สถานะ</th>
                         <th scope="col">เวลาตอบกลับ</th>
                         <th scope="col">ตรวจล่าสุด (เวลาไทย)</th>
@@ -48,10 +50,14 @@
                         : Array.FindIndex(summaries, item => item.Item1 == Status(row.Site))))
                 {
                     var status = site == null ? "" : Status(site);
+                    rowNumber++;
                     var summary = summaries.FirstOrDefault(item => item.Item1 == status, summaries[0]);
                     <tr role="row" data-monitor-coop="@coop.Name" data-monitor-states="@status"
                         data-monitor-host="@webInfo?.Host?.Trim()">
-                        <th scope="row" role="rowheader">@coop.Name
+                        <td role="cell" class="monitor-order text-center" data-monitor-order>@rowNumber</td>
+                        <th scope="row" role="rowheader">
+                            <span class="monitor-compact-order">#<span data-monitor-order>@rowNumber</span></span>
+                            @coop.Name
                             @if (site != null)
                             {
                                 <span class="monitor-detail text-break">@site.Url</span>
