@@ -155,6 +155,13 @@
         </div>
 
         <div class="form-group mt-3">
+            <label asp-for="log_response">Log Response</label>
+            <textarea asp-for="log_response" class="form-control font-monospace" rows="6"
+                      spellcheck="false" placeholder="วางข้อความ Log Response ที่ได้จากการทดสอบ"></textarea>
+            <span asp-validation-for="log_response" class="text-danger"></span>
+        </div>
+
+        <div class="form-group mt-3">
             <label>แนบรูปภาพ (เพิ่ม/อัปเดต Evidence)</label>
             <input type="file"
                    name="files"

@@ -34,6 +34,10 @@ namespace ProjectTracking.Models
 
         public string? remark { get; set; }
 
+        [Column(TypeName = "longtext")]
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public string? log_response { get; set; }
+
         public string priority { get; set; } = "MEDIUM";
 
         [Column("scenario_type")]

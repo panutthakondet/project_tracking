@@ -4329,6 +4329,11 @@ static async Task EnsureTestScenarioTypeColumnAsync(IServiceProvider services)
             SET `scenario_type` = 'BA'
             WHERE UPPER(TRIM(COALESCE(`scenario_type`, ''))) NOT IN ('BA', 'DEV');";
         await command.ExecuteNonQueryAsync();
+
+        command.CommandText = @"
+            ALTER TABLE `project_test_scenarios`
+            ADD COLUMN IF NOT EXISTS `log_response` LONGTEXT NULL AFTER `remark`;";
+        await command.ExecuteNonQueryAsync();
     }
     finally
     {

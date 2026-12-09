@@ -397,6 +397,7 @@ namespace ProjectTracking.Controllers
             int scenario_id,
             string? status,
             string? remark,
+            string? log_response,
             List<IFormFile>? files,
             List<int>? deleteAttachmentIds,
             string? returnUrl)
@@ -424,6 +425,8 @@ namespace ProjectTracking.Controllers
 
             scenario.status = normalizedStatus;
             scenario.remark = string.IsNullOrWhiteSpace(remark) ? null : remark.Trim();
+            if ((await Request.ReadFormAsync()).ContainsKey(nameof(log_response)))
+                scenario.log_response = log_response;
             scenario.updated_at = DateTime.Now;
 
             if (deleteAttachmentIds?.Count > 0)
@@ -498,6 +501,7 @@ namespace ProjectTracking.Controllers
             model.scenario_type = NormalizeScenarioType(model.scenario_type);
 
             _context.TestScenarios.Update(model);
+            _context.Entry(model).Property(x => x.log_response).IsModified = false;
             await _context.SaveChangesAsync();
 
             // ================= SAVE FILE =================
