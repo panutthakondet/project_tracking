@@ -8,6 +8,7 @@ namespace ProjectTracking.Services.Security;
 public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<SecurityUptimeWorker> logger) : BackgroundService
 {
     private const int AlertThreshold = 3;
+    private static readonly TimeSpan DelayBetweenHostChecks = TimeSpan.FromSeconds(2);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -19,56 +20,18 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
                 using var scope = scopes.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
                 var sites = await db.SecurityMonitorSites.AsNoTracking().Where(site => site.Kind == SecurityMonitorSite.WebInfoKind && site.Url != null).ToListAsync(stoppingToken);
-                await Parallel.ForEachAsync(sites, new ParallelOptions
+                var hostGroups = sites.GroupBy(GetHostKey, StringComparer.OrdinalIgnoreCase);
+                await Parallel.ForEachAsync(hostGroups, new ParallelOptions
                 {
                     MaxDegreeOfParallelism = 6,
                     CancellationToken = stoppingToken
-                }, async (site, ct) =>
+                }, async (hostGroup, ct) =>
                 {
-                    using var probeScope = scopes.CreateScope();
-                    var probeDb = probeScope.ServiceProvider.GetRequiredService<AppDbContext>();
-                    var result = await SecurityUptimeProbe.CheckAsync(site.Url!, ct);
-                    var now = DateTime.UtcNow;
-                    // The persisted counter tracks the current streak of failed or slow probes.
-                    var previousStreak = (result.Status == "Slow") == (site.Status == "Slow")
-                        ? site.ConsecutiveFailures : 0;
-                    var streak = result.Status is "Down" or "Slow"
-                        ? Math.Min(previousStreak + 1, AlertThreshold) : 0;
-                    var status = result.Status == "Down" && streak < AlertThreshold ? "Unknown" : result.Status;
-                    var newSlowAlert = status == "Slow" && streak == AlertThreshold && previousStreak < AlertThreshold;
-                    var recovered = result.Status is "Up" or "Slow";
-                    var newOutage = status == "Down" && !site.DownSinceUtc.HasValue;
-                    DateTime? downSince = recovered ? null : site.DownSinceUtc ?? (newOutage ? now : null);
-                    await using var transaction = await probeDb.Database.BeginTransactionAsync(ct);
-                    var changed = await probeDb.SecurityMonitorSites.Where(row => row.Id == site.Id
-                            && row.Url == site.Url && row.CheckedAtUtc == site.CheckedAtUtc)
-                        .ExecuteUpdateAsync(update => update
-                            .SetProperty(row => row.CheckedAtUtc, now)
-                            .SetProperty(row => row.Status, status)
-                            .SetProperty(row => row.Detail, result.Detail)
-                            .SetProperty(row => row.ResponseMilliseconds, result.ResponseMilliseconds)
-                            .SetProperty(row => row.ConsecutiveFailures, streak)
-                            .SetProperty(row => row.DownSinceUtc, downSince), ct);
-                    if (changed == 0) return;
-                    if (newOutage)
+                    foreach (var site in hostGroup.OrderBy(site => site.CheckedAtUtc).ThenBy(site => site.Id))
                     {
-                        probeDb.SecurityMonitorOutages.Add(new SecurityMonitorOutage
-                        {
-                            SiteId = site.Id, Url = site.Url!, StartedAtUtc = now
-                        });
-                        await probeDb.SaveChangesAsync(ct);
+                        await CheckSiteAsync(site, ct);
+                        await Task.Delay(DelayBetweenHostChecks, ct);
                     }
-                    else if (recovered && site.DownSinceUtc is DateTime startedAt)
-                    {
-                        await probeDb.SecurityMonitorOutages.Where(outage => outage.SiteId == site.Id
-                                && outage.StartedAtUtc == startedAt && outage.EndedAtUtc == null)
-                            .ExecuteUpdateAsync(update => update.SetProperty(outage => outage.EndedAtUtc, now), ct);
-                    }
-
-                    await transaction.CommitAsync(ct);
-
-                    if (newOutage || newSlowAlert)
-                        await NotifyAsync(probeScope.ServiceProvider, probeDb, site, result, ct);
                 });
             }
             catch (MySqlException ex) when (ex.Number == 1146)
@@ -80,6 +43,61 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
                 logger.LogError(ex, "Website uptime check failed");
             }
         }
+    }
+
+    private static string GetHostKey(SecurityMonitorSite site)
+    {
+        if (!string.IsNullOrWhiteSpace(site.Host)) return site.Host.Trim();
+
+        return SecurityUptimeProbe.TryGetUrl(site.Url, out var url) ? url!.IdnHost : site.Url!;
+    }
+
+    private async Task CheckSiteAsync(SecurityMonitorSite site, CancellationToken ct)
+    {
+        using var probeScope = scopes.CreateScope();
+        var probeDb = probeScope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var result = await SecurityUptimeProbe.CheckAsync(site.Url!, ct);
+        var now = DateTime.UtcNow;
+        // The persisted counter tracks the current streak of failed or slow probes.
+        var previousStreak = (result.Status == "Slow") == (site.Status == "Slow")
+            ? site.ConsecutiveFailures : 0;
+        var streak = result.Status is "Down" or "Slow"
+            ? Math.Min(previousStreak + 1, AlertThreshold) : 0;
+        var status = result.Status == "Down" && streak < AlertThreshold ? "Unknown" : result.Status;
+        var newSlowAlert = status == "Slow" && streak == AlertThreshold && previousStreak < AlertThreshold;
+        var recovered = result.Status is "Up" or "Slow";
+        var newOutage = status == "Down" && !site.DownSinceUtc.HasValue;
+        DateTime? downSince = recovered ? null : site.DownSinceUtc ?? (newOutage ? now : null);
+        await using var transaction = await probeDb.Database.BeginTransactionAsync(ct);
+        var changed = await probeDb.SecurityMonitorSites.Where(row => row.Id == site.Id
+                && row.Url == site.Url && row.CheckedAtUtc == site.CheckedAtUtc)
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(row => row.CheckedAtUtc, now)
+                .SetProperty(row => row.Status, status)
+                .SetProperty(row => row.Detail, result.Detail)
+                .SetProperty(row => row.ResponseMilliseconds, result.ResponseMilliseconds)
+                .SetProperty(row => row.ConsecutiveFailures, streak)
+                .SetProperty(row => row.DownSinceUtc, downSince), ct);
+        if (changed == 0) return;
+        if (newOutage)
+        {
+            probeDb.SecurityMonitorOutages.Add(new SecurityMonitorOutage
+            {
+                SiteId = site.Id, Url = site.Url!, StartedAtUtc = now
+            });
+            await probeDb.SaveChangesAsync(ct);
+        }
+        else if (recovered && site.DownSinceUtc is DateTime startedAt)
+        {
+            await probeDb.SecurityMonitorOutages.Where(outage => outage.SiteId == site.Id
+                    && outage.StartedAtUtc == startedAt && outage.EndedAtUtc == null)
+                .ExecuteUpdateAsync(update => update.SetProperty(outage => outage.EndedAtUtc, now), ct);
+        }
+
+        await transaction.CommitAsync(ct);
+
+        if (newOutage || newSlowAlert)
+            await NotifyAsync(probeScope.ServiceProvider, probeDb, site, result, ct);
     }
 
     private async Task NotifyAsync(IServiceProvider services, AppDbContext db, SecurityMonitorSite site,
