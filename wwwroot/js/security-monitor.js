@@ -5,19 +5,62 @@
         const coopFilter = document.getElementById("monitor-coop-filter");
         const stateFilter = document.getElementById("monitor-state-filter");
         const noMatches = document.getElementById("monitor-no-matches");
+        const hostTabs = document.getElementById("monitor-host-tabs");
+        let selectedHost = null;
+        let hostListSignature = "";
+
+        function updateHostTabs() {
+            const hosts = new Map();
+            for (const row of panel.querySelectorAll("[data-monitor-coop]")) {
+                const label = row.dataset.monitorHost || "";
+                const key = label.toLowerCase();
+                if (!hosts.has(key)) hosts.set(key, label || "ยังไม่ได้ระบุ Host");
+            }
+            const entries = [...hosts].sort(([a], [b]) => a && b ? a.localeCompare(b) : Number(!a) - Number(!b));
+            const signature = JSON.stringify(entries);
+            if (signature === hostListSignature) return;
+            hostListSignature = signature;
+            if (!hosts.has(selectedHost)) selectedHost = null;
+
+            const buttons = [[null, "ทั้งหมด"], ...entries].map(([key, label]) => {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "btn btn-sm";
+                button.textContent = label;
+                button.setAttribute("aria-controls", panel.id);
+                button.setAttribute("aria-pressed", String(key === selectedHost));
+                button.addEventListener("click", () => {
+                    selectedHost = key;
+                    hostTabs.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
+                    button.setAttribute("aria-pressed", "true");
+                    filterRows();
+                });
+                return button;
+            });
+            hostTabs.replaceChildren(...buttons);
+            hostTabs.hidden = entries.length === 0;
+        }
 
         function filterRows() {
             const name = coopFilter.value.trim().toLocaleLowerCase();
             const state = stateFilter.value;
+            const counts = new Map();
             let matches = 0;
             for (const row of panel.querySelectorAll("[data-monitor-coop]")) {
-                row.hidden = !row.dataset.monitorCoop.toLocaleLowerCase().includes(name)
-                    || (state !== "" && !row.dataset.monitorStates.split(" ").includes(state));
+                const inHost = selectedHost === null || (row.dataset.monitorHost || "").toLowerCase() === selectedHost;
+                const rowState = row.dataset.monitorStates;
+                if (inHost) counts.set(rowState, (counts.get(rowState) ?? 0) + 1);
+                row.hidden = !inHost || !row.dataset.monitorCoop.toLocaleLowerCase().includes(name)
+                    || (state !== "" && rowState !== state);
                 if (!row.hidden) matches++;
             }
-            noMatches.hidden = matches !== 0 || (name === "" && state === "");
+            for (const metric of panel.querySelectorAll("[data-monitor-metric]")) {
+                metric.textContent = counts.get(metric.dataset.monitorMetric) ?? 0;
+            }
+            noMatches.hidden = matches !== 0 || (name === "" && state === "" && selectedHost === null);
         }
 
+        updateHostTabs();
         coopFilter.addEventListener("input", filterRows);
         stateFilter.addEventListener("change", filterRows);
         async function refresh() {
@@ -28,6 +71,7 @@
                     const html = await response.text();
                     if (panel.contains(document.activeElement)) return;
                     panel.innerHTML = html;
+                    updateHostTabs();
                     filterRows();
                     error.hidden = true;
                 } catch {

@@ -41,6 +41,19 @@
     padding:.85rem 1rem;
 }
 .monitor-filters .form-label { margin-bottom:.25rem; font-size:13px; }
+.monitor-host-tabs:not([hidden]) { display:flex; flex-wrap:wrap; gap:.5rem; }
+.monitor-host-tabs .btn {
+    border:1px solid var(--monitor-border);
+    background:var(--monitor-surface);
+    color:var(--monitor-text);
+    overflow-wrap:anywhere;
+}
+.monitor-host-tabs .btn:is(:hover, [aria-pressed="true"]) {
+    border-color:var(--monitor-accent);
+    background:var(--pt-accent-soft, #e1f0ec);
+    color:var(--monitor-text);
+}
+.monitor-host-tabs .btn[aria-pressed="true"] { box-shadow:inset 0 -2px var(--monitor-accent); }
 .monitor-filters :is(.form-control, .form-select) { --pt-control-font-size:14px; }
 .monitor-metrics {
     display:grid;

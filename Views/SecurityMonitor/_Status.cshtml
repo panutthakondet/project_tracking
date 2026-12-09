@@ -15,7 +15,7 @@
     {
         <div class="monitor-metric monitor-tone-@color">
             <span>@label</span>
-            <strong>@sites.Count(site => Status(site) == code)</strong>
+            <strong data-monitor-metric="@code">@sites.Count(site => Status(site) == code)</strong>
         </div>
     }
 </div>
@@ -48,7 +48,8 @@
                 {
                     var status = site == null ? "" : Status(site);
                     var summary = summaries.FirstOrDefault(item => item.Item1 == status, summaries[0]);
-                    <tr role="row" data-monitor-coop="@coop.Name" data-monitor-states="@status">
+                    <tr role="row" data-monitor-coop="@coop.Name" data-monitor-states="@status"
+                        data-monitor-host="@webInfo?.Host?.Trim()">
                         <th scope="row" role="rowheader">@coop.Name
                             @if (site != null)
                             {
