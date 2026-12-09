@@ -21,11 +21,13 @@ else
 {
     <div class="table-responsive">
         <table class="table monitor-history-table">
-            <thead><tr><th scope="col">URL</th><th scope="col">เริ่มพบว่าล่ม</th><th scope="col">สิ้นสุดการติดตามเหตุ</th></tr></thead>
+            <thead><tr><th scope="col" class="text-center text-nowrap">ลำดับ</th><th scope="col">URL</th><th scope="col">เริ่มพบว่าล่ม</th><th scope="col">สิ้นสุดการติดตามเหตุ</th></tr></thead>
             <tbody>
-                @foreach (var outage in Model)
+                @for (var index = 0; index < Model.Count; index++)
                 {
+                    var outage = Model[index];
                     <tr>
+                        <td class="text-center">@(index + 1)</td>
                         <td class="text-break">@outage.Url</td>
                         <td>@outage.StartedAtUtc.AddHours(7).ToString("dd/MM/yyyy HH:mm:ss")</td>
                         <td>@(outage.EndedAtUtc?.AddHours(7).ToString("dd/MM/yyyy HH:mm:ss") ?? "ยังไม่ยืนยันว่ากลับมาใช้งานได้")</td>
