@@ -386,6 +386,7 @@ namespace ProjectTracking.Controllers
 
             if (scenario == null) return NotFound();
 
+            scenario.log_response = TestScenarioLogFormatter.Format(scenario.log_response);
             await LoadUpdateStatusViewDataAsync(scenario, returnUrl);
             return View(scenario);
         }

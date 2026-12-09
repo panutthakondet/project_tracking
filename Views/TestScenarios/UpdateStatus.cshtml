@@ -71,6 +71,13 @@
         resize: vertical;
     }
 
+    .scenario-result-grid #log_response {
+        background: var(--pt-surface-soft, #f5f8fa);
+        font-weight: 400;
+        line-height: 1.5;
+        tab-size: 2;
+    }
+
     .scenario-result-evidence {
         margin-top: 20px;
         padding-top: 16px;
@@ -186,7 +193,7 @@
             <div class="form-group">
                 <label asp-for="log_response" class="form-label">Log Response</label>
                 <textarea asp-for="log_response" class="form-control font-monospace" rows="6"
-                          spellcheck="false" placeholder="วางข้อความ Log Response ที่ได้จากการทดสอบ"></textarea>
+                          spellcheck="false" wrap="soft" placeholder="วางข้อความหรือ JSON จากการทดสอบ"></textarea>
                 <span asp-validation-for="log_response" class="text-danger"></span>
             </div>
         </div>
