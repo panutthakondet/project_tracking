@@ -5,6 +5,7 @@
     --monitor-muted: var(--pt-surface-contrast-muted, #526773);
     --monitor-accent: var(--pt-accent, #0f766e);
     display:grid;
+    container:website-monitor / inline-size;
     grid-template-columns:minmax(0, 1fr);
     gap:1rem;
     color:var(--monitor-text);
@@ -69,6 +70,8 @@
     white-space:nowrap;
 }
 .monitor-panel { overflow:hidden; }
+.monitor-table-scroll { max-width:100%; overflow-x:auto; }
+.monitor-table-scroll:focus-visible { outline:2px solid var(--monitor-accent); outline-offset:-2px; }
 .monitor-panel h2 { margin:0; padding:.85rem 1rem; font-size:16px; }
 .monitor-empty { margin:0; padding:1rem; color:var(--monitor-muted); }
 .monitor-table { width:100%; min-width:48rem; border-collapse:collapse; }
@@ -82,7 +85,14 @@
 .monitor-row-actions { display:flex; gap:.6rem; align-items:center; justify-content:flex-end; flex-wrap:wrap; white-space:nowrap; }
 .monitor-row-actions a:not(.monitor-action) { color:var(--monitor-text); text-decoration:underline; text-underline-offset:.2em; }
 
-@media (max-width: 680px) {
+@container website-monitor (max-width: 48rem) {
+    .monitor-filters { grid-template-columns:minmax(0, 1fr) minmax(0, 13rem); }
+    .monitor-table { min-width:40rem; }
+    .monitor-table :is(th, td) { padding:.6rem; }
+}
+
+@container website-monitor (max-width: 34rem) {
     .monitor-filters { grid-template-columns:minmax(0, 1fr); }
     .monitor-metrics { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    .monitor-metric { padding:.6rem; }
 }

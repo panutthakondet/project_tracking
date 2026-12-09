@@ -25,16 +25,24 @@
                 try {
                     const response = await fetch(panel.dataset.statusUrl, { cache: "no-store" });
                     if (!response.ok || response.redirected) throw new Error();
-                    panel.innerHTML = await response.text();
+                    const html = await response.text();
+                    if (panel.contains(document.activeElement)) return;
+                    const scrollLeft = panel.querySelector(".monitor-table-scroll")?.scrollLeft ?? 0;
+                    panel.innerHTML = html;
+                    const table = panel.querySelector(".monitor-table-scroll");
+                    if (table) table.scrollLeft = scrollLeft;
                     filterRows();
                     error.hidden = true;
                 } catch {
                     error.hidden = false;
                 }
             }
-            setTimeout(refresh, 15000);
         }
-        setTimeout(refresh, 15000);
+        async function scheduleRefresh() {
+            await refresh();
+            setTimeout(scheduleRefresh, 15000);
+        }
+        setTimeout(scheduleRefresh, 15000);
     }
 
     const form = document.getElementById("monitor-edit");
