@@ -37,8 +37,10 @@ self.addEventListener('push',event=>{
     const base=new URL(self.registration.scope);let target=base.href;
     try{const url=new URL(data.url,base);if(url.origin===base.origin&&url.pathname.startsWith(base.pathname+'WorkNotifications/Open/'))target=url.href;}catch{}
     event.waitUntil((async()=>{
-        await self.registration.showNotification('ProjectTracking',{
-            body:'คุณมีแจ้งเตือนงานใหม่ เปิดแอปเพื่อดูรายละเอียด',
+        const title=typeof data.title==='string'&&data.title.trim()?data.title:'ProjectTracking';
+        const body=typeof data.body==='string'&&data.body.trim()?data.body:'คุณมีแจ้งเตือนงานใหม่ เปิดแอปเพื่อดูรายละเอียด';
+        await self.registration.showNotification(title,{
+            body,
             icon:new URL('pwa/icon-192-v4.png',base).href,
             tag:typeof data.tag==='string'?data.tag.slice(0,100):'projecttracking-work',data:{url:target}
         });

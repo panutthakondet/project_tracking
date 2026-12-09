@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Net;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using ProjectTracking.Data;
@@ -46,8 +47,13 @@ public class WebPushDispatcher(IServiceScopeFactory scopes, IHttpClientFactory h
                 var target = new PushSubscription(endpoint, keys.GetProperty("p256dh").GetString(), keys.GetProperty("auth").GetString());
                 stage = "ReadVapidKey";
                 var vapid = await service.KeysAsync(ct);
-                // Keep personal task details off shared lock screens; opening the link requires the owning account.
-                var payload = JsonSerializer.Serialize(new { title = "ProjectTracking", body = "คุณมีแจ้งเตือนงานใหม่ เปิดแอปเพื่อดูรายละเอียด", tag = $"work-{notification.Id}", url = $"/WorkNotifications/Open/{notification.Id}" });
+                var payload = JsonSerializer.Serialize(new
+                {
+                    title = Preview(notification.Title, 70, "ProjectTracking"),
+                    body = Preview(notification.Message, 140, "เปิดแอปเพื่อดูรายละเอียด"),
+                    tag = $"work-{notification.Id}",
+                    url = $"/WorkNotifications/Open/{notification.Id}"
+                });
                 using var httpClient = http.CreateClient("WebPush");
                 var client = new WebPushClient(httpClient);
                 stage = "EncryptAndSend";
@@ -71,5 +77,16 @@ public class WebPushDispatcher(IServiceScopeFactory scopes, IHttpClientFactory h
             await db.SaveChangesAsync(ct);
             db.ChangeTracker.Clear();
         }
+    }
+
+    private static string Preview(string value, int limit, string fallback)
+    {
+        var text = Regex.Replace(value, @"\s+", " ").Trim();
+        if (text.Length == 0) return fallback;
+        if (text.Length <= limit) return text;
+
+        var end = limit - 1;
+        if (char.IsHighSurrogate(text[end - 1])) end--;
+        return text[..end].TrimEnd() + "…";
     }
 }
