@@ -59,10 +59,12 @@ public sealed class SecurityMonitorController(AppDbContext db) : BaseController
             .SingleOrDefaultAsync(item => item.Id == id, ct);
         if (coop == null) return NotFound();
         ViewData["CoopId"] = coop.Id;
+        var site = coop.Sites.FirstOrDefault(item => item.Kind == SecurityMonitorSite.WebInfoKind);
         return View(new SecurityMonitorForm
         {
             Name = coop.Name,
-            WebInfo = coop.Sites.FirstOrDefault(site => site.Kind == SecurityMonitorSite.WebInfoKind)?.Url
+            WebInfo = site?.Url,
+            Host = site?.Host
         });
     }
 
@@ -87,6 +89,7 @@ public sealed class SecurityMonitorController(AppDbContext db) : BaseController
             coop.Sites.Add(site);
         }
 
+        site.Host = string.IsNullOrWhiteSpace(form.Host) ? null : form.Host.Trim();
         if (site.Url != url)
         {
             if (site.DownSinceUtc is DateTime outageStart)

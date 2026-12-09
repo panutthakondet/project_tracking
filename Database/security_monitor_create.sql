@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS security_monitor_sites (
     SecurityMonitorCoopId int NOT NULL,
     Kind varchar(20) NOT NULL,
     Url varchar(1000) NULL,
+    Host varchar(1000) NULL,
     Status varchar(20) NOT NULL,
     Detail varchar(160) NULL,
     CheckedAtUtc datetime(6) NULL,

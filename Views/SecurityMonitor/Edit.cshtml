@@ -24,6 +24,11 @@
             <span asp-validation-for="WebInfo" class="text-danger"></span>
             <div role="status" class="form-text" data-test-result></div>
         </div>
+        <div class="mb-3">
+            <label asp-for="Host" class="form-label">Host</label>
+            <input asp-for="Host" class="form-control" placeholder="example.com" maxlength="1000" />
+            <span asp-validation-for="Host" class="text-danger"></span>
+        </div>
         <div class="d-flex gap-2">
             <button type="submit" class="btn btn-primary">บันทึก</button>
             <a asp-action="Index" class="btn btn-outline-secondary">กลับหน้ามอนิเตอร์</a>

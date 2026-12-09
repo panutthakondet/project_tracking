@@ -20,6 +20,7 @@ public sealed class SecurityMonitorSite
     public int SecurityMonitorCoopId { get; set; }
     [MaxLength(20)] public string Kind { get; set; } = "";
     [MaxLength(1000), ConcurrencyCheck] public string? Url { get; set; }
+    [MaxLength(1000)] public string? Host { get; set; }
     [MaxLength(20)] public string Status { get; set; } = "Unknown";
     [MaxLength(160)] public string? Detail { get; set; }
     [ConcurrencyCheck] public DateTime? CheckedAtUtc { get; set; }
@@ -42,4 +43,5 @@ public sealed class SecurityMonitorForm
 {
     [Required, StringLength(200)] public string Name { get; set; } = "";
     [StringLength(1000)] public string? WebInfo { get; set; }
+    [StringLength(1000)] public string? Host { get; set; }
 }

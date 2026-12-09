@@ -39,8 +39,10 @@
                     </tr>
                 </thead>
                 <tbody>
-                @foreach (var (coop, site) in Model.Select(coop => (Coop: coop, Site: coop.Sites.FirstOrDefault(
-                    site => site.Kind == SecurityMonitorSite.WebInfoKind && site.Url != null)))
+                @foreach (var (coop, webInfo, site) in Model
+                    .Select(coop => (Coop: coop, WebInfo: coop.Sites.FirstOrDefault(
+                        site => site.Kind == SecurityMonitorSite.WebInfoKind)))
+                    .Select(row => (row.Coop, row.WebInfo, Site: row.WebInfo?.Url != null ? row.WebInfo : null))
                     .OrderBy(row => row.Site == null
                         ? summaries.Length
                         : Array.FindIndex(summaries, item => item.Item1 == Status(row.Site))))
@@ -52,6 +54,10 @@
                             @if (site != null)
                             {
                                 <span class="monitor-detail text-break">@site.Url</span>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(webInfo?.Host))
+                            {
+                                <span class="monitor-detail text-break">Host: @webInfo.Host</span>
                             }
                         </th>
                         <td>
