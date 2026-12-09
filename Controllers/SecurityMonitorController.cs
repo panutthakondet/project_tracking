@@ -105,6 +105,7 @@ public sealed class SecurityMonitorController(AppDbContext db) : BaseController
             site.ResponseMilliseconds = null;
             site.ConsecutiveFailures = 0;
             site.DownSinceUtc = null;
+            site.RecoveryAlertPending = false;
         }
 
         if (!id.HasValue) db.SecurityMonitorCoops.Add(coop);

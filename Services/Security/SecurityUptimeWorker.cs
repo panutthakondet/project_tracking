@@ -67,6 +67,8 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
         var newSlowAlert = status == "Slow" && streak == AlertThreshold && previousStreak < AlertThreshold;
         var recovered = result.Status is "Up" or "Slow";
         var newOutage = status == "Down" && !site.DownSinceUtc.HasValue;
+        var awaitingRecovery = site.RecoveryAlertPending || site.DownSinceUtc.HasValue || newOutage;
+        var newRecoveryAlert = status == "Up" && awaitingRecovery;
         DateTime? downSince = recovered ? null : site.DownSinceUtc ?? (newOutage ? now : null);
         await using var transaction = await probeDb.Database.BeginTransactionAsync(ct);
         var changed = await probeDb.SecurityMonitorSites.Where(row => row.Id == site.Id
@@ -77,7 +79,8 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
                 .SetProperty(row => row.Detail, result.Detail)
                 .SetProperty(row => row.ResponseMilliseconds, result.ResponseMilliseconds)
                 .SetProperty(row => row.ConsecutiveFailures, streak)
-                .SetProperty(row => row.DownSinceUtc, downSince), ct);
+                .SetProperty(row => row.DownSinceUtc, downSince)
+                .SetProperty(row => row.RecoveryAlertPending, awaitingRecovery && !newRecoveryAlert), ct);
         if (changed == 0) return;
         if (newOutage)
         {
@@ -100,7 +103,7 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
 
         await transaction.CommitAsync(ct);
 
-        if (newOutage || newSlowAlert)
+        if (newOutage || newSlowAlert || newRecoveryAlert)
             await NotifyAsync(probeScope.ServiceProvider, probeDb, site, result, ct);
     }
 
@@ -120,7 +123,12 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
         var web = services.GetRequiredService<WebNotificationService>();
         var telegram = services.GetRequiredService<TelegramMessagingService>();
         var allowance = services.GetRequiredService<TelegramNotificationSettingsService>();
-        var statusLabel = result.Status == "Down" ? "ใช้งานไม่ได้" : "ตอบช้า";
+        var statusLabel = result.Status switch
+        {
+            "Down" => "ใช้งานไม่ได้",
+            "Up" => "กลับมาใช้งานได้ปกติ",
+            _ => "ตอบช้า"
+        };
         var title = $"Web Info {statusLabel}";
         var detail = result.ResponseMilliseconds is int ms ? $"{result.Detail} · {ms:N0} ms" : result.Detail;
         var message = $"{coopName ?? "Website Monitor"}\n{site.Url}\n{detail}";

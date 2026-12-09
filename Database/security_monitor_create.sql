@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS security_monitor_sites (
     ResponseMilliseconds int NULL,
     ConsecutiveFailures int NOT NULL,
     DownSinceUtc datetime(6) NULL,
+    RecoveryAlertPending tinyint(1) NOT NULL DEFAULT 0,
     PRIMARY KEY (Id),
     UNIQUE KEY ix_security_monitor_sites_0 (SecurityMonitorCoopId, Kind)
 ) CHARACTER SET utf8mb4;

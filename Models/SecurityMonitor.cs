@@ -27,6 +27,7 @@ public sealed class SecurityMonitorSite
     public int? ResponseMilliseconds { get; set; }
     public int ConsecutiveFailures { get; set; }
     public DateTime? DownSinceUtc { get; set; }
+    public bool RecoveryAlertPending { get; set; }
 }
 
 [Table("security_monitor_outages")]
