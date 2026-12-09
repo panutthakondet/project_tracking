@@ -27,10 +27,7 @@
                     if (!response.ok || response.redirected) throw new Error();
                     const html = await response.text();
                     if (panel.contains(document.activeElement)) return;
-                    const scrollLeft = panel.querySelector(".monitor-table-scroll")?.scrollLeft ?? 0;
                     panel.innerHTML = html;
-                    const table = panel.querySelector(".monitor-table-scroll");
-                    if (table) table.scrollLeft = scrollLeft;
                     filterRows();
                     error.hidden = true;
                 } catch {

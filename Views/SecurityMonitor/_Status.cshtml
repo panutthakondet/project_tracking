@@ -27,8 +27,7 @@
     }
     else
     {
-        <div class="monitor-table-scroll" role="region" aria-labelledby="monitor-list-heading" tabindex="0">
-            <table class="monitor-table">
+            <table class="monitor-table" role="table" aria-labelledby="monitor-list-heading">
                 <thead>
                     <tr>
                         <th scope="col">สหกรณ์ / Web Info</th>
@@ -38,7 +37,7 @@
                         <th scope="col">จัดการ</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                 @foreach (var (coop, webInfo, site) in Model
                     .Select(coop => (Coop: coop, WebInfo: coop.Sites.FirstOrDefault(
                         site => site.Kind == SecurityMonitorSite.WebInfoKind)))
@@ -49,8 +48,8 @@
                 {
                     var status = site == null ? "" : Status(site);
                     var summary = summaries.FirstOrDefault(item => item.Item1 == status, summaries[0]);
-                    <tr data-monitor-coop="@coop.Name" data-monitor-states="@status">
-                        <th scope="row">@coop.Name
+                    <tr role="row" data-monitor-coop="@coop.Name" data-monitor-states="@status">
+                        <th scope="row" role="rowheader">@coop.Name
                             @if (site != null)
                             {
                                 <span class="monitor-detail text-break">@site.Url</span>
@@ -60,15 +59,20 @@
                                 <span class="monitor-detail text-break">Host: @webInfo.Host</span>
                             }
                         </th>
-                        <td>
+                        <td role="cell">
+                            <span class="monitor-compact-label" aria-hidden="true">สถานะ</span>
                             <span class="monitor-badge monitor-tone-@summary.Item3">@(site == null ? "ยังไม่ได้ตั้งค่า" : summary.Item2)</span>
                             @if (status == "Down" && site?.DownSinceUtc is DateTime downSince)
                             {
                                 <span class="monitor-detail">ล่มมาแล้ว @((int)(now - downSince).TotalMinutes) นาที</span>
                             }
                         </td>
-                        <td class="monitor-number">@(site?.ResponseMilliseconds is int ms ? $"{ms:N0} ms" : "—")</td>
-                        <td>
+                        <td role="cell" class="monitor-number">
+                            <span class="monitor-compact-label" aria-hidden="true">เวลาตอบกลับ</span>
+                            @(site?.ResponseMilliseconds is int ms ? $"{ms:N0} ms" : "—")
+                        </td>
+                        <td role="cell" class="monitor-checked">
+                            <span class="monitor-compact-label" aria-hidden="true">ตรวจล่าสุด (เวลาไทย)</span>
                             @if (site?.CheckedAtUtc is DateTime checkedAt)
                             {
                                 <time datetime="@checkedAt.ToString("yyyy-MM-ddTHH:mm:ss'Z'")">@checkedAt.AddHours(7).ToString("dd/MM HH:mm:ss")</time>
@@ -79,7 +83,7 @@
                                 <span>—</span>
                             }
                         </td>
-                        <td>
+                        <td role="cell" class="monitor-manage">
                             <div class="monitor-row-actions">
                                 @if (site != null)
                                 {
@@ -100,6 +104,5 @@
                 }
                 </tbody>
             </table>
-        </div>
     }
 </section>
