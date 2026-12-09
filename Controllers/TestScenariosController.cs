@@ -1129,6 +1129,7 @@ namespace ProjectTracking.Controllers
                     steps = x.steps,
                     expected_result = x.expected_result,
                     remark = x.remark,
+                    log_response = x.log_response,
                     priority = x.priority,
                     scenario_type = x.scenario_type,
                     status = x.status,

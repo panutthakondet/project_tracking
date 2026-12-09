@@ -290,6 +290,15 @@ public class TestScenarioReport
                                     });
                                 }
 
+                                if (!string.IsNullOrWhiteSpace(item.log_response))
+                                {
+                                    inner.Item().PaddingTop(6).EnsureSpace(28).Column(log =>
+                                    {
+                                        log.Item().Text("Log Response").Bold();
+                                        log.Item().PaddingTop(2).Text(item.log_response).FontSize(12);
+                                    });
+                                }
+
                                 // ================= IMAGES =================
                                 var imgs = attachments.Where(a => a.ScenarioId == item.scenario_id).ToList();
 
