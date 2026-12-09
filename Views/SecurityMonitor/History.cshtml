@@ -21,7 +21,16 @@ else
 {
     <div class="table-responsive">
         <table class="table monitor-history-table">
-            <thead><tr><th scope="col" class="text-center text-nowrap">ลำดับ</th><th scope="col">URL</th><th scope="col">เริ่มพบว่าล่ม</th><th scope="col">สิ้นสุดการติดตามเหตุ</th></tr></thead>
+            <thead>
+                <tr>
+                    <th scope="col" class="text-center text-nowrap">ลำดับ</th>
+                    <th scope="col">URL</th>
+                    <th scope="col">เริ่มพบว่าล่ม</th>
+                    <th scope="col">สิ้นสุดการติดตามเหตุ</th>
+                    <th scope="col" class="text-nowrap">เวลาตอบกลับ</th>
+                    <th scope="col" class="text-nowrap">HTTP Error Code</th>
+                </tr>
+            </thead>
             <tbody>
                 @for (var index = 0; index < Model.Count; index++)
                 {
@@ -31,6 +40,8 @@ else
                         <td class="text-break">@outage.Url</td>
                         <td>@outage.StartedAtUtc.AddHours(7).ToString("dd/MM/yyyy HH:mm:ss")</td>
                         <td>@(outage.EndedAtUtc?.AddHours(7).ToString("dd/MM/yyyy HH:mm:ss") ?? "ยังไม่ยืนยันว่ากลับมาใช้งานได้")</td>
+                        <td class="monitor-number">@(outage.ResponseMilliseconds is int milliseconds ? $"{milliseconds:N0} ms" : "—")</td>
+                        <td>@(outage.HttpStatusCode?.ToString() ?? "—")</td>
                     </tr>
                 }
             </tbody>

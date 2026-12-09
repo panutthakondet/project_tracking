@@ -83,7 +83,11 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
         {
             probeDb.SecurityMonitorOutages.Add(new SecurityMonitorOutage
             {
-                SiteId = site.Id, Url = site.Url!, StartedAtUtc = now
+                SiteId = site.Id,
+                Url = site.Url!,
+                StartedAtUtc = now,
+                ResponseMilliseconds = result.ResponseMilliseconds,
+                HttpStatusCode = result.HttpStatusCode
             });
             await probeDb.SaveChangesAsync(ct);
         }

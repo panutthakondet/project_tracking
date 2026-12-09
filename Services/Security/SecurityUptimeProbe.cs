@@ -4,7 +4,7 @@ using System.Net.Sockets;
 
 namespace ProjectTracking.Services.Security;
 
-public sealed record SecurityUptimeResult(string Status, string Detail, int? ResponseMilliseconds = null);
+public sealed record SecurityUptimeResult(string Status, string Detail, int? ResponseMilliseconds = null, int? HttpStatusCode = null);
 
 public static class SecurityUptimeProbe
 {
@@ -65,10 +65,10 @@ public static class SecurityUptimeProbe
             var code = (int)response.StatusCode;
             var ms = (int)stopwatch.ElapsedMilliseconds;
             if (code >= 500 || code is 404 or 410)
-                return new("Down", $"HTTP {code}", ms);
+                return new("Down", $"HTTP {code}", ms, code);
             if (code is < 200 or >= 300)
-                return new("Unknown", $"HTTP {code}", ms);
-            return new(ms >= 5000 ? "Slow" : "Up", $"HTTP {code}", ms);
+                return new("Unknown", $"HTTP {code}", ms, code);
+            return new(ms >= 5000 ? "Slow" : "Up", $"HTTP {code}", ms, code);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {

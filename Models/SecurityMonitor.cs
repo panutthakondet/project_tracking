@@ -37,6 +37,8 @@ public sealed class SecurityMonitorOutage
     [MaxLength(1000)] public string Url { get; set; } = "";
     public DateTime StartedAtUtc { get; set; }
     public DateTime? EndedAtUtc { get; set; }
+    public int? ResponseMilliseconds { get; set; }
+    public int? HttpStatusCode { get; set; }
 }
 
 public sealed class SecurityMonitorForm
