@@ -63,7 +63,7 @@
 
     .scenario-result-grid {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr);
         gap: 16px;
     }
 
@@ -127,12 +127,6 @@
         font-size: .82rem;
     }
 
-    @@media (max-width: 900px) {
-        .scenario-result-grid {
-            grid-template-columns: minmax(0, 1fr);
-        }
-    }
-
     @@media (max-width: 600px) {
         .scenario-result-summary,
         .scenario-evidence-grid {
@@ -192,7 +186,7 @@
             </div>
             <div class="form-group">
                 <label asp-for="log_response" class="form-label">Log Response</label>
-                <textarea asp-for="log_response" class="form-control font-monospace" rows="6"
+                <textarea asp-for="log_response" class="form-control font-monospace" rows="12"
                           spellcheck="false" wrap="soft" placeholder="วางข้อความหรือ JSON จากการทดสอบ"></textarea>
                 <span asp-validation-for="log_response" class="text-danger"></span>
             </div>
