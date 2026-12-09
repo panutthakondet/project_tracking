@@ -41,7 +41,7 @@
     padding:.85rem 1rem;
 }
 .monitor-filters .form-label { margin-bottom:.25rem; font-size:13px; }
-.monitor-host-tabs:not([hidden]) { display:flex; flex-wrap:wrap; gap:.5rem; }
+.monitor-host-tabs:not([hidden]) { display:flex; flex-wrap:wrap; gap:.5rem; padding:0 1rem .75rem; }
 .monitor-host-tabs .btn {
     border:1px solid var(--monitor-border);
     background:var(--monitor-surface);

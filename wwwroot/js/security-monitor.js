@@ -63,15 +63,22 @@
         updateHostTabs();
         coopFilter.addEventListener("input", filterRows);
         stateFilter.addEventListener("change", filterRows);
+        const hasFocusOutsideTabs = () => panel.contains(document.activeElement) && !hostTabs.contains(document.activeElement);
         async function refresh() {
-            if (!document.hidden && !panel.contains(document.activeElement)) {
+            if (!document.hidden && !hasFocusOutsideTabs()) {
                 try {
                     const response = await fetch(panel.dataset.statusUrl, { cache: "no-store" });
                     if (!response.ok || response.redirected) throw new Error();
                     const html = await response.text();
-                    if (panel.contains(document.activeElement)) return;
+                    if (hasFocusOutsideTabs()) return;
+                    const focusedTab = hostTabs.contains(document.activeElement) ? document.activeElement : null;
                     panel.innerHTML = html;
+                    panel.querySelector("#monitor-host-tabs").replaceWith(hostTabs);
                     updateHostTabs();
+                    if (focusedTab) {
+                        const nextFocus = focusedTab.isConnected ? focusedTab : hostTabs.querySelector('[aria-pressed="true"]');
+                        nextFocus?.focus({ preventScroll: true });
+                    }
                     filterRows();
                     error.hidden = true;
                 } catch {
