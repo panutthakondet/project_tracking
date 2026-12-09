@@ -9,8 +9,9 @@
     grid-template-columns:minmax(0, 1fr);
     gap:1rem;
     color:var(--monitor-text);
-    font-size:14px;
 }
+.website-monitor,
+.monitor-history-table { font-size:14px; }
 .website-monitor > .index-hero { margin-bottom:0; }
 
 .monitor-filters,
@@ -89,7 +90,9 @@
 .monitor-table { width:100%; min-width:48rem; border-collapse:collapse; }
 .monitor-table th,
 .monitor-table td { padding:.7rem .85rem; text-align:start; vertical-align:middle; border-top:1px solid var(--monitor-border); }
-.monitor-table thead { background:var(--pt-surface-soft, #f1f5f9); font-size:13px; }
+.monitor-table thead { background:var(--pt-surface-soft, #f1f5f9); }
+.monitor-table thead,
+.monitor-history-table thead { font-size:13px; }
 .monitor-table th:first-child { width:34%; }
 .monitor-detail { display:block; font-weight:400; color:var(--monitor-muted); font-size:12px; }
 .monitor-number, .monitor-table time { font-variant-numeric:tabular-nums; white-space:nowrap; }

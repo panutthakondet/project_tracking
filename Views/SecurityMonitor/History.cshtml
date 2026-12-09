@@ -3,6 +3,9 @@
     ViewData["Title"] = "ประวัติเหตุเว็บไซต์ล่ม";
 
 }
+@section Styles {
+    <link rel="stylesheet" href="~/css/website-monitor.css" asp-append-version="true" />
+}
 <header class="index-hero">
     <div class="index-hero__content">
         <h1 class="index-title">ประวัติเหตุเว็บไซต์ล่ม</h1>
@@ -17,7 +20,7 @@
 else
 {
     <div class="table-responsive">
-        <table class="table">
+        <table class="table monitor-history-table">
             <thead><tr><th scope="col">URL</th><th scope="col">เริ่มพบว่าล่ม</th><th scope="col">สิ้นสุดการติดตามเหตุ</th></tr></thead>
             <tbody>
                 @foreach (var outage in Model)
