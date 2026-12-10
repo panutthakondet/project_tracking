@@ -62,7 +62,7 @@
                             {
                                 if (ProjectTracking.Services.Security.SecurityUptimeProbe.TryGetUrl(site.Url, out var webUrl))
                                 {
-                                    <a class="monitor-detail text-break text-decoration-underline" href="@webUrl!.AbsoluteUri"
+                                    <a class="monitor-detail monitor-web-link text-break text-decoration-underline" href="@webUrl!.AbsoluteUri"
                                        target="_blank" rel="noopener noreferrer">@site.Url</a>
                                 }
                                 else

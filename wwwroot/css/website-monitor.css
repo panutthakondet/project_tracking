@@ -81,6 +81,8 @@
 .monitor-table .monitor-coop-heading { width:34%; }
 .monitor-table .monitor-order { width:4.5rem; font-variant-numeric:tabular-nums; }
 .monitor-detail { display:block; font-weight:400; color:var(--monitor-muted); font-size:12px; }
+.monitor-detail.monitor-web-link { color:#1764ad; }
+.monitor-detail.monitor-web-link:is(:hover, :focus-visible) { color:#104a81; }
 .monitor-number, .monitor-table time { font-variant-numeric:tabular-nums; white-space:nowrap; }
 .monitor-table thead th:last-child { text-align:end; }
 .monitor-row-actions { display:flex; gap:.6rem; align-items:center; justify-content:flex-end; flex-wrap:wrap; white-space:nowrap; }
