@@ -60,7 +60,15 @@
                             @coop.Name
                             @if (site != null)
                             {
-                                <span class="monitor-detail text-break">@site.Url</span>
+                                if (ProjectTracking.Services.Security.SecurityUptimeProbe.TryGetUrl(site.Url, out var webUrl))
+                                {
+                                    <a class="monitor-detail text-break text-decoration-underline" href="@webUrl!.AbsoluteUri"
+                                       target="_blank" rel="noopener noreferrer">@site.Url</a>
+                                }
+                                else
+                                {
+                                    <span class="monitor-detail text-break">@site.Url</span>
+                                }
                             }
                             @if (!string.IsNullOrWhiteSpace(webInfo?.Host))
                             {
