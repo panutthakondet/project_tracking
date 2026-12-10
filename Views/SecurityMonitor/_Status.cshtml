@@ -36,7 +36,7 @@
                         <th scope="col" class="monitor-coop-heading">สหกรณ์ / Web Info</th>
                         <th scope="col">สถานะ</th>
                         <th scope="col">เวลาตอบกลับ</th>
-                        <th scope="col">ตรวจล่าสุด (เวลาไทย)</th>
+                        <th scope="col">ตรวจล่าสุด</th>
                         <th scope="col">จัดการ</th>
                     </tr>
                 </thead>
@@ -88,7 +88,7 @@
                             @(site?.ResponseMilliseconds is int ms ? $"{ms:N0} ms" : "—")
                         </td>
                         <td role="cell" class="monitor-checked">
-                            <span class="monitor-compact-label" aria-hidden="true">ตรวจล่าสุด (เวลาไทย)</span>
+                            <span class="monitor-compact-label" aria-hidden="true">ตรวจล่าสุด</span>
                             @if (site?.CheckedAtUtc is DateTime checkedAt)
                             {
                                 <time datetime="@checkedAt.ToString("yyyy-MM-ddTHH:mm:ss'Z'")">@checkedAt.AddHours(7).ToString("dd/MM HH:mm:ss")</time>
