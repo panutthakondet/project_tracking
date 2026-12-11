@@ -41,14 +41,33 @@ public sealed class SecurityMonitorController(AppDbContext db) : BaseController
     }
 
     [HttpGet]
-    public async Task<IActionResult> History(int id, CancellationToken ct)
+    public async Task<IActionResult> History(int id, DateOnly? fromDate, DateOnly? toDate, CancellationToken ct)
     {
         var site = await db.SecurityMonitorSites.AsNoTracking().SingleOrDefaultAsync(item => item.Id == id && item.Kind == SecurityMonitorSite.WebInfoKind, ct);
         if (site == null) return NotFound();
         ViewData["CoopName"] = await db.SecurityMonitorCoops.Where(coop => coop.Id == site.SecurityMonitorCoopId)
             .Select(coop => coop.Name).SingleOrDefaultAsync(ct);
-        return View(await db.SecurityMonitorOutages.AsNoTracking().Where(outage => outage.SiteId == id)
-            .OrderByDescending(outage => outage.StartedAtUtc).Take(100).ToListAsync(ct));
+        ViewData["SiteId"] = id;
+        ViewData["FromDate"] = fromDate?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        ViewData["ToDate"] = toDate?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        if (fromDate > toDate)
+            ModelState.AddModelError(nameof(toDate), "วันที่สิ้นสุดต้องตรงกับหรืออยู่หลังวันที่เริ่มต้น");
+        if (!ModelState.IsValid) return View(Array.Empty<SecurityMonitorOutage>());
+
+        var outages = db.SecurityMonitorOutages.AsNoTracking().Where(outage => outage.SiteId == id);
+        if (fromDate is DateOnly start && start != DateOnly.MinValue)
+        {
+            var startUtc = start.ToDateTime(TimeOnly.MinValue).AddHours(-7);
+            outages = outages.Where(outage => outage.StartedAtUtc >= startUtc);
+        }
+        if (toDate is DateOnly end)
+        {
+            var endUtc = end.ToDateTime(new TimeOnly(17, 0));
+            outages = outages.Where(outage => outage.StartedAtUtc < endUtc);
+        }
+        outages = outages.OrderByDescending(outage => outage.StartedAtUtc).ThenByDescending(outage => outage.Id);
+        if (!fromDate.HasValue && !toDate.HasValue) outages = outages.Take(100);
+        return View(await outages.ToListAsync(ct));
     }
 
     [HttpGet, RequireMenu("SecurityMonitor.Edit")]

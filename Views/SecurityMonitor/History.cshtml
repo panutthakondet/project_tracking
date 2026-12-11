@@ -13,11 +13,31 @@
     </div>
     <div class="index-actions"><a asp-action="Index" class="btn btn-outline-light">กลับหน้ามอนิเตอร์</a></div>
 </header>
-@if (Model.Count == 0)
+<form asp-action="History" method="get" class="mb-3">
+    <input type="hidden" name="id" value="@ViewData["SiteId"]" />
+    <div class="row g-2 align-items-end">
+        <div class="col-12 col-sm-auto">
+            <label for="history-from-date" class="form-label">จากวันที่</label>
+            <input id="history-from-date" type="date" name="fromDate" value="@ViewData["FromDate"]" class="form-control" />
+        </div>
+        <div class="col-12 col-sm-auto">
+            <label for="history-to-date" class="form-label">ถึงวันที่</label>
+            <input id="history-to-date" type="date" name="toDate" value="@ViewData["ToDate"]" class="form-control" />
+        </div>
+        <div class="col-12 col-sm-auto d-flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-primary">ค้นหา</button>
+            <a asp-action="History" asp-route-id="@ViewData["SiteId"]" class="btn btn-outline-secondary">ล้างตัวกรอง</a>
+        </div>
+    </div>
+    <div asp-validation-summary="All" class="text-danger"></div>
+</form>
+@if (ViewData.ModelState.IsValid && Model.Count == 0)
 {
-    <p>ยังไม่มีประวัติการล่มที่ระบบยืนยัน</p>
+    <p>@(ViewData["FromDate"] != null || ViewData["ToDate"] != null
+        ? "ไม่พบประวัติการล่มในช่วงวันที่ที่เลือก"
+        : "ยังไม่มีประวัติการล่มที่ระบบยืนยัน")</p>
 }
-else
+else if (Model.Count > 0)
 {
     <div class="table-responsive">
         <table class="table monitor-history-table">
