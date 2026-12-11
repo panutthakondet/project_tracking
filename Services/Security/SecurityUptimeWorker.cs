@@ -8,42 +8,85 @@ namespace ProjectTracking.Services.Security;
 public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<SecurityUptimeWorker> logger) : BackgroundService
 {
     private const int AlertThreshold = 3;
+    private const int MaxConcurrentHosts = 6;
+    private const int HostBackoffThreshold = 2;
+    private static readonly TimeSpan HostInterval = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan DelayBetweenHostChecks = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan HostBackoffDelay = TimeSpan.FromSeconds(8);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
-        while (await timer.WaitForNextTickAsync(stoppingToken))
+        var hostRounds = new Dictionary<string, Task<DateTime>>(StringComparer.OrdinalIgnoreCase);
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(5));
+        try
         {
-            try
+            while (await timer.WaitForNextTickAsync(stoppingToken))
             {
-                using var scope = scopes.CreateScope();
-                var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-                var sites = await db.SecurityMonitorSites.AsNoTracking().Where(site => site.Kind == SecurityMonitorSite.WebInfoKind && site.Url != null).ToListAsync(stoppingToken);
-                var hostGroups = sites.GroupBy(GetHostKey, StringComparer.OrdinalIgnoreCase)
-                    .OrderBy(group => group.Min(CheckPriority));
-                await Parallel.ForEachAsync(hostGroups, new ParallelOptions
+                try
                 {
-                    MaxDegreeOfParallelism = 6,
-                    CancellationToken = stoppingToken
-                }, async (hostGroup, ct) =>
+                    var availableSlots = MaxConcurrentHosts - hostRounds.Values.Count(round => !round.IsCompleted);
+                    if (availableSlots <= 0) continue;
+
+                    using var scope = scopes.CreateScope();
+                    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                    var sites = await db.SecurityMonitorSites.AsNoTracking()
+                        .Where(site => site.Kind == SecurityMonitorSite.WebInfoKind && site.Url != null)
+                        .ToListAsync(stoppingToken);
+                    var hostGroups = sites.GroupBy(GetHostKey, StringComparer.OrdinalIgnoreCase)
+                        .ToDictionary(group => group.Key, group => group.ToArray(), StringComparer.OrdinalIgnoreCase);
+                    foreach (var key in hostRounds.Keys.Where(key => !hostGroups.ContainsKey(key) && hostRounds[key].IsCompleted).ToArray())
+                        hostRounds.Remove(key);
+
+                    var now = DateTime.UtcNow;
+                    var ready = hostGroups
+                        .Where(host => !hostRounds.TryGetValue(host.Key, out var round) ||
+                            (round.IsCompletedSuccessfully && round.Result <= now))
+                        .OrderBy(host => hostRounds.TryGetValue(host.Key, out var round) ? round.Result : DateTime.MinValue)
+                        .ThenBy(host => host.Value.Min(CheckPriority))
+                        .ThenBy(host => host.Value.Min(site => site.CheckedAtUtc))
+                        .Take(availableSlots);
+
+                    foreach (var host in ready)
+                        hostRounds[host.Key] = CheckHostAsync(host.Value, stoppingToken);
+                }
+                catch (MySqlException ex) when (ex.Number == 1146)
                 {
-                    foreach (var site in hostGroup.OrderBy(CheckPriority).ThenBy(site => site.CheckedAtUtc).ThenBy(site => site.Id))
-                    {
-                        await CheckSiteAsync(site, ct);
-                        await Task.Delay(DelayBetweenHostChecks, ct);
-                    }
-                });
-            }
-            catch (MySqlException ex) when (ex.Number == 1146)
-            {
-                // Monitoring is optional until its tables are installed.
-            }
-            catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
-            {
-                logger.LogError(ex, "Website uptime check failed");
+                    // Monitoring is optional until its tables are installed.
+                }
+                catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
+                {
+                    logger.LogError(ex, "Website uptime scheduling failed");
+                }
             }
         }
+        finally
+        {
+            await Task.WhenAll(hostRounds.Values);
+        }
+    }
+
+    private async Task<DateTime> CheckHostAsync(SecurityMonitorSite[] sites, CancellationToken ct)
+    {
+        var nextRound = DateTime.UtcNow + HostInterval;
+        var connectionFailures = 0;
+        try
+        {
+            foreach (var site in sites.OrderBy(CheckPriority).ThenBy(site => site.CheckedAtUtc).ThenBy(site => site.Id))
+            {
+                if (await CheckSiteAsync(site, ct))
+                    connectionFailures++;
+
+                await Task.Delay(connectionFailures >= HostBackoffThreshold
+                    ? HostBackoffDelay : DelayBetweenHostChecks, ct);
+            }
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            logger.LogError(ex, "Website uptime host round failed");
+            return DateTime.UtcNow + HostInterval;
+        }
+
+        return connectionFailures >= HostBackoffThreshold ? DateTime.UtcNow + HostInterval : nextRound;
     }
 
     private static int CheckPriority(SecurityMonitorSite site) => site.Status switch
@@ -61,11 +104,13 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
         return SecurityUptimeProbe.TryGetUrl(site.Url, out var url) ? url!.IdnHost : site.Url!;
     }
 
-    private async Task CheckSiteAsync(SecurityMonitorSite site, CancellationToken ct)
+    private async Task<bool> CheckSiteAsync(SecurityMonitorSite site, CancellationToken ct)
     {
         using var probeScope = scopes.CreateScope();
         var probeDb = probeScope.ServiceProvider.GetRequiredService<AppDbContext>();
         var result = await SecurityUptimeProbe.CheckAsync(site.Url!, ct);
+        var shouldBackOff = (result.Status == "Down" && result.HttpStatusCode == null)
+            || result.HttpStatusCode is 429 or 503;
         var now = DateTime.UtcNow;
         var isHttpError = result.HttpStatusCode is >= 400 and <= 599;
         var lastHttpErrorCode = isHttpError ? result.HttpStatusCode : site.LastHttpErrorCode;
@@ -95,7 +140,7 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
                 .SetProperty(row => row.ConsecutiveFailures, streak)
                 .SetProperty(row => row.DownSinceUtc, downSince)
                 .SetProperty(row => row.RecoveryAlertPending, awaitingRecovery && !newRecoveryAlert), ct);
-        if (changed == 0) return;
+        if (changed == 0) return shouldBackOff;
         if (newOutage)
         {
             probeDb.SecurityMonitorOutages.Add(new SecurityMonitorOutage
@@ -120,6 +165,7 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
 
         if (newOutage || newSlowAlert || newRecoveryAlert)
             await NotifyAsync(probeScope.ServiceProvider, probeDb, site, result, ct);
+        return shouldBackOff;
     }
 
     private async Task NotifyAsync(IServiceProvider services, AppDbContext db, SecurityMonitorSite site,

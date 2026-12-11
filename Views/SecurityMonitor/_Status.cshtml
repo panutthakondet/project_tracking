@@ -5,8 +5,7 @@
     var rowNumber = 0;
     var latestOutages = ViewData["LatestOutages"] as IReadOnlyDictionary<int, SecurityMonitorOutage>;
     string Status(ProjectTracking.Models.SecurityMonitorSite site) =>
-        site.CheckedAtUtc is DateTime checkedAt && now - checkedAt <= TimeSpan.FromMinutes(3)
-            ? site.Status : "Unknown";
+        site.CheckedAtUtc.HasValue ? site.Status : "Unknown";
     var summaries = new[] {
         ("Unknown", "ยังยืนยันไม่ได้", "secondary"), ("Down", "ใช้งานไม่ได้", "danger"),
         ("Slow", "ตอบช้า", "warning"), ("Up", "ใช้งานได้", "success")
@@ -80,6 +79,10 @@
                         <td role="cell">
                             <span class="monitor-compact-label" aria-hidden="true">สถานะ</span>
                             <span class="monitor-badge monitor-tone-@summary.Item3">@(site == null ? "ยังไม่ได้ตั้งค่า" : summary.Item2)</span>
+                            @if (site?.CheckedAtUtc is DateTime lastCheck && now - lastCheck > TimeSpan.FromMinutes(3))
+                            {
+                                <span class="monitor-detail">ผลตรวจเดิม · รอตรวจใหม่</span>
+                            }
                             @if (status == "Down" && site?.DownSinceUtc is DateTime downSince)
                             {
                                 <span class="monitor-detail">ล่มมาแล้ว @((int)(now - downSince).TotalMinutes) นาที</span>
