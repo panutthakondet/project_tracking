@@ -43,8 +43,8 @@
 }
 else if (Model.Count > 0)
 {
-    <div class="table-responsive">
-        <table class="table monitor-history-table">
+    <div class="table-responsive monitor-history-results">
+        <table class="table monitor-history-table" role="table" aria-label="ประวัติเหตุเว็บไซต์ล่ม">
             <thead>
                 <tr>
                     <th scope="col" class="text-center text-nowrap">ลำดับ</th>
@@ -55,17 +55,30 @@ else if (Model.Count > 0)
                     <th scope="col" class="text-nowrap">HTTP Error Code</th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
                 @for (var index = 0; index < Model.Count; index++)
                 {
                     var outage = Model[index];
                     var startedAt = outage.StartedAtUtc.AddHours(7);
-                    <tr class="@(startedAt.Date == today ? "monitor-history-today" : null)">
-                        <td class="text-center">@(index + 1)</td>
-                        <td class="text-break">@outage.Url</td>
-                        <td>@startedAt.ToString("dd/MM/yyyy HH:mm:ss")</td>
-                        <td>@(outage.EndedAtUtc?.AddHours(7).ToString("dd/MM/yyyy HH:mm:ss") ?? "ยังไม่ยืนยันว่ากลับมาใช้งานได้")</td>
-                        <td>
+                    <tr role="row" class="@(startedAt.Date == today ? "monitor-history-today" : null)">
+                        <td role="cell" class="text-center monitor-history-order">
+                            <span class="monitor-compact-label" aria-hidden="true">ลำดับ</span>
+                            @(index + 1)
+                        </td>
+                        <td role="cell" class="monitor-history-url text-break">
+                            <span class="monitor-compact-label" aria-hidden="true">URL</span>
+                            @outage.Url
+                        </td>
+                        <td role="cell">
+                            <span class="monitor-compact-label" aria-hidden="true">เริ่มพบว่าล่ม</span>
+                            @startedAt.ToString("dd/MM/yyyy HH:mm:ss")
+                        </td>
+                        <td role="cell">
+                            <span class="monitor-compact-label" aria-hidden="true">สิ้นสุดการติดตามเหตุ</span>
+                            @(outage.EndedAtUtc?.AddHours(7).ToString("dd/MM/yyyy HH:mm:ss") ?? "ยังไม่ยืนยันว่ากลับมาใช้งานได้")
+                        </td>
+                        <td role="cell">
+                            <span class="monitor-compact-label" aria-hidden="true">เวลาตอบกลับ</span>
                             @if (outage.ResponseMilliseconds is int milliseconds)
                             {
                                 <span class="monitor-number">@milliseconds.ToString("N0") ms</span>
@@ -75,7 +88,8 @@ else if (Model.Count > 0)
                                 @(outage.FailureDetail == null ? "ไม่มีข้อมูลบันทึก" : "ไม่ได้รับการตอบกลับ")
                             }
                         </td>
-                        <td>
+                        <td role="cell">
+                            <span class="monitor-compact-label" aria-hidden="true">HTTP Error Code</span>
                             @if (outage.HttpStatusCode is int httpStatusCode)
                             {
                                 @httpStatusCode
