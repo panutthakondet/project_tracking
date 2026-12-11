@@ -37,6 +37,7 @@
                         <th scope="col">สถานะ</th>
                         <th scope="col">เวลาตอบกลับ</th>
                         <th scope="col">ตรวจล่าสุด</th>
+                        <th scope="col">HTTP Error ล่าสุด</th>
                         <th scope="col">จัดการ</th>
                     </tr>
                 </thead>
@@ -93,13 +94,18 @@
                             {
                                 <time datetime="@checkedAt.ToString("yyyy-MM-ddTHH:mm:ss'Z'")">@checkedAt.AddHours(7).ToString("dd/MM HH:mm:ss")</time>
                                 <span class="monitor-detail">@site.Detail</span>
-                                @if (site.LastHttpErrorCode is int httpErrorCode && site.LastHttpErrorAtUtc is DateTime httpErrorAt)
-                                {
-                                    <span class="monitor-detail">
-                                        HTTP Error ล่าสุด: @httpErrorCode ·
-                                        <time datetime="@httpErrorAt.ToString("yyyy-MM-ddTHH:mm:ss'Z'")">@httpErrorAt.AddHours(7).ToString("dd/MM/yyyy HH:mm:ss")</time>
-                                    </span>
-                                }
+                            }
+                            else
+                            {
+                                <span>—</span>
+                            }
+                        </td>
+                        <td role="cell" class="monitor-http-error">
+                            <span class="monitor-compact-label" aria-hidden="true">HTTP Error ล่าสุด</span>
+                            @if (site?.LastHttpErrorCode is int httpErrorCode && site.LastHttpErrorAtUtc is DateTime httpErrorAt)
+                            {
+                                <span>HTTP @httpErrorCode</span>
+                                <time class="monitor-detail" datetime="@httpErrorAt.ToString("yyyy-MM-ddTHH:mm:ss'Z'")">@httpErrorAt.AddHours(7).ToString("dd/MM/yyyy HH:mm:ss")</time>
                             }
                             else
                             {

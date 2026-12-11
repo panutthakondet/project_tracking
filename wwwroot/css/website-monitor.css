@@ -112,7 +112,7 @@
     .monitor-table tbody th,
     .monitor-table .monitor-manage { grid-column:1 / -1; width:auto; }
     .monitor-table tbody th { overflow-wrap:anywhere; border-bottom:1px solid var(--monitor-border); }
-    .monitor-table .monitor-checked { grid-column:1 / -1; }
+    .monitor-table .monitor-http-error time { white-space:normal; }
     .monitor-table .monitor-manage:has(a, button) { border-top:1px solid var(--monitor-border); }
     .monitor-table .monitor-manage:not(:has(a, button)) { display:none; }
     .monitor-compact-label { display:block; margin-bottom:.15rem; color:var(--monitor-muted); font-size:12px; }
