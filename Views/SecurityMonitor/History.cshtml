@@ -60,8 +60,26 @@ else if (Model.Count > 0)
                         <td class="text-break">@outage.Url</td>
                         <td>@outage.StartedAtUtc.AddHours(7).ToString("dd/MM/yyyy HH:mm:ss")</td>
                         <td>@(outage.EndedAtUtc?.AddHours(7).ToString("dd/MM/yyyy HH:mm:ss") ?? "ยังไม่ยืนยันว่ากลับมาใช้งานได้")</td>
-                        <td class="monitor-number">@(outage.ResponseMilliseconds is int milliseconds ? $"{milliseconds:N0} ms" : "—")</td>
-                        <td>@(outage.HttpStatusCode?.ToString() ?? "—")</td>
+                        <td>
+                            @if (outage.ResponseMilliseconds is int milliseconds)
+                            {
+                                <span class="monitor-number">@milliseconds.ToString("N0") ms</span>
+                            }
+                            else
+                            {
+                                @(outage.FailureDetail == null ? "ไม่มีข้อมูลบันทึก" : "ไม่ได้รับการตอบกลับ")
+                            }
+                        </td>
+                        <td>
+                            @if (outage.HttpStatusCode is int httpStatusCode)
+                            {
+                                @httpStatusCode
+                            }
+                            else
+                            {
+                                @(outage.FailureDetail ?? "ไม่มีข้อมูลบันทึก")
+                            }
+                        </td>
                     </tr>
                 }
             </tbody>

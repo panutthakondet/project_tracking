@@ -95,7 +95,8 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
                 Url = site.Url!,
                 StartedAtUtc = now,
                 ResponseMilliseconds = result.ResponseMilliseconds,
-                HttpStatusCode = result.HttpStatusCode
+                HttpStatusCode = result.HttpStatusCode,
+                FailureDetail = result.Detail
             });
             await probeDb.SaveChangesAsync(ct);
         }

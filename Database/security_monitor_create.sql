@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS security_monitor_outages (
     EndedAtUtc datetime(6) NULL,
     ResponseMilliseconds int NULL,
     HttpStatusCode int NULL,
+    FailureDetail varchar(160) NULL,
     PRIMARY KEY (Id),
     KEY ix_security_monitor_outages_0 (SiteId, StartedAtUtc)
 ) CHARACTER SET utf8mb4;
