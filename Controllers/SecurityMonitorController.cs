@@ -21,8 +21,7 @@ public sealed class SecurityMonitorController(AppDbContext db) : BaseController
         ViewData["CanEditMonitor"] = CanEdit;
         try
         {
-            return View(await db.SecurityMonitorCoops.AsNoTracking().Include(coop => coop.Sites)
-                .OrderBy(coop => coop.Name).ToListAsync(ct));
+            return View(await LoadMonitorAsync(ct));
         }
         catch (MySqlException ex) when (ex.Number == 1146)
         {
@@ -36,8 +35,25 @@ public sealed class SecurityMonitorController(AppDbContext db) : BaseController
     public async Task<IActionResult> Status(CancellationToken ct)
     {
         ViewData["CanEditMonitor"] = CanEdit;
-        return PartialView("_Status", await db.SecurityMonitorCoops.AsNoTracking().Include(coop => coop.Sites)
-            .OrderBy(coop => coop.Name).ToListAsync(ct));
+        return PartialView("_Status", await LoadMonitorAsync(ct));
+    }
+
+    private async Task<List<SecurityMonitorCoop>> LoadMonitorAsync(CancellationToken ct)
+    {
+        var coops = await db.SecurityMonitorCoops.AsNoTracking().Include(coop => coop.Sites)
+            .OrderBy(coop => coop.Name).ToListAsync(ct);
+        var siteIds = coops.SelectMany(coop => coop.Sites)
+            .Where(site => site.Kind == SecurityMonitorSite.WebInfoKind).Select(site => site.Id).ToArray();
+        if (siteIds.Length == 0) return coops;
+
+        var outages = db.SecurityMonitorOutages.AsNoTracking();
+        ViewData["LatestOutages"] = await outages
+            .Where(outage => siteIds.Contains(outage.SiteId) &&
+                outage.Id == outages.Where(candidate => candidate.SiteId == outage.SiteId)
+                    .OrderByDescending(candidate => candidate.StartedAtUtc).ThenByDescending(candidate => candidate.Id)
+                    .Select(candidate => candidate.Id).FirstOrDefault())
+            .ToDictionaryAsync(outage => outage.SiteId, ct);
+        return coops;
     }
 
     [HttpGet]

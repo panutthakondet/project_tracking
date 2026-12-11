@@ -3,6 +3,7 @@
     var sites = Model.SelectMany(coop => coop.Sites).Where(site => site.Kind == SecurityMonitorSite.WebInfoKind && site.Url != null).ToList();
     var now = DateTime.UtcNow;
     var rowNumber = 0;
+    var latestOutages = ViewData["LatestOutages"] as IReadOnlyDictionary<int, SecurityMonitorOutage>;
     string Status(ProjectTracking.Models.SecurityMonitorSite site) =>
         site.CheckedAtUtc is DateTime checkedAt && now - checkedAt <= TimeSpan.FromMinutes(3)
             ? site.Status : "Unknown";
@@ -37,7 +38,7 @@
                         <th scope="col">สถานะ</th>
                         <th scope="col">เวลาตอบกลับ</th>
                         <th scope="col">ตรวจล่าสุด</th>
-                        <th scope="col">HTTP Error ล่าสุด</th>
+                        <th scope="col">ประวัติล่มล่าสุด</th>
                         <th scope="col">จัดการ</th>
                     </tr>
                 </thead>
@@ -101,11 +102,12 @@
                             }
                         </td>
                         <td role="cell" class="monitor-http-error">
-                            <span class="monitor-compact-label" aria-hidden="true">HTTP Error ล่าสุด</span>
-                            @if (site?.LastHttpErrorCode is int httpErrorCode && site.LastHttpErrorAtUtc is DateTime httpErrorAt)
+                            <span class="monitor-compact-label" aria-hidden="true">ประวัติล่มล่าสุด</span>
+                            @if (webInfo != null && latestOutages != null && latestOutages.TryGetValue(webInfo.Id, out var outage))
                             {
-                                <span>HTTP @httpErrorCode</span>
-                                <time class="monitor-detail" datetime="@httpErrorAt.ToString("yyyy-MM-ddTHH:mm:ss'Z'")">@httpErrorAt.AddHours(7).ToString("dd/MM/yyyy HH:mm:ss")</time>
+                                <span>@(outage.EndedAtUtc.HasValue ? "สิ้นสุดการติดตามเหตุ" : "ยังไม่ยืนยันว่ากลับมาใช้งานได้")</span>
+                                <time class="monitor-detail" datetime="@outage.StartedAtUtc.ToString("yyyy-MM-ddTHH:mm:ss'Z'")">@outage.StartedAtUtc.AddHours(7).ToString("dd/MM/yyyy HH:mm:ss")</time>
+                                <span class="monitor-detail">@(outage.HttpStatusCode is int code ? $"HTTP {code}" : outage.FailureDetail ?? "ไม่มีข้อมูล HTTP")</span>
                             }
                             else
                             {
