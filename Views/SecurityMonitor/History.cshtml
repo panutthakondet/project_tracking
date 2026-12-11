@@ -18,11 +18,15 @@
     <div class="monitor-history-filters">
         <div class="monitor-history-date">
             <label for="history-from-date" class="form-label">จากวันที่</label>
-            <input id="history-from-date" type="date" name="fromDate" value="@ViewData["FromDate"]" class="form-control" />
+            <div class="monitor-history-date-control">
+                <input id="history-from-date" type="date" name="fromDate" value="@ViewData["FromDate"]" class="form-control" />
+            </div>
         </div>
         <div class="monitor-history-date">
             <label for="history-to-date" class="form-label">ถึงวันที่</label>
-            <input id="history-to-date" type="date" name="toDate" value="@ViewData["ToDate"]" class="form-control" />
+            <div class="monitor-history-date-control">
+                <input id="history-to-date" type="date" name="toDate" value="@ViewData["ToDate"]" class="form-control" />
+            </div>
         </div>
         <div class="monitor-history-actions">
             <button type="submit" class="btn monitor-history-search">ค้นหา</button>

@@ -34,7 +34,7 @@
     .monitor-history-filters { grid-template-columns:repeat(2, minmax(0, 12rem)) auto; column-gap:.75rem; }
     .monitor-history-date { display:contents; }
     .monitor-history-date label { grid-row:1; margin-bottom:0; align-self:end; }
-    .monitor-history-date input { grid-row:2; min-width:0; }
+    .monitor-history-date-control { grid-row:2; min-width:0; }
     .monitor-history-actions { grid-area:2 / 3; align-self:center; }
 }
 .website-monitor > .index-hero { margin-bottom:0; }
