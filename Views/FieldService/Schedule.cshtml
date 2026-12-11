@@ -13,6 +13,42 @@
 <style media="print">
     @@page { size: A4 landscape; margin: 8mm; }
 </style>
+<style media="screen">
+    .field-service-calendar-card { container:field-service-calendar / inline-size; }
+
+    @@container field-service-calendar (max-width: 699px) {
+        main.route-controller-fieldservice #fieldServiceCalendar .fc-header-toolbar {
+            flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px;
+        }
+        #fieldServiceCalendar .fc-toolbar-chunk:nth-child(2) { order:-1; flex:0 0 100%; text-align:center; }
+        #fieldServiceCalendar .fc-toolbar-title { font-size:1.1rem; }
+        #fieldServiceCalendar .fc-list { border:1px solid var(--fs-border); border-radius:12px; overflow:hidden; }
+        #fieldServiceCalendar .fc-list-table { width:100%; table-layout:auto; }
+        #fieldServiceCalendar .fc-list-day-cushion {
+            text-align:start; padding:8px 12px; background:var(--pt-surface-soft,#f8fafc);
+        }
+        #fieldServiceCalendar :is(.fc-list-day-text, .fc-list-day-side-text) {
+            float:none; display:inline-block; margin-inline-end:.4rem;
+            color:var(--fs-contrast); text-decoration:none;
+        }
+        #fieldServiceCalendar .fc-list-day-side-text { color:var(--fs-muted); font-weight:500; }
+        main.route-controller-fieldservice #fieldServiceCalendar .fc-list-event {
+            border:0 !important;
+            border-inline-start:3px solid var(--field-service-employee-color,#64748b) !important;
+            background:color-mix(in srgb, var(--field-service-employee-color,#64748b) 7%, var(--fs-surface,#fff)) !important;
+            box-shadow:none !important;
+        }
+        #fieldServiceCalendar .fc-list-event-graphic { display:none; }
+        #fieldServiceCalendar .fc-list-event-title { padding:9px 10px; }
+        #fieldServiceCalendar .fc-list-event .field-service-event-content { flex-wrap:nowrap; gap:8px; }
+        #fieldServiceCalendar .fc-list-event .field-service-event-details { flex:1 1 0; gap:3px; }
+        #fieldServiceCalendar .fc-list-event .field-service-event-type { font-size:.78rem; }
+        #fieldServiceCalendar .fc-list-event :is(.field-service-event-second-row, .field-service-event-third-row, .field-service-event-fourth-row) {
+            font-size:.88rem; line-height:1.4;
+        }
+        #fieldServiceCalendar .fc-list-event .field-service-event-second-row { font-weight:700 !important; }
+    }
+</style>
 <form id="fieldServiceCalendarAntiForgery" class="d-none">@Html.AntiForgeryToken()</form>
 
 <div class="index-hero">
@@ -160,7 +196,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     const calendar = new FullCalendar.Calendar(element, {
         locale: 'th',
-        initialView: window.innerWidth < 768 ? 'listMonth' : 'dayGridMonth',
+        initialView: element.clientWidth < 700 ? 'listMonth' : 'dayGridMonth',
         firstDay: 0,
         weekends: true,
         views: {
