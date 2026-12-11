@@ -12,9 +12,11 @@
 <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/locales-all.global.min.js"></script>
 <style media="print">
     @@page { size: A4 landscape; margin: 8mm; }
+    #fieldServiceCalendar .field-service-day-short { display:none; }
 </style>
 <style media="screen">
     .field-service-calendar-card { container:field-service-calendar / inline-size; }
+    #fieldServiceCalendar .field-service-day-short { display:none; }
 
     @@container field-service-calendar (max-width: 699px) {
         main.route-controller-fieldservice #fieldServiceCalendar .fc-header-toolbar {
@@ -47,6 +49,19 @@
             font-size:.88rem; line-height:1.4;
         }
         #fieldServiceCalendar .fc-list-event .field-service-event-second-row { font-weight:700 !important; }
+        #fieldServiceCalendar .fc-dayGridMonth-view .field-service-day-long { display:none; }
+        #fieldServiceCalendar .fc-dayGridMonth-view .field-service-day-short { display:inline; }
+        #fieldServiceCalendar .fc-dayGridMonth-view .fc-col-header-cell-cushion { padding-inline:0; font-size:.75rem; }
+        main.route-controller-fieldservice #fieldServiceCalendar .fc-dayGridMonth-view .fc-event {
+            padding:2px 1px; overflow:hidden; box-shadow:none !important;
+        }
+        #fieldServiceCalendar .fc-dayGridMonth-view .field-service-event-content { display:block; padding:0; }
+        #fieldServiceCalendar .fc-dayGridMonth-view :is(.field-service-event-avatars, .field-service-event-second-row, .field-service-event-third-row, .field-service-event-fourth-row) { display:none; }
+        #fieldServiceCalendar .fc-dayGridMonth-view .field-service-event-first-row { display:block; text-align:center; }
+        #fieldServiceCalendar .fc-dayGridMonth-view .field-service-event-type {
+            display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+            font-size:.7rem;
+        }
     }
 </style>
 <form id="fieldServiceCalendarAntiForgery" class="d-none">@Html.AntiForgeryToken()</form>
@@ -202,7 +217,17 @@ document.addEventListener('DOMContentLoaded', function () {
         views: {
             dayGridMonth: {
                 firstDay: 0,
-                dayHeaderFormat: { weekday: 'long' }
+                dayHeaderFormat: { weekday: 'long' },
+                dayHeaderContent: function (info) {
+                    const full = document.createElement('span');
+                    full.className = 'field-service-day-long';
+                    full.textContent = info.text;
+                    const short = document.createElement('span');
+                    short.className = 'field-service-day-short';
+                    short.textContent = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'][info.date.getDay()];
+                    short.title = info.text;
+                    return { domNodes: [full, short] };
+                }
             }
         },
         height: 'auto',
