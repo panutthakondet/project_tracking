@@ -14,8 +14,8 @@
     <div id="attendanceHolidayCalendar"></div>
 </section>
 <style>
-    .attendance-calendar-card { margin-top:8px; padding:22px; border:1px solid var(--pt-border,#d8e3ef); border-radius:22px; color:var(--pt-surface-contrast,#10233f); background:var(--pt-surface,#fff); box-shadow:0 14px 32px var(--pt-shadow,rgba(15,35,64,.08)); }
-    .attendance-calendar-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:18px; }
+    .attendance-calendar-card { min-width:0; margin-top:8px; padding:clamp(12px, 2vw, 22px); border:1px solid var(--pt-border,#d8e3ef); border-radius:22px; color:var(--pt-surface-contrast,#10233f); background:var(--pt-surface,#fff); box-shadow:0 14px 32px var(--pt-shadow,rgba(15,35,64,.08)); container:attendance-calendar / inline-size; }
+    .attendance-calendar-head { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:18px; }
     .attendance-calendar-head h3 { margin:4px 0 0; color:var(--pt-surface-contrast,#10233f); font-size:1.35rem; font-weight:700; line-height:1.25; }
     .attendance-calendar-head p { margin:6px 0 0; color:var(--pt-surface-contrast-muted,#64748b); font-weight:400; }
     .attendance-calendar-card .attendance-eyebrow { color:var(--pt-surface-contrast-muted,#64748b); font-size:.82rem; font-weight:600; }
@@ -26,7 +26,7 @@
     .attendance-meeting-legend span { width:12px; height:12px; border:2px solid var(--pt-accent,#2563eb); background:var(--pt-accent-soft,#eff6ff); }
     .attendance-field-service-legend { display:inline-flex; align-items:center; gap:7px; color:var(--pt-surface-contrast-muted,#64748b); font-size:.9rem; white-space:nowrap; }
     .attendance-field-service-legend span { width:12px; height:12px; border:2px solid #0d9488; background:#ccfbf1; }
-    #attendanceHolidayCalendar { min-height:570px; }
+    #attendanceHolidayCalendar { min-width:0; }
     #attendanceHolidayCalendar .fc { color:var(--pt-surface-contrast,#10233f); font-family:inherit; font-size:.9rem; }
     #attendanceHolidayCalendar .fc-theme-standard td,
     #attendanceHolidayCalendar .fc-theme-standard th,
@@ -71,12 +71,28 @@
     #attendanceHolidayCalendar .fc-list-day-cushion,
     #attendanceHolidayCalendar .fc-list-event:hover td { background:var(--pt-surface-soft,#f8fafc); }
     .attendance-calendar-card { --pt-local-text:var(--pt-surface-contrast,#10233f); --pt-local-muted:var(--pt-surface-contrast-muted,#64748b); }
-    @@media (max-width:768px) {
-        .attendance-calendar-head { flex-direction:column; }
-        .attendance-calendar-card { padding:14px; }
-        #attendanceHolidayCalendar { min-height:500px; }
-        #attendanceHolidayCalendar .fc-header-toolbar { align-items:stretch; flex-direction:column; gap:10px; }
-        #attendanceHolidayCalendar .fc-toolbar-chunk { display:flex; justify-content:center; }
+    @@container attendance-calendar (max-width: 699px) {
+        .attendance-calendar-head { flex-direction:column; gap:10px; margin-bottom:12px; }
+        .attendance-calendar-head h3 { font-size:1.1rem; }
+        .attendance-calendar-legends { justify-content:flex-start; gap:6px 12px; }
+        #attendanceHolidayCalendar .fc-header-toolbar { flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px; }
+        #attendanceHolidayCalendar .fc-toolbar-chunk:nth-child(2) { order:-1; flex:0 0 100%; text-align:center; }
+        #attendanceHolidayCalendar .fc-toolbar-title { font-size:1.05rem; }
+        #attendanceHolidayCalendar .fc-list-table { width:100%; table-layout:auto; }
+        #attendanceHolidayCalendar .fc-list-table td { padding:8px 5px; }
+        #attendanceHolidayCalendar .fc-list-event-time { width:1%; }
+        #attendanceHolidayCalendar .fc-list-event-title { overflow-wrap:anywhere; }
+        #attendanceHolidayCalendar .fc-list-day-text,
+        #attendanceHolidayCalendar .fc-list-day-side-text { float:none; display:inline-block; margin-inline-end:.5rem; }
+        #attendanceHolidayCalendar .fc-col-header-cell { padding:4px 0; }
+        #attendanceHolidayCalendar .fc-col-header-cell-cushion { padding-inline:0; font-size:.75rem; }
+        #attendanceHolidayCalendar .fc-daygrid-event { padding:2px; }
+        #attendanceHolidayCalendar .fc-daygrid-event .fc-event-title {
+            overflow:hidden;
+            text-overflow:ellipsis;
+            white-space:nowrap !important;
+        }
+        #attendanceHolidayCalendar .fc-daygrid-event .fc-event-time { font-size:.65rem; }
     }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
@@ -88,13 +104,15 @@
         if (!element || typeof FullCalendar === 'undefined') return;
 
         const thaiMonths = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+        const compactWidth = 700;
+        let compact = element.clientWidth < compactWidth;
         const calendar = new FullCalendar.Calendar(element, {
             locale: 'th',
-            initialView: window.matchMedia('(max-width: 767.98px)').matches ? 'listMonth' : 'dayGridMonth',
+            initialView: compact ? 'listMonth' : 'dayGridMonth',
             firstDay: 0,
             height: 'auto',
             fixedWeekCount: false,
-            dayMaxEvents: true,
+            dayMaxEvents: compact ? 3 : true,
             displayEventTime: true,
             eventTimeFormat: {
                 hour: '2-digit',
@@ -127,6 +145,16 @@
         });
 
         calendar.render();
+        const observer = new ResizeObserver(([entry]) => {
+            const nextCompact = entry.contentRect.width < compactWidth;
+            if (nextCompact === compact) return;
+            compact = nextCompact;
+            calendar.batchRendering(() => {
+                calendar.setOption('dayMaxEvents', compact ? 3 : true);
+                calendar.changeView(compact ? 'listMonth' : 'dayGridMonth');
+            });
+        });
+        observer.observe(element);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initializeHolidayCalendar);
     else initializeHolidayCalendar();
