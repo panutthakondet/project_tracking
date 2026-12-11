@@ -20,14 +20,15 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
                 using var scope = scopes.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
                 var sites = await db.SecurityMonitorSites.AsNoTracking().Where(site => site.Kind == SecurityMonitorSite.WebInfoKind && site.Url != null).ToListAsync(stoppingToken);
-                var hostGroups = sites.GroupBy(GetHostKey, StringComparer.OrdinalIgnoreCase);
+                var hostGroups = sites.GroupBy(GetHostKey, StringComparer.OrdinalIgnoreCase)
+                    .OrderBy(group => group.Min(CheckPriority));
                 await Parallel.ForEachAsync(hostGroups, new ParallelOptions
                 {
                     MaxDegreeOfParallelism = 6,
                     CancellationToken = stoppingToken
                 }, async (hostGroup, ct) =>
                 {
-                    foreach (var site in hostGroup.OrderBy(site => site.CheckedAtUtc).ThenBy(site => site.Id))
+                    foreach (var site in hostGroup.OrderBy(CheckPriority).ThenBy(site => site.CheckedAtUtc).ThenBy(site => site.Id))
                     {
                         await CheckSiteAsync(site, ct);
                         await Task.Delay(DelayBetweenHostChecks, ct);
@@ -44,6 +45,14 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
             }
         }
     }
+
+    private static int CheckPriority(SecurityMonitorSite site) => site.Status switch
+    {
+        "Down" => 1,
+        "Slow" => 2,
+        "Up" => 3,
+        _ => 0
+    };
 
     private static string GetHostKey(SecurityMonitorSite site)
     {
