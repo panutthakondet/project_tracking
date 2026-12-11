@@ -15,19 +15,22 @@
     #fieldServiceCalendar .field-service-day-short { display:none; }
 </style>
 <style media="screen">
-    .field-service-calendar-card { container:field-service-calendar / inline-size; }
+    .field-service-schedule-content { container:field-service-calendar / inline-size; min-width:0; }
     #fieldServiceCalendar .field-service-day-short { display:none; }
 
-    @@container field-service-calendar (max-width: 699px) {
+    @@container field-service-calendar (width < 740px) {
+        .field-service-schedule-content > .field-service-schedule-list-card { display:none !important; }
         main.route-controller-fieldservice #fieldServiceCalendar .fc-header-toolbar {
             flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px;
         }
         #fieldServiceCalendar .fc-toolbar-chunk:nth-child(2) { order:-1; flex:0 0 100%; text-align:center; }
+        #fieldServiceCalendar .fc-toolbar-chunk:last-child { display:none; }
         #fieldServiceCalendar .fc-toolbar-title { font-size:1.1rem; }
-        #fieldServiceCalendar .fc-list { border:1px solid var(--fs-border); border-radius:12px; overflow:hidden; }
-        #fieldServiceCalendar .fc-list-table { width:100%; table-layout:auto; }
+        #fieldServiceCalendar .fc-list { border:0; }
+        #fieldServiceCalendar :is(.fc-list-table, .fc-list-table tbody, .fc-list-day, .fc-list-day > th) { display:block; width:100%; }
         #fieldServiceCalendar .fc-list-day-cushion {
-            text-align:start; padding:8px 12px; background:var(--pt-surface-soft,#f8fafc);
+            text-align:start; padding:8px 12px; margin-bottom:6px; border-radius:8px;
+            background:var(--pt-surface-soft,#f8fafc);
         }
         #fieldServiceCalendar :is(.fc-list-day-text, .fc-list-day-side-text) {
             float:none; display:inline-block; margin-inline-end:.4rem;
@@ -35,13 +38,16 @@
         }
         #fieldServiceCalendar .fc-list-day-side-text { color:var(--fs-muted); font-weight:500; }
         main.route-controller-fieldservice #fieldServiceCalendar .fc-list-event {
-            border:0 !important;
+            display:block;
+            margin-bottom:8px;
+            border:1px solid var(--fs-border) !important;
             border-inline-start:3px solid var(--field-service-employee-color,#64748b) !important;
+            border-radius:10px;
             background:color-mix(in srgb, var(--field-service-employee-color,#64748b) 7%, var(--fs-surface,#fff)) !important;
             box-shadow:none !important;
         }
         #fieldServiceCalendar .fc-list-event-graphic { display:none; }
-        #fieldServiceCalendar .fc-list-event-title { padding:9px 10px; }
+        #fieldServiceCalendar .fc-list-event-title { display:block; padding:9px 10px; border:0; }
         #fieldServiceCalendar .fc-list-event .field-service-event-content { flex-wrap:nowrap; gap:8px; }
         #fieldServiceCalendar .fc-list-event .field-service-event-details { flex:1 1 0; gap:3px; }
         #fieldServiceCalendar .fc-list-event .field-service-event-type { font-size:.78rem; }
@@ -75,6 +81,7 @@
     <div class="card-body"><div class="row g-3 align-items-end"><div class="col-lg-5 col-md-7"><label class="form-label fw-bold">พนักงาน</label><select id="fieldServiceEmployeeFilter" class="form-select form-select-lg" data-show-empty-option-text="true"><option value="">พนักงานทั้งหมด</option>@foreach(var employee in employees){<option value="@employee.EmpId">@employee.EmpName @(string.IsNullOrWhiteSpace((string?)employee.Position) ? "" : $"({employee.Position})")</option>}</select></div><div class="col-lg-7 col-md-5"><div class="form-text">เลือกพนักงานเพื่อดูเฉพาะงานที่ได้รับมอบหมาย</div></div></div></div>
 </div>
 
+<div class="field-service-schedule-content">
 <div class="card shadow-sm border-0 rounded-4 field-service-themed-card field-service-calendar-card">
     <div class="card-body p-3 p-lg-4"><div id="fieldServiceCalendar"></div></div>
 </div>
@@ -86,6 +93,7 @@
     </div>
     <div class="card-body p-3 p-lg-4 pt-0"><div id="fieldServiceScheduleList" class="field-service-schedule-list"><div class="text-center opacity-75 py-5">กำลังโหลด...</div></div></div>
 </div>
+</div>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -93,6 +101,9 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!element || typeof FullCalendar === 'undefined') return;
     const canCreate = @canCreate.ToString().ToLowerInvariant();
     const canEdit = @canEdit.ToString().ToLowerInvariant();
+    const scheduleContent = element.closest('.field-service-schedule-content');
+    const compactWidth = 740;
+    let compact = scheduleContent.clientWidth < compactWidth;
     const employeeFilter = document.getElementById('fieldServiceEmployeeFilter');
     const printButton = document.getElementById('fieldServicePrintCalendar');
     const listElement = document.getElementById('fieldServiceScheduleList');
@@ -203,6 +214,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
     function loadServiceList(start, end) {
+        if (compact) return;
         const employeeId = employeeFilter?.value || '';
         window.ProjectTrackingLoading.fetch(`@Url.Action("CalendarEvents", "FieldService")?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}&employeeId=${encodeURIComponent(employeeId)}`)
             .then(response => response.ok ? response.json() : Promise.reject())
@@ -211,7 +223,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     const calendar = new FullCalendar.Calendar(element, {
         locale: 'th',
-        initialView: element.clientWidth < 700 ? 'listMonth' : 'dayGridMonth',
+        initialView: compact ? 'listMonth' : 'dayGridMonth',
         firstDay: 0,
         weekends: true,
         views: {
@@ -350,6 +362,13 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     calendar.render();
+    const observer = new ResizeObserver(([entry]) => {
+        const nextCompact = entry.contentRect.width < compactWidth;
+        if (nextCompact === compact) return;
+        compact = nextCompact;
+        calendar.changeView(compact ? 'listMonth' : 'dayGridMonth');
+    });
+    observer.observe(scheduleContent);
     printButton?.addEventListener('click', function () {
         const originalView = calendar.view.type;
         const originalDate = calendar.getDate();
