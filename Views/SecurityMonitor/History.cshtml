@@ -1,7 +1,7 @@
 @model IReadOnlyList<ProjectTracking.Models.SecurityMonitorOutage>
 @{
     ViewData["Title"] = "ประวัติเหตุเว็บไซต์ล่ม";
-
+    var today = DateTime.UtcNow.AddHours(7).Date;
 }
 @section Styles {
     <link rel="stylesheet" href="~/css/website-monitor.css" asp-append-version="true" />
@@ -59,10 +59,11 @@ else if (Model.Count > 0)
                 @for (var index = 0; index < Model.Count; index++)
                 {
                     var outage = Model[index];
-                    <tr>
+                    var startedAt = outage.StartedAtUtc.AddHours(7);
+                    <tr class="@(startedAt.Date == today ? "monitor-history-today" : null)">
                         <td class="text-center">@(index + 1)</td>
                         <td class="text-break">@outage.Url</td>
-                        <td>@outage.StartedAtUtc.AddHours(7).ToString("dd/MM/yyyy HH:mm:ss")</td>
+                        <td>@startedAt.ToString("dd/MM/yyyy HH:mm:ss")</td>
                         <td>@(outage.EndedAtUtc?.AddHours(7).ToString("dd/MM/yyyy HH:mm:ss") ?? "ยังไม่ยืนยันว่ากลับมาใช้งานได้")</td>
                         <td>
                             @if (outage.ResponseMilliseconds is int milliseconds)

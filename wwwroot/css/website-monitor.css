@@ -12,6 +12,10 @@
 }
 .website-monitor,
 .monitor-history-table { font-size:14px; }
+.monitor-history-table > tbody > .monitor-history-today > td {
+    --bs-table-bg: color-mix(in srgb, var(--pt-surface, #fff) 90%, var(--pt-accent, #0f766e));
+    background-color:var(--bs-table-bg);
+}
 .monitor-history-filters { display:grid; gap:.5rem; }
 .monitor-history-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; }
 .monitor-history-actions .btn { border:1px solid var(--pt-accent, #0f766e); }
