@@ -78,12 +78,50 @@
         #attendanceHolidayCalendar .fc-header-toolbar { flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px; }
         #attendanceHolidayCalendar .fc-toolbar-chunk:nth-child(2) { order:-1; flex:0 0 100%; text-align:center; }
         #attendanceHolidayCalendar .fc-toolbar-title { font-size:1.05rem; }
-        #attendanceHolidayCalendar .fc-list-table { width:100%; table-layout:auto; }
-        #attendanceHolidayCalendar .fc-list-table td { padding:8px 5px; }
-        #attendanceHolidayCalendar .fc-list-event-time { width:1%; }
-        #attendanceHolidayCalendar .fc-list-event-title { overflow-wrap:anywhere; }
+        #attendanceHolidayCalendar .fc-list { border-radius:12px; overflow:hidden; }
+        #attendanceHolidayCalendar .fc-list-table,
+        #attendanceHolidayCalendar .fc-list-table tbody,
+        #attendanceHolidayCalendar .fc-list-day,
+        #attendanceHolidayCalendar .fc-list-day > th { display:block; width:100%; }
+        #attendanceHolidayCalendar .fc-list-day-cushion {
+            padding:8px 12px;
+            text-align:start;
+        }
         #attendanceHolidayCalendar .fc-list-day-text,
-        #attendanceHolidayCalendar .fc-list-day-side-text { float:none; display:inline-block; margin-inline-end:.5rem; }
+        #attendanceHolidayCalendar .fc-list-day-side-text {
+            float:none;
+            display:inline-block;
+            margin-inline-end:.4rem;
+            color:var(--pt-surface-contrast,#10233f);
+            text-decoration:none;
+        }
+        #attendanceHolidayCalendar .fc-list-day-side-text { color:var(--pt-surface-contrast-muted,#64748b); font-weight:500; }
+        #attendanceHolidayCalendar .fc-list-event {
+            display:grid;
+            grid-template-columns:auto minmax(0, 1fr);
+            grid-template-areas:"dot time" "title title";
+            align-items:center;
+            gap:2px 7px;
+            padding:8px 12px 10px;
+            border:0 !important;
+            border-radius:0;
+            background:var(--pt-surface,#fff) !important;
+            color:var(--pt-surface-contrast,#10233f) !important;
+        }
+        #attendanceHolidayCalendar .fc-list-event + .fc-list-event { border-top:1px solid var(--pt-border,#dbe5ef) !important; }
+        #attendanceHolidayCalendar .fc-list-event > td { width:auto; min-width:0; padding:0; border:0; background:transparent; box-shadow:none; }
+        #attendanceHolidayCalendar .fc-list-event-graphic { grid-area:dot; }
+        #attendanceHolidayCalendar .fc-list-event-time {
+            grid-area:time;
+            color:var(--pt-surface-contrast-muted,#64748b);
+            font-size:.78rem;
+            font-variant-numeric:tabular-nums;
+        }
+        #attendanceHolidayCalendar .fc-list-event-title {
+            grid-area:title;
+            line-height:1.45;
+            overflow-wrap:anywhere;
+        }
         #attendanceHolidayCalendar .fc-col-header-cell { padding:4px 0; }
         #attendanceHolidayCalendar .fc-col-header-cell-cushion { padding-inline:0; font-size:.75rem; }
         #attendanceHolidayCalendar .fc-daygrid-event { padding:2px; }
@@ -114,6 +152,7 @@
             fixedWeekCount: false,
             dayMaxEvents: compact ? 3 : true,
             displayEventTime: true,
+            allDayText: 'ทั้งวัน',
             eventTimeFormat: {
                 hour: '2-digit',
                 minute: '2-digit',
