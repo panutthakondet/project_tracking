@@ -274,7 +274,7 @@ main.route-controller-fieldservice .field-service-schedule-group-items { display
 main.route-controller-fieldservice .field-service-schedule-row {
   position:relative;
   display: grid; grid-template-columns: minmax(210px, 1.1fr) minmax(220px, 1.5fr) minmax(210px, 1fr) auto;
-  gap: 16px; align-items: center; padding: 14px 16px 14px 22px; border: 1px solid var(--fs-border); border-radius: 16px;
+  gap: 16px; align-items: center; padding: 14px 16px; border: 1px solid var(--fs-border); border-radius: 16px;
   color: var(--fs-contrast); background: var(--fs-surface); text-decoration: none; transition: .18s ease;
   background: var(--field-service-row-gradient, linear-gradient(
     180deg,
@@ -282,10 +282,6 @@ main.route-controller-fieldservice .field-service-schedule-row {
     color-mix(in srgb, var(--field-service-row-color, #64748b) 10%, var(--fs-surface)) 100%
   ));
   box-shadow: 0 6px 16px var(--pt-shadow, rgba(15,35,64,.06));
-}
-main.route-controller-fieldservice .field-service-schedule-row::before {
-  content:""; position:absolute; left:7px; top:10px; bottom:10px; width:5px;
-  background:var(--field-service-row-color,#64748b);
 }
 main.route-controller-fieldservice .field-service-schedule-row:hover {
   color: var(--fs-contrast); border-color: var(--field-service-row-color, var(--pt-accent));
