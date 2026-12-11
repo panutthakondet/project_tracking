@@ -93,6 +93,13 @@
                             {
                                 <time datetime="@checkedAt.ToString("yyyy-MM-ddTHH:mm:ss'Z'")">@checkedAt.AddHours(7).ToString("dd/MM HH:mm:ss")</time>
                                 <span class="monitor-detail">@site.Detail</span>
+                                @if (site.LastHttpErrorCode is int httpErrorCode && site.LastHttpErrorAtUtc is DateTime httpErrorAt)
+                                {
+                                    <span class="monitor-detail">
+                                        HTTP Error ล่าสุด: @httpErrorCode ·
+                                        <time datetime="@httpErrorAt.ToString("yyyy-MM-ddTHH:mm:ss'Z'")">@httpErrorAt.AddHours(7).ToString("dd/MM/yyyy HH:mm:ss")</time>
+                                    </span>
+                                }
                             }
                             else
                             {

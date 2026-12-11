@@ -58,6 +58,9 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
         var probeDb = probeScope.ServiceProvider.GetRequiredService<AppDbContext>();
         var result = await SecurityUptimeProbe.CheckAsync(site.Url!, ct);
         var now = DateTime.UtcNow;
+        var isHttpError = result.HttpStatusCode is >= 400 and <= 599;
+        var lastHttpErrorCode = isHttpError ? result.HttpStatusCode : site.LastHttpErrorCode;
+        var lastHttpErrorAt = isHttpError ? now : site.LastHttpErrorAtUtc;
         // The persisted counter tracks the current streak of failed or slow probes.
         var previousStreak = (result.Status == "Slow") == (site.Status == "Slow")
             ? site.ConsecutiveFailures : 0;
@@ -75,6 +78,8 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
                 && row.Url == site.Url && row.CheckedAtUtc == site.CheckedAtUtc)
             .ExecuteUpdateAsync(update => update
                 .SetProperty(row => row.CheckedAtUtc, now)
+                .SetProperty(row => row.LastHttpErrorCode, lastHttpErrorCode)
+                .SetProperty(row => row.LastHttpErrorAtUtc, lastHttpErrorAt)
                 .SetProperty(row => row.Status, status)
                 .SetProperty(row => row.Detail, result.Detail)
                 .SetProperty(row => row.ResponseMilliseconds, result.ResponseMilliseconds)

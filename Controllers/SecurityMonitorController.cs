@@ -121,6 +121,8 @@ public sealed class SecurityMonitorController(AppDbContext db) : BaseController
             site.Status = "Unknown";
             site.Detail = null;
             site.CheckedAtUtc = null;
+            site.LastHttpErrorCode = null;
+            site.LastHttpErrorAtUtc = null;
             site.ResponseMilliseconds = null;
             site.ConsecutiveFailures = 0;
             site.DownSinceUtc = null;

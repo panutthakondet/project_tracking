@@ -13,6 +13,8 @@ CREATE TABLE IF NOT EXISTS security_monitor_sites (
     Status varchar(20) NOT NULL,
     Detail varchar(160) NULL,
     CheckedAtUtc datetime(6) NULL,
+    LastHttpErrorCode int NULL,
+    LastHttpErrorAtUtc datetime(6) NULL,
     ResponseMilliseconds int NULL,
     ConsecutiveFailures int NOT NULL,
     DownSinceUtc datetime(6) NULL,

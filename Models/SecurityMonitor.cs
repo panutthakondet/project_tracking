@@ -24,6 +24,8 @@ public sealed class SecurityMonitorSite
     [MaxLength(20)] public string Status { get; set; } = "Unknown";
     [MaxLength(160)] public string? Detail { get; set; }
     [ConcurrencyCheck] public DateTime? CheckedAtUtc { get; set; }
+    public int? LastHttpErrorCode { get; set; }
+    public DateTime? LastHttpErrorAtUtc { get; set; }
     public int? ResponseMilliseconds { get; set; }
     public int ConsecutiveFailures { get; set; }
     public DateTime? DownSinceUtc { get; set; }
