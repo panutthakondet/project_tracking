@@ -3,6 +3,9 @@
     var sites = Model.SelectMany(coop => coop.Sites).Where(site => site.Kind == SecurityMonitorSite.WebInfoKind && site.Url != null).ToList();
     var now = DateTime.UtcNow;
     var monitorEnabled = ViewData["MonitorEnabled"] is not false;
+    var monitoringLabel = monitorEnabled ? "เปิด" : "ปิด";
+    var monitoringTone = monitorEnabled ? "success" : "danger";
+    var monitoringAction = monitorEnabled ? "ปิดการตรวจทั้งหมด" : "เปิดการตรวจทั้งหมด";
     var fullRoundStaleAfter = (ViewData["MonitorFullRoundInterval"] as TimeSpan? ?? TimeSpan.FromMinutes(5)) + TimeSpan.FromMinutes(1);
     var retryStaleAfter = (ViewData["MonitorRetryInterval"] as TimeSpan? ?? TimeSpan.FromMinutes(1)) + TimeSpan.FromMinutes(2);
     var rowNumber = 0;
@@ -15,16 +18,6 @@
         ("Paused", "พักการตรวจ", "secondary")
     };
 }
-<div class="monitor-global-control monitor-panel" data-monitor-enabled="@(monitorEnabled ? "true" : "false")">
-    <strong>ตรวจสอบทุก URL: @(monitorEnabled ? "เปิด" : "ปิด")</strong>
-    @if (ViewData["CanEditMonitor"] is true)
-    {
-        <form asp-action="SetMonitoring" method="post">
-            <input type="hidden" name="enabled" value="@(!monitorEnabled ? "true" : "false")" />
-            <button type="submit" class="btn btn-sm btn-outline-primary">@(monitorEnabled ? "ปิดการตรวจทั้งหมด" : "เปิดการตรวจทั้งหมด")</button>
-        </form>
-    }
-</div>
 <div class="monitor-metrics">
     @foreach (var (code, label, color) in summaries.Where(summary => summary.Item1 != "Paused"))
     {
@@ -34,8 +27,22 @@
         </div>
     }
 </div>
-<section class="monitor-panel" aria-labelledby="monitor-list-heading">
-    <h2 id="monitor-list-heading">สถานะเว็บไซต์รายสหกรณ์</h2>
+<section class="monitor-panel" aria-labelledby="monitor-list-heading" data-monitor-enabled="@(monitorEnabled ? "true" : "false")">
+    <div class="monitor-panel-heading">
+        <h2 id="monitor-list-heading">สถานะเว็บไซต์รายสหกรณ์</h2>
+        @if (ViewData["CanEditMonitor"] is true)
+        {
+            <form asp-action="SetMonitoring" method="post">
+                <input type="hidden" name="enabled" value="@(!monitorEnabled ? "true" : "false")" />
+                <button type="submit" class="monitor-badge monitor-toggle monitor-tone-@monitoringTone"
+                        title="@monitoringAction" aria-label="@($"{monitoringLabel} · {monitoringAction}")">@monitoringLabel</button>
+            </form>
+        }
+        else
+        {
+            <span class="monitor-badge monitor-tone-@monitoringTone">@monitoringLabel</span>
+        }
+    </div>
     <div id="monitor-host-tabs" class="monitor-host-tabs" role="group" aria-label="เลือก Host" hidden></div>
     @if (Model.Count == 0)
     {
