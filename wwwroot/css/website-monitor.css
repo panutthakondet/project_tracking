@@ -159,19 +159,24 @@
 .monitor-toggle:hover { text-decoration:underline; }
 .monitor-toggle:focus-visible { outline:2px solid var(--monitor-tone); outline-offset:2px; }
 .monitor-empty { margin:0; padding:1rem; color:var(--monitor-muted); }
-.monitor-table { width:100%; min-width:48rem; border-collapse:collapse; }
+.monitor-table { width:100%; min-width:48rem; border-collapse:collapse; table-layout:fixed; }
 .monitor-table th,
 .monitor-table td { padding:.7rem .85rem; text-align:start; vertical-align:middle; border-top:1px solid var(--monitor-border); }
 .monitor-table thead { background:var(--pt-surface-soft, #f1f5f9); }
 .monitor-table thead th { white-space:nowrap; }
 .monitor-table thead,
 .monitor-history-table thead { font-size:13px; }
-.monitor-table .monitor-coop-heading { width:34%; }
+.monitor-table .monitor-coop-heading { width:35%; }
+.monitor-table .monitor-status-heading { width:20%; }
+.monitor-table .monitor-manage-heading { width:22%; }
+.monitor-table tbody th,
+.monitor-table tbody td:not(.monitor-order):not(.monitor-manage) { vertical-align:top; overflow-wrap:anywhere; }
 .monitor-table .monitor-order { width:4.5rem; font-variant-numeric:tabular-nums; }
 .monitor-detail { display:block; font-weight:400; color:var(--monitor-muted); font-size:12px; }
 .monitor-detail.monitor-web-link { color:#1764ad; }
 .monitor-detail.monitor-web-link:is(:hover, :focus-visible) { color:#104a81; }
 .monitor-number, .monitor-table time { font-variant-numeric:tabular-nums; white-space:nowrap; }
+.monitor-table .monitor-http-error time { white-space:normal; }
 .monitor-table thead th:last-child { text-align:end; }
 .monitor-row-actions { display:flex; gap:.6rem; align-items:center; justify-content:flex-end; flex-wrap:wrap; white-space:nowrap; }
 .monitor-row-actions form { margin:0; }
@@ -208,7 +213,6 @@
     .monitor-table tbody th,
     .monitor-table .monitor-manage { grid-column:1 / -1; width:auto; }
     .monitor-table tbody th { overflow-wrap:anywhere; border-bottom:1px solid var(--monitor-border); }
-    .monitor-table .monitor-http-error time { white-space:normal; }
     .monitor-table .monitor-manage:has(a, button) { border-top:1px solid var(--monitor-border); }
     .monitor-table .monitor-manage:not(:has(a, button)) { display:none; }
     .monitor-compact-label { display:block; margin-bottom:.15rem; color:var(--monitor-muted); font-size:12px; }
