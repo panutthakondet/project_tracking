@@ -13,21 +13,21 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
     private sealed record ScheduledSite(SecurityMonitorSite Site, string CoopName);
     private sealed record HostSchedule(DateTime? LastFullRoundCompletedAt, DateTime AvailableAt);
     private sealed record CheckDeadline(DateTime At, TimeSpan Interval);
+    private sealed record SiteCounts(int Total, int Checked);
 
     private readonly ConcurrentDictionary<int, ActiveCheck> activeChecks = new();
-    private readonly ConcurrentDictionary<int, byte> checkedInFullRound = new();
     private readonly ConcurrentDictionary<string, CheckDeadline> hostWaits = new(StringComparer.OrdinalIgnoreCase);
     private CheckDeadline? nextScheduledCheck;
-    private int[] monitoredSiteIds = [];
+    private SiteCounts siteCounts = new(0, 0);
 
     public ActiveCheckStatus GetActiveChecks()
     {
-        var siteIds = Volatile.Read(ref monitoredSiteIds);
+        var counts = Volatile.Read(ref siteCounts);
         var next = hostWaits.Values.Append(Volatile.Read(ref nextScheduledCheck))
             .OfType<CheckDeadline>().MinBy(deadline => deadline.At);
         return new ActiveCheckStatus(
-            siteIds.Length,
-            siteIds.Count(checkedInFullRound.ContainsKey),
+            counts.Total,
+            counts.Checked,
             activeChecks.Values.OrderBy(check => check.Host, StringComparer.OrdinalIgnoreCase).ToArray(),
             next is null ? null : (int)Math.Ceiling(next.Interval.TotalSeconds),
             next is null ? null : (int)Math.Ceiling(Math.Max(0, (next.At - DateTime.UtcNow).TotalSeconds)));
@@ -77,17 +77,11 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
                     var activeHosts = hostRounds.Where(host => !host.Value.IsCompleted)
                         .Select(host => host.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
                     var availableSlots = MaxConcurrentHosts - activeHosts.Count;
-                    if (availableSlots <= 0)
-                    {
-                        Volatile.Write(ref nextScheduledCheck, null);
-                        continue;
-                    }
-
                     using var scope = scopes.CreateScope();
                     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
                     if (!await IsMonitoringEnabledAsync(db, stoppingToken))
                     {
-                        Volatile.Write(ref monitoredSiteIds, []);
+                        Volatile.Write(ref siteCounts, new SiteCounts(0, 0));
                         Volatile.Write(ref nextScheduledCheck, null);
                         continue;
                     }
@@ -96,10 +90,12 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
                         .Join(db.SecurityMonitorCoops, site => site.SecurityMonitorCoopId, coop => coop.Id,
                             (site, coop) => new ScheduledSite(site, coop.Name))
                         .ToListAsync(stoppingToken);
-                    var siteIds = sites.Select(item => item.Site.Id).ToHashSet();
-                    Volatile.Write(ref monitoredSiteIds, siteIds.ToArray());
-                    foreach (var checkedId in checkedInFullRound.Keys.Where(id => !siteIds.Contains(id)))
-                        checkedInFullRound.TryRemove(checkedId, out _);
+                    Volatile.Write(ref siteCounts, new SiteCounts(sites.Count, sites.Count(item => item.Site.CheckedAtUtc.HasValue)));
+                    if (availableSlots <= 0)
+                    {
+                        Volatile.Write(ref nextScheduledCheck, null);
+                        continue;
+                    }
                     var hostGroups = sites.GroupBy(item => GetHostKey(item.Site), StringComparer.OrdinalIgnoreCase)
                         .ToDictionary(group => group.Key, group => group.ToArray(), StringComparer.OrdinalIgnoreCase);
                     foreach (var key in hostRounds.Keys.Where(key => !hostGroups.ContainsKey(key) && hostRounds[key].IsCompleted).ToArray())
@@ -170,11 +166,6 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
         string hostKey, ScheduledSite[] sites, bool fullRound, DateTime? lastFullRound, TimeSpan retryInterval, CancellationToken ct)
     {
         var connectionFailures = 0;
-        if (fullRound)
-        {
-            foreach (var item in sites)
-                checkedInFullRound.TryRemove(item.Site.Id, out _);
-        }
         try
         {
             var queue = sites.ToList();
@@ -206,7 +197,6 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
                 var (backOff, saved) = await CheckSiteAsync(item.Site, item.CoopName, retryStatus, ct);
                 if (backOff)
                     connectionFailures++;
-                if (fullRound && countsTowardsRound && saved) checkedInFullRound.TryAdd(item.Site.Id, 0);
                 if (!fullRound || !saved) queue.Remove(item);
 
                 var spacing = connectionFailures >= HostBackoffThreshold ? HostBackoffDelay : DelayBetweenHostChecks;
