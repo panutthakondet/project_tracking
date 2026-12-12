@@ -19,8 +19,9 @@
                 return;
             }
             const remaining = Math.max(0, Math.ceil((countdown.endsAt - performance.now()) / 1000));
+            const elapsed = Math.max(1, countdown.total - remaining + 1);
             message.textContent = remaining > 0
-                ? `กำลังรอรอบตรวจ · ${countdown.total} / ${remaining} วินาที`
+                ? `กำลังรอรอบตรวจ · ${elapsed} / ${countdown.total} วินาที`
                 : "กำลังเข้าคิวตรวจ";
         }
 
