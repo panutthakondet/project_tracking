@@ -79,7 +79,7 @@
                         <td role="cell">
                             <span class="monitor-compact-label" aria-hidden="true">สถานะ</span>
                             <span class="monitor-badge monitor-tone-@summary.Item3">@(site == null ? "ยังไม่ได้ตั้งค่า" : summary.Item2)</span>
-                            @if (site?.CheckedAtUtc is DateTime lastCheck && now - lastCheck > TimeSpan.FromMinutes(3))
+                            @if (site?.CheckedAtUtc is DateTime lastCheck && now - lastCheck > TimeSpan.FromMinutes(status == "Up" ? 6 : 3))
                             {
                                 <span class="monitor-detail">ผลตรวจเดิม · รอตรวจใหม่</span>
                             }
