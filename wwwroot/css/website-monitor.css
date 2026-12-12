@@ -162,6 +162,7 @@
 .monitor-table th,
 .monitor-table td { padding:.7rem .85rem; text-align:start; vertical-align:middle; border-top:1px solid var(--monitor-border); }
 .monitor-table thead { background:var(--pt-surface-soft, #f1f5f9); }
+.monitor-table thead th { white-space:nowrap; }
 .monitor-table thead,
 .monitor-history-table thead { font-size:13px; }
 .monitor-table .monitor-coop-heading { width:34%; }
