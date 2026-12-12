@@ -81,11 +81,11 @@ else if (Model.Count > 0)
                             <span class="monitor-compact-label" aria-hidden="true">เวลาตอบกลับ</span>
                             @if (outage.ResponseMilliseconds is int milliseconds)
                             {
-                                <span class="monitor-number">@((milliseconds / 1000m).ToString("0.###")) วินาที</span>
+                                <span class="monitor-number">@milliseconds.ToString("N0") ms</span>
                             }
                             else if (outage.FailedCheckMilliseconds is int waited)
                             {
-                                <span class="monitor-number">@((waited / 1000m).ToString("0.###")) วินาที</span>
+                                <span class="monitor-number">@waited.ToString("N0") ms</span>
                                 <span class="monitor-detail">เวลาที่ใช้ตรวจโดยไม่ได้รับคำตอบ</span>
                             }
                             else

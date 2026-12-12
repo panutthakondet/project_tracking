@@ -87,12 +87,12 @@
                             }
                             @if (status == "Down" && site?.DownSinceUtc is DateTime downSince)
                             {
-                                <span class="monitor-detail">ล่มมาแล้ว @Math.Max(0, (long)(now - downSince).TotalSeconds).ToString("N0") วินาที</span>
+                                <span class="monitor-detail">ล่มมาแล้ว @((int)(now - downSince).TotalMinutes) นาที</span>
                             }
                         </td>
                         <td role="cell" class="monitor-number">
                             <span class="monitor-compact-label" aria-hidden="true">เวลาตอบกลับ</span>
-                            @(site?.ResponseMilliseconds is int ms ? $"{ms / 1000m:0.###} วินาที" : "—")
+                            @(site?.ResponseMilliseconds is int ms ? $"{ms:N0} ms" : "—")
                         </td>
                         <td role="cell" class="monitor-checked">
                             <span class="monitor-compact-label" aria-hidden="true">ตรวจล่าสุด</span>
