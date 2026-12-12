@@ -150,6 +150,7 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
                 StartedAtUtc = now,
                 ResponseMilliseconds = result.ResponseMilliseconds,
                 HttpStatusCode = result.HttpStatusCode,
+                FailedCheckMilliseconds = result.FailedCheckMilliseconds,
                 FailureDetail = result.Detail
             });
             await probeDb.SaveChangesAsync(ct);

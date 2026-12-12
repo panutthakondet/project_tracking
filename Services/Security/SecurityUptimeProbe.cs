@@ -4,7 +4,7 @@ using System.Net.Sockets;
 
 namespace ProjectTracking.Services.Security;
 
-public sealed record SecurityUptimeResult(string Status, string Detail, int? ResponseMilliseconds = null, int? HttpStatusCode = null);
+public sealed record SecurityUptimeResult(string Status, string Detail, int? ResponseMilliseconds = null, int? HttpStatusCode = null, int? FailedCheckMilliseconds = null);
 
 public static class SecurityUptimeProbe
 {
@@ -72,15 +72,15 @@ public static class SecurityUptimeProbe
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            return new("Down", "หมดเวลารอการตอบกลับ");
+            return new("Down", "หมดเวลารอการตอบกลับ", FailedCheckMilliseconds: (int)stopwatch.ElapsedMilliseconds);
         }
         catch (SocketException)
         {
-            return new("Down", "ค้นหาโดเมนไม่สำเร็จ");
+            return new("Down", "ค้นหาโดเมนไม่สำเร็จ", FailedCheckMilliseconds: (int)stopwatch.ElapsedMilliseconds);
         }
         catch (HttpRequestException)
         {
-            return new("Down", "เชื่อมต่อ HTTP หรือ HTTPS ไม่สำเร็จ");
+            return new("Down", "เชื่อมต่อ HTTP หรือ HTTPS ไม่สำเร็จ", FailedCheckMilliseconds: (int)stopwatch.ElapsedMilliseconds);
         }
     }
 

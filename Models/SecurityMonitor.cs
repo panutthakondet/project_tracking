@@ -42,6 +42,7 @@ public sealed class SecurityMonitorOutage
     public DateTime? EndedAtUtc { get; set; }
     public int? ResponseMilliseconds { get; set; }
     public int? HttpStatusCode { get; set; }
+    public int? FailedCheckMilliseconds { get; set; }
     [MaxLength(160)] public string? FailureDetail { get; set; }
 }
 
