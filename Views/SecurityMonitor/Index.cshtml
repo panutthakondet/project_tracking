@@ -41,6 +41,12 @@ else
             </select>
         </div>
     </div>
+    <section class="monitor-active-checks" aria-labelledby="monitor-active-heading"
+             id="monitor-active-checks" data-active-url="@Url.Action("ActiveChecks")">
+        <h2 id="monitor-active-heading">กำลังตรวจสอบ</h2>
+        <p class="monitor-detail mb-0" data-active-message>กำลังโหลดสถานะ</p>
+        <ul class="mb-0" data-active-list hidden></ul>
+    </section>
     <div id="monitor-status" data-status-url="@Url.Action("Status")"><partial name="_Status" model="Model" /></div>
     <p id="monitor-no-matches" class="text-muted" role="status" hidden>ไม่พบสหกรณ์ตามตัวกรอง</p>
     <p id="monitor-refresh-error" class="text-warning" role="status" hidden>อัปเดตผลตรวจไม่ได้ กำลังแสดงข้อมูลล่าสุดที่ได้รับ</p>

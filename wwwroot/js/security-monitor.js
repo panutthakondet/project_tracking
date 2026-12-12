@@ -1,4 +1,35 @@
 (() => {
+    const activeChecks = document.getElementById("monitor-active-checks");
+    if (activeChecks) {
+        const message = activeChecks.querySelector("[data-active-message]");
+        const list = activeChecks.querySelector("[data-active-list]");
+
+        async function refreshActiveChecks() {
+            if (!document.hidden) {
+                try {
+                    const response = await fetch(activeChecks.dataset.activeUrl, { cache: "no-store" });
+                    if (!response.ok || response.redirected) throw new Error();
+                    const checks = await response.json();
+                    list.replaceChildren(...checks.map(check => {
+                        const item = document.createElement("li");
+                        item.textContent = `${check.host} · ${check.url}`;
+                        return item;
+                    }));
+                    list.hidden = checks.length === 0;
+                    message.hidden = checks.length > 0;
+                    message.textContent = "กำลังรอรอบตรวจ";
+                } catch {
+                    list.hidden = true;
+                    message.hidden = false;
+                    message.textContent = "โหลดสถานะการตรวจไม่ได้";
+                }
+            }
+            setTimeout(refreshActiveChecks, 2000);
+        }
+
+        refreshActiveChecks();
+    }
+
     const panel = document.getElementById("monitor-status");
     if (panel) {
         const error = document.getElementById("monitor-refresh-error");

@@ -32,6 +32,10 @@ public sealed class SecurityMonitorController(AppDbContext db) : BaseController
 
     [HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public IActionResult ActiveChecks([FromServices] SecurityUptimeWorker worker) => Json(worker.GetActiveChecks());
+
+    [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Status(CancellationToken ct)
     {
         ViewData["CanEditMonitor"] = CanEdit;

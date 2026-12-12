@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Microsoft.EntityFrameworkCore;
 using MySqlConnector;
 using ProjectTracking.Data;
@@ -7,6 +8,13 @@ namespace ProjectTracking.Services.Security;
 
 public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<SecurityUptimeWorker> logger) : BackgroundService
 {
+    public sealed record ActiveCheck(string Host, string Url);
+
+    private readonly ConcurrentDictionary<int, ActiveCheck> activeChecks = new();
+
+    public ActiveCheck[] GetActiveChecks() =>
+        activeChecks.Values.OrderBy(check => check.Host, StringComparer.OrdinalIgnoreCase).ToArray();
+
     private const int AlertThreshold = 3;
     private const int MaxConcurrentHosts = 6;
     private const int HostBackoffThreshold = 2;
@@ -108,7 +116,16 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
     {
         using var probeScope = scopes.CreateScope();
         var probeDb = probeScope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var result = await SecurityUptimeProbe.CheckAsync(site.Url!, ct);
+        SecurityUptimeResult result;
+        activeChecks[site.Id] = new ActiveCheck(GetHostKey(site), site.Url!);
+        try
+        {
+            result = await SecurityUptimeProbe.CheckAsync(site.Url!, ct);
+        }
+        finally
+        {
+            activeChecks.TryRemove(site.Id, out _);
+        }
         var shouldBackOff = (result.Status == "Down" && result.HttpStatusCode == null)
             || result.HttpStatusCode is 429 or 503;
         var now = DateTime.UtcNow;
