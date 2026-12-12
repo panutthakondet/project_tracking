@@ -8,7 +8,8 @@ namespace ProjectTracking.Services.Security;
 
 public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<SecurityUptimeWorker> logger) : BackgroundService
 {
-    public sealed record ActiveCheck(string Host, string Url);
+    public sealed record ActiveCheck(string Host, string Url, string CoopName);
+    private sealed record ScheduledSite(SecurityMonitorSite Site, string CoopName);
 
     private readonly ConcurrentDictionary<int, ActiveCheck> activeChecks = new();
 
@@ -39,8 +40,10 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
                     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
                     var sites = await db.SecurityMonitorSites.AsNoTracking()
                         .Where(site => site.Kind == SecurityMonitorSite.WebInfoKind && site.Url != null)
+                        .Join(db.SecurityMonitorCoops, site => site.SecurityMonitorCoopId, coop => coop.Id,
+                            (site, coop) => new ScheduledSite(site, coop.Name))
                         .ToListAsync(stoppingToken);
-                    var hostGroups = sites.GroupBy(GetHostKey, StringComparer.OrdinalIgnoreCase)
+                    var hostGroups = sites.GroupBy(item => GetHostKey(item.Site), StringComparer.OrdinalIgnoreCase)
                         .ToDictionary(group => group.Key, group => group.ToArray(), StringComparer.OrdinalIgnoreCase);
                     foreach (var key in hostRounds.Keys.Where(key => !hostGroups.ContainsKey(key) && hostRounds[key].IsCompleted).ToArray())
                         hostRounds.Remove(key);
@@ -50,8 +53,8 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
                         .Where(host => !hostRounds.TryGetValue(host.Key, out var round) ||
                             (round.IsCompletedSuccessfully && round.Result <= now))
                         .OrderBy(host => hostRounds.TryGetValue(host.Key, out var round) ? round.Result : DateTime.MinValue)
-                        .ThenBy(host => host.Value.Min(CheckPriority))
-                        .ThenBy(host => host.Value.Min(site => site.CheckedAtUtc))
+                        .ThenBy(host => host.Value.Min(item => CheckPriority(item.Site)))
+                        .ThenBy(host => host.Value.Min(item => item.Site.CheckedAtUtc))
                         .Take(availableSlots);
 
                     foreach (var host in ready)
@@ -73,15 +76,16 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
         }
     }
 
-    private async Task<DateTime> CheckHostAsync(SecurityMonitorSite[] sites, CancellationToken ct)
+    private async Task<DateTime> CheckHostAsync(ScheduledSite[] sites, CancellationToken ct)
     {
         var nextRound = DateTime.UtcNow + HostInterval;
         var connectionFailures = 0;
         try
         {
-            foreach (var site in sites.OrderBy(CheckPriority).ThenBy(site => site.CheckedAtUtc).ThenBy(site => site.Id))
+            foreach (var item in sites.OrderBy(item => CheckPriority(item.Site))
+                         .ThenBy(item => item.Site.CheckedAtUtc).ThenBy(item => item.Site.Id))
             {
-                if (await CheckSiteAsync(site, ct))
+                if (await CheckSiteAsync(item.Site, item.CoopName, ct))
                     connectionFailures++;
 
                 await Task.Delay(connectionFailures >= HostBackoffThreshold
@@ -112,12 +116,12 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
         return SecurityUptimeProbe.TryGetUrl(site.Url, out var url) ? url!.IdnHost : site.Url!;
     }
 
-    private async Task<bool> CheckSiteAsync(SecurityMonitorSite site, CancellationToken ct)
+    private async Task<bool> CheckSiteAsync(SecurityMonitorSite site, string coopName, CancellationToken ct)
     {
         using var probeScope = scopes.CreateScope();
         var probeDb = probeScope.ServiceProvider.GetRequiredService<AppDbContext>();
         SecurityUptimeResult result;
-        activeChecks[site.Id] = new ActiveCheck(GetHostKey(site), site.Url!);
+        activeChecks[site.Id] = new ActiveCheck(GetHostKey(site), site.Url!, coopName);
         try
         {
             result = await SecurityUptimeProbe.CheckAsync(site.Url!, ct);

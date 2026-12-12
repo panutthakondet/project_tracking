@@ -12,7 +12,9 @@
                     const checks = await response.json();
                     list.replaceChildren(...checks.map(check => {
                         const item = document.createElement("li");
-                        item.textContent = `${check.host} · ${check.url}`;
+                        const name = document.createElement("strong");
+                        name.textContent = check.coopName;
+                        item.append(name, ` · ${check.host} · ${check.url}`);
                         return item;
                     }));
                     list.hidden = checks.length === 0;
