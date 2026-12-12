@@ -873,7 +873,7 @@ namespace ProjectTracking.Controllers
                 return "การแจ้งเตือน Telegram";
             if (key.StartsWith("MEETING_NOTIFICATION_", StringComparison.Ordinal))
                 return "แจ้งเตือนประชุมอัตโนมัติ";
-            if (SecurityUptimeWorker.IsIntervalKey(key))
+            if (SecurityUptimeWorker.IsIntervalKey(key) || key == SecurityUptimeWorker.EnabledKey)
                 return "Website Monitor";
             if (key.StartsWith("OVERDUE_NOTIFICATION_", StringComparison.Ordinal))
                 return "แจ้งเตือนงานล่าช้าอัตโนมัติ";

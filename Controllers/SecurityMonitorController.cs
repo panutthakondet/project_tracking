@@ -44,6 +44,7 @@ public sealed class SecurityMonitorController(AppDbContext db) : BaseController
 
     private async Task<List<SecurityMonitorCoop>> LoadMonitorAsync(CancellationToken ct)
     {
+        ViewData["MonitorEnabled"] = await SecurityUptimeWorker.IsMonitoringEnabledAsync(db, ct);
         var (fullRound, retry) = await SecurityUptimeWorker.LoadIntervalsAsync(db, ct);
         ViewData["MonitorFullRoundInterval"] = fullRound;
         ViewData["MonitorRetryInterval"] = retry;
@@ -61,6 +62,31 @@ public sealed class SecurityMonitorController(AppDbContext db) : BaseController
                     .Select(candidate => candidate.Id).FirstOrDefault())
             .ToDictionaryAsync(outage => outage.SiteId, ct);
         return coops;
+    }
+
+    [HttpPost, ValidateAntiForgeryToken, RequireMenu("SecurityMonitor.Edit")]
+    public async Task<IActionResult> SetMonitoring(bool enabled, CancellationToken ct)
+    {
+        var config = await db.SystemConfigs.SingleOrDefaultAsync(row => row.ConfigKey == SecurityUptimeWorker.EnabledKey, ct);
+        if (config == null)
+        {
+            config = new SystemConfig { ConfigKey = SecurityUptimeWorker.EnabledKey, Description = "เปิดการตรวจเว็บไซต์อัตโนมัติใน Website Monitor" };
+            db.SystemConfigs.Add(config);
+        }
+        config.ConfigValue = enabled ? "true" : "false";
+        config.UpdatedAt = DateTime.Now;
+        await db.SaveChangesAsync(ct);
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken, RequireMenu("SecurityMonitor.Edit")]
+    public async Task<IActionResult> SetSiteMonitoring(int id, bool enabled, CancellationToken ct)
+    {
+        var changed = await db.SecurityMonitorSites
+            .Where(site => site.Id == id && site.Kind == SecurityMonitorSite.WebInfoKind && site.Url != null)
+            .ExecuteUpdateAsync(update => update.SetProperty(site => site.MonitoringEnabled, enabled), ct);
+        if (changed == 0) return NotFound();
+        return RedirectToAction(nameof(Index));
     }
 
     [HttpGet]

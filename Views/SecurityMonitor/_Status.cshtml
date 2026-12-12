@@ -2,19 +2,31 @@
 @{
     var sites = Model.SelectMany(coop => coop.Sites).Where(site => site.Kind == SecurityMonitorSite.WebInfoKind && site.Url != null).ToList();
     var now = DateTime.UtcNow;
+    var monitorEnabled = ViewData["MonitorEnabled"] is not false;
     var fullRoundStaleAfter = (ViewData["MonitorFullRoundInterval"] as TimeSpan? ?? TimeSpan.FromMinutes(5)) + TimeSpan.FromMinutes(1);
     var retryStaleAfter = (ViewData["MonitorRetryInterval"] as TimeSpan? ?? TimeSpan.FromMinutes(1)) + TimeSpan.FromMinutes(2);
     var rowNumber = 0;
     var latestOutages = ViewData["LatestOutages"] as IReadOnlyDictionary<int, SecurityMonitorOutage>;
     string Status(ProjectTracking.Models.SecurityMonitorSite site) =>
-        site.CheckedAtUtc.HasValue ? site.Status : "Unknown";
+        !monitorEnabled || !site.MonitoringEnabled ? "Paused" : site.CheckedAtUtc.HasValue ? site.Status : "Unknown";
     var summaries = new[] {
         ("Unknown", "ยังยืนยันไม่ได้", "secondary"), ("Down", "ใช้งานไม่ได้", "danger"),
-        ("Slow", "ตอบช้า", "warning"), ("Up", "ใช้งานได้", "success")
+        ("Slow", "ตอบช้า", "warning"), ("Up", "ใช้งานได้", "success"),
+        ("Paused", "พักการตรวจ", "secondary")
     };
 }
+<div class="monitor-global-control monitor-panel" data-monitor-enabled="@(monitorEnabled ? "true" : "false")">
+    <strong>ตรวจสอบทุก URL: @(monitorEnabled ? "เปิด" : "ปิด")</strong>
+    @if (ViewData["CanEditMonitor"] is true)
+    {
+        <form asp-action="SetMonitoring" method="post">
+            <input type="hidden" name="enabled" value="@(!monitorEnabled ? "true" : "false")" />
+            <button type="submit" class="btn btn-sm btn-outline-primary">@(monitorEnabled ? "ปิดการตรวจทั้งหมด" : "เปิดการตรวจทั้งหมด")</button>
+        </form>
+    }
+</div>
 <div class="monitor-metrics">
-    @foreach (var (code, label, color) in summaries)
+    @foreach (var (code, label, color) in summaries.Where(summary => summary.Item1 != "Paused"))
     {
         <div class="monitor-metric monitor-tone-@color">
             <span>@label</span>
@@ -81,7 +93,7 @@
                         <td role="cell">
                             <span class="monitor-compact-label" aria-hidden="true">สถานะ</span>
                             <span class="monitor-badge monitor-tone-@summary.Item3">@(site == null ? "ยังไม่ได้ตั้งค่า" : summary.Item2)</span>
-                            @if (site?.CheckedAtUtc is DateTime lastCheck && now - lastCheck > (status == "Up" ? fullRoundStaleAfter : retryStaleAfter))
+                            @if (status != "Paused" && site?.CheckedAtUtc is DateTime lastCheck && now - lastCheck > (status == "Up" ? fullRoundStaleAfter : retryStaleAfter))
                             {
                                 <span class="monitor-detail">ผลตรวจเดิม · รอตรวจใหม่</span>
                             }
@@ -127,6 +139,13 @@
                                 }
                                 @if (ViewData["CanEditMonitor"] is true)
                                 {
+                                    @if (site != null)
+                                    {
+                                        <form asp-action="SetSiteMonitoring" asp-route-id="@site.Id" method="post">
+                                            <input type="hidden" name="enabled" value="@(!site.MonitoringEnabled ? "true" : "false")" />
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary">@(site.MonitoringEnabled ? "ปิดตรวจ URL" : "เปิดตรวจ URL")</button>
+                                        </form>
+                                    }
                                     <a asp-action="Edit" asp-route-id="@coop.Id" class="btn btn-sm btn-outline-primary">แก้ไข</a>
                                     <form asp-action="Delete" asp-route-id="@coop.Id" method="post"
                                           data-coop-name="@coop.Name"

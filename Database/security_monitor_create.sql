@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS security_monitor_sites (
     Kind varchar(20) NOT NULL,
     Url varchar(1000) NULL,
     Host varchar(1000) NULL,
+    MonitoringEnabled tinyint(1) NOT NULL DEFAULT 1,
     Status varchar(20) NOT NULL,
     Detail varchar(160) NULL,
     CheckedAtUtc datetime(6) NULL,

@@ -32,7 +32,8 @@
                     }));
                     list.hidden = checks.length === 0;
                     message.hidden = checks.length > 0;
-                    message.textContent = "กำลังรอรอบตรวจ";
+                    message.textContent = document.querySelector('[data-monitor-enabled="false"]')
+                        ? "ปิดการตรวจทั้งหมดอยู่" : "กำลังรอรอบตรวจ";
                 } catch {
                     list.hidden = true;
                     progress.hidden = true;

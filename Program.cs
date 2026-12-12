@@ -2057,6 +2057,7 @@ static async Task EnsureSystemConfigTableAsync(IServiceProvider services)
             VALUES
               ('EMAIL_NOTIFICATION_ENABLED', 'true', 'เปิดการส่งอีเมลของระบบ รวมถึงอีเมลยืนยันบัญชี', NOW()),
               ('WEB_NOTIFICATION_ENABLED', 'true', 'เปิดการแจ้งเตือนบนเว็บและเข้าคิว Push สำหรับรายการใหม่', NOW()),
+              ('WEBSITE_MONITOR_ENABLED', 'true', 'เปิดการตรวจเว็บไซต์อัตโนมัติใน Website Monitor', NOW()),
               ('MEETING_NOTIFICATION_RUN_AT', '06:00', 'Meeting Auto - เวลาส่งแจ้งเตือนประชุมอัตโนมัติ เวลาไทย', NOW()),
               ('MEETING_NOTIFICATION_LEAD_DAYS', '3', 'Meeting Auto - จำนวนวันแจ้งเตือนประชุมล่วงหน้า', NOW()),
               ('ATTENDANCE_WORK_START_TIME', '09:00', 'Attendance - เวลาเริ่มงานปกติ', NOW()),

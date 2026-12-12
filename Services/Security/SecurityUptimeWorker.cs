@@ -30,6 +30,7 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
     private const int MaxConcurrentHosts = 6;
     private const int HostBackoffThreshold = 2;
     public const string FullRoundSecondsKey = "WEBSITE_MONITOR_FULL_ROUND_SECONDS";
+    public const string EnabledKey = "WEBSITE_MONITOR_ENABLED";
     public const string RetrySecondsKey = "WEBSITE_MONITOR_RETRY_SECONDS";
     public const int MaxIntervalSeconds = 86400;
     private static readonly TimeSpan DelayBetweenHostChecks = TimeSpan.FromSeconds(2);
@@ -41,6 +42,9 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
 
     public static bool TryParseInterval(string? value, out int seconds) =>
         int.TryParse(value, out seconds) && seconds is >= 1 and <= MaxIntervalSeconds;
+
+    public static async Task<bool> IsMonitoringEnabledAsync(AppDbContext db, CancellationToken ct) =>
+        !await db.SystemConfigs.AnyAsync(config => config.ConfigKey == EnabledKey && config.ConfigValue == "false", ct);
 
     public static async Task<(TimeSpan FullRound, TimeSpan Retry)> LoadIntervalsAsync(AppDbContext db, CancellationToken ct)
     {
@@ -70,8 +74,13 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
 
                     using var scope = scopes.CreateScope();
                     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                    if (!await IsMonitoringEnabledAsync(db, stoppingToken))
+                    {
+                        Volatile.Write(ref monitoredSiteIds, []);
+                        continue;
+                    }
                     var sites = await db.SecurityMonitorSites.AsNoTracking()
-                        .Where(site => site.Kind == SecurityMonitorSite.WebInfoKind && site.Url != null)
+                        .Where(site => site.Kind == SecurityMonitorSite.WebInfoKind && site.Url != null && site.MonitoringEnabled)
                         .Join(db.SecurityMonitorCoops, site => site.SecurityMonitorCoopId, coop => coop.Id,
                             (site, coop) => new ScheduledSite(site, coop.Name))
                         .ToListAsync(stoppingToken);
@@ -208,6 +217,12 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
     {
         using var probeScope = scopes.CreateScope();
         var probeDb = probeScope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var canCheck = await probeDb.SecurityMonitorSites.AnyAsync(row =>
+            row.Id == site.Id && row.Url == site.Url && row.Host == site.Host &&
+            row.MonitoringEnabled && row.CheckedAtUtc == site.CheckedAtUtc &&
+            !probeDb.SystemConfigs.Any(config => config.ConfigKey == EnabledKey && config.ConfigValue == "false"), ct);
+        if (!canCheck) return (false, false);
+
         SecurityUptimeResult result;
         activeChecks[site.Id] = new ActiveCheck(GetHostKey(site), site.Url!, coopName, retryStatus);
         try

@@ -21,6 +21,7 @@ public sealed class SecurityMonitorSite
     [MaxLength(20)] public string Kind { get; set; } = "";
     [MaxLength(1000), ConcurrencyCheck] public string? Url { get; set; }
     [MaxLength(1000)] public string? Host { get; set; }
+    public bool MonitoringEnabled { get; set; } = true;
     [MaxLength(20)] public string Status { get; set; } = "Unknown";
     [MaxLength(160)] public string? Detail { get; set; }
     [ConcurrencyCheck] public DateTime? CheckedAtUtc { get; set; }
