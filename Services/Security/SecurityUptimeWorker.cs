@@ -13,24 +13,57 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
     private sealed record ScheduledSite(SecurityMonitorSite Site, string CoopName);
     private sealed record HostSchedule(DateTime? LastFullRoundCompletedAt, DateTime AvailableAt);
     private sealed record CheckDeadline(DateTime At, TimeSpan Interval);
-    private sealed record SiteCounts(int Total, int Checked);
 
     private readonly ConcurrentDictionary<int, ActiveCheck> activeChecks = new();
     private readonly ConcurrentDictionary<string, CheckDeadline> hostWaits = new(StringComparer.OrdinalIgnoreCase);
     private CheckDeadline? nextScheduledCheck;
-    private SiteCounts siteCounts = new(0, 0);
+    private readonly object progressLock = new();
+    private HashSet<int> monitoredSiteIds = [];
+    private readonly HashSet<int> checkedSiteIds = [];
 
     public ActiveCheckStatus GetActiveChecks()
     {
-        var counts = Volatile.Read(ref siteCounts);
+        int total, checkedCount;
+        lock (progressLock)
+        {
+            total = monitoredSiteIds.Count;
+            checkedCount = checkedSiteIds.Count;
+        }
         var next = hostWaits.Values.Append(Volatile.Read(ref nextScheduledCheck))
             .OfType<CheckDeadline>().MinBy(deadline => deadline.At);
         return new ActiveCheckStatus(
-            counts.Total,
-            counts.Checked,
+            total,
+            checkedCount,
             activeChecks.Values.OrderBy(check => check.Host, StringComparer.OrdinalIgnoreCase).ToArray(),
             next is null ? null : (int)Math.Ceiling(next.Interval.TotalSeconds),
             next is null ? null : (int)Math.Ceiling(Math.Max(0, (next.At - DateTime.UtcNow).TotalSeconds)));
+    }
+
+    private void UpdateMonitoredSites(HashSet<int> siteIds)
+    {
+        lock (progressLock)
+        {
+            monitoredSiteIds = siteIds;
+            checkedSiteIds.IntersectWith(siteIds);
+        }
+    }
+
+    private void StartFullRoundCheck(int siteId)
+    {
+        lock (progressLock)
+        {
+            // A host starting another round must not reset shared progress mid-cycle.
+            if (monitoredSiteIds.Contains(siteId) && checkedSiteIds.Count == monitoredSiteIds.Count)
+                checkedSiteIds.Clear();
+        }
+    }
+
+    private void CompleteFullRoundCheck(int siteId)
+    {
+        lock (progressLock)
+        {
+            if (monitoredSiteIds.Contains(siteId)) checkedSiteIds.Add(siteId);
+        }
     }
 
     private const int AlertThreshold = 3;
@@ -81,7 +114,7 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
                     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
                     if (!await IsMonitoringEnabledAsync(db, stoppingToken))
                     {
-                        Volatile.Write(ref siteCounts, new SiteCounts(0, 0));
+                        UpdateMonitoredSites([]);
                         Volatile.Write(ref nextScheduledCheck, null);
                         continue;
                     }
@@ -90,7 +123,7 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
                         .Join(db.SecurityMonitorCoops, site => site.SecurityMonitorCoopId, coop => coop.Id,
                             (site, coop) => new ScheduledSite(site, coop.Name))
                         .ToListAsync(stoppingToken);
-                    Volatile.Write(ref siteCounts, new SiteCounts(sites.Count, sites.Count(item => item.Site.CheckedAtUtc.HasValue)));
+                    UpdateMonitoredSites(sites.Select(item => item.Site.Id).ToHashSet());
                     if (availableSlots <= 0)
                     {
                         Volatile.Write(ref nextScheduledCheck, null);
@@ -194,7 +227,7 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
                 var countsTowardsRound = pending.Remove(item.Site.Id);
                 allowInterleavedRetry = countsTowardsRound;
                 var retryStatus = !fullRound || item == retry ? item.Site.Status : null;
-                var (backOff, saved) = await CheckSiteAsync(item.Site, item.CoopName, retryStatus, ct);
+                var (backOff, saved) = await CheckSiteAsync(item.Site, item.CoopName, retryStatus, fullRound && countsTowardsRound, ct);
                 if (backOff)
                     connectionFailures++;
                 if (!fullRound || !saved) queue.Remove(item);
@@ -244,7 +277,7 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
     }
 
     private async Task<(bool BackOff, bool Saved)> CheckSiteAsync(
-        SecurityMonitorSite site, string coopName, string? retryStatus, CancellationToken ct)
+        SecurityMonitorSite site, string coopName, string? retryStatus, bool countTowardsFullRound, CancellationToken ct)
     {
         using var probeScope = scopes.CreateScope();
         var probeDb = probeScope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -253,6 +286,7 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
             row.MonitoringEnabled && row.CheckedAtUtc == site.CheckedAtUtc &&
             !probeDb.SystemConfigs.Any(config => config.ConfigKey == EnabledKey && config.ConfigValue == "false"), ct);
         if (!canCheck) return (false, false);
+        if (countTowardsFullRound) StartFullRoundCheck(site.Id);
 
         SecurityUptimeResult result;
         activeChecks[site.Id] = new ActiveCheck(GetHostKey(site), site.Url!, coopName, retryStatus);
@@ -319,6 +353,7 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
         }
 
         await transaction.CommitAsync(ct);
+        if (countTowardsFullRound) CompleteFullRoundCheck(site.Id);
         site.CheckedAtUtc = now;
         site.Status = status;
         site.ConsecutiveFailures = streak;
