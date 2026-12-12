@@ -63,7 +63,9 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
             {
                 try
                 {
-                    var availableSlots = MaxConcurrentHosts - hostRounds.Values.Count(round => !round.IsCompleted);
+                    var activeHosts = hostRounds.Where(host => !host.Value.IsCompleted)
+                        .Select(host => host.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    var availableSlots = MaxConcurrentHosts - activeHosts.Count;
                     if (availableSlots <= 0) continue;
 
                     using var scope = scopes.CreateScope();
@@ -82,9 +84,10 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
                     foreach (var key in hostRounds.Keys.Where(key => !hostGroups.ContainsKey(key) && hostRounds[key].IsCompleted).ToArray())
                         hostRounds.Remove(key);
 
-                    var now = DateTime.UtcNow;
                     var (fullRoundInterval, retryInterval) = await LoadIntervalsAsync(db, stoppingToken);
+                    var now = DateTime.UtcNow;
                     var ready = hostGroups
+                        .Where(host => !activeHosts.Contains(host.Key))
                         .Select(host => (host.Key, Sites: host.Value, Round: hostRounds.GetValueOrDefault(host.Key)))
                         .Where(host => host.Round == null ||
                             (host.Round.IsCompletedSuccessfully && host.Round.Result.AvailableAt <= now))
@@ -134,12 +137,37 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
         }
         try
         {
-            foreach (var item in sites.OrderBy(item => CheckPriority(item.Site))
-                         .ThenBy(item => item.Site.CheckedAtUtc).ThenBy(item => item.Site.Id))
+            var queue = sites.ToList();
+            var pending = sites.Select(item => item.Site.Id).ToHashSet();
+            var allowInterleavedRetry = true;
+            while (pending.Count > 0)
             {
-                if (await CheckSiteAsync(item.Site, item.CoopName, fullRound ? null : item.Site.Status, ct))
+                var now = DateTime.UtcNow;
+                var ready = queue.Where(item => NextAllowedCheck(item.Site, retryInterval) <= now).ToArray();
+                var nextInRound = ready.Where(item => pending.Contains(item.Site.Id))
+                    .OrderBy(item => CheckPriority(item.Site))
+                    .ThenBy(item => item.Site.CheckedAtUtc).ThenBy(item => item.Site.Id).FirstOrDefault();
+                var retry = ready.Where(item => NeedsRetry(item.Site) && item.Site.CheckedAtUtc.HasValue)
+                    .OrderBy(item => item.Site.CheckedAtUtc).ThenBy(item => CheckPriority(item.Site))
+                    .ThenBy(item => item.Site.Id).FirstOrDefault();
+                var item = allowInterleavedRetry ? retry ?? nextInRound : nextInRound ?? retry;
+                if (item == null)
+                {
+                    var nextCheck = queue.Where(candidate => pending.Contains(candidate.Site.Id) || NeedsRetry(candidate.Site))
+                        .Min(candidate => NextAllowedCheck(candidate.Site, retryInterval));
+                    var wait = nextCheck - now;
+                    if (wait > TimeSpan.Zero) await Task.Delay(wait, ct);
+                    continue;
+                }
+
+                var countsTowardsRound = pending.Remove(item.Site.Id);
+                allowInterleavedRetry = countsTowardsRound;
+                var retryStatus = !fullRound || item == retry ? item.Site.Status : null;
+                var (backOff, saved) = await CheckSiteAsync(item.Site, item.CoopName, retryStatus, ct);
+                if (backOff)
                     connectionFailures++;
-                if (fullRound) checkedInFullRound.TryAdd(item.Site.Id, 0);
+                if (fullRound && countsTowardsRound && saved) checkedInFullRound.TryAdd(item.Site.Id, 0);
+                if (!fullRound || !saved) queue.Remove(item);
 
                 await Task.Delay(connectionFailures >= HostBackoffThreshold
                     ? HostBackoffDelay : DelayBetweenHostChecks, ct);
@@ -157,6 +185,9 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
 
     private static bool NeedsRetry(SecurityMonitorSite site) => site.Status is "Unknown" or "Down" or "Slow";
 
+    private static DateTime NextAllowedCheck(SecurityMonitorSite site, TimeSpan retryInterval) =>
+        NeedsRetry(site) && site.CheckedAtUtc is DateTime lastCheck ? lastCheck + retryInterval : DateTime.MinValue;
+
     private static int CheckPriority(SecurityMonitorSite site) => site.Status switch
     {
         "Down" => 1,
@@ -172,7 +203,8 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
         return SecurityUptimeProbe.TryGetUrl(site.Url, out var url) ? url!.IdnHost : site.Url!;
     }
 
-    private async Task<bool> CheckSiteAsync(SecurityMonitorSite site, string coopName, string? retryStatus, CancellationToken ct)
+    private async Task<(bool BackOff, bool Saved)> CheckSiteAsync(
+        SecurityMonitorSite site, string coopName, string? retryStatus, CancellationToken ct)
     {
         using var probeScope = scopes.CreateScope();
         var probeDb = probeScope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -189,6 +221,7 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
         var shouldBackOff = (result.Status == "Down" && result.HttpStatusCode == null)
             || result.HttpStatusCode is 429 or 503;
         var now = DateTime.UtcNow;
+        now = now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMicrosecond));
         var isHttpError = result.HttpStatusCode is >= 400 and <= 599;
         var lastHttpErrorCode = isHttpError ? result.HttpStatusCode : site.LastHttpErrorCode;
         var lastHttpErrorAt = isHttpError ? now : site.LastHttpErrorAtUtc;
@@ -217,7 +250,7 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
                 .SetProperty(row => row.ConsecutiveFailures, streak)
                 .SetProperty(row => row.DownSinceUtc, downSince)
                 .SetProperty(row => row.RecoveryAlertPending, awaitingRecovery && !newRecoveryAlert), ct);
-        if (changed == 0) return shouldBackOff;
+        if (changed == 0) return (shouldBackOff, false);
         if (newOutage)
         {
             probeDb.SecurityMonitorOutages.Add(new SecurityMonitorOutage
@@ -240,10 +273,17 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
         }
 
         await transaction.CommitAsync(ct);
+        site.CheckedAtUtc = now;
+        site.Status = status;
+        site.ConsecutiveFailures = streak;
+        site.LastHttpErrorCode = lastHttpErrorCode;
+        site.LastHttpErrorAtUtc = lastHttpErrorAt;
+        site.DownSinceUtc = downSince;
+        site.RecoveryAlertPending = awaitingRecovery && !newRecoveryAlert;
 
         if (newOutage || newSlowAlert || newRecoveryAlert)
             await NotifyAsync(probeScope.ServiceProvider, probeDb, site, result, ct);
-        return shouldBackOff;
+        return (shouldBackOff, true);
     }
 
     private async Task NotifyAsync(IServiceProvider services, AppDbContext db, SecurityMonitorSite site,
