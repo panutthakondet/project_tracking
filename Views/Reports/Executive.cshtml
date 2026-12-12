@@ -151,6 +151,7 @@
         .pt-standalone-report .status-other { color:#175ca6 !important; }
         .project-summary table { min-width:620px; }
         .project-summary .numeric { text-align:center; white-space:nowrap; }
+        .project-summary .project-summary-ba { display:block; margin-top:.15em; }
         .work-note { white-space:normal; overflow-wrap:anywhere; }
         .work-note-text { white-space:pre-wrap; }
         .work-list:has(.work-entry) { border:1px solid #c2ccd7; border-bottom:0; }
@@ -374,7 +375,13 @@
                                 var project = summary.Projects[index];
                                 <tr>
                                     <td class="numeric">@(index + 1)</td>
-                                    <td>@(string.IsNullOrWhiteSpace(project.CooperativeName) ? "ไม่ระบุ" : project.CooperativeName)</td>
+                                    <td>
+                                        @(string.IsNullOrWhiteSpace(project.CooperativeName) ? "ไม่ระบุ" : project.CooperativeName)
+                                        @if (!string.IsNullOrWhiteSpace(project.BusinessAnalystNames))
+                                        {
+                                            <span class="project-summary-ba"><strong>BA :</strong> @project.BusinessAnalystNames</span>
+                                        }
+                                    </td>
                                     <td>@project.ProjectName</td>
                                     <td class="numeric">@DateText(project.StartDate)</td>
                                     <td class="numeric">@DateText(project.EndDate)</td>

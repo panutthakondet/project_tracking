@@ -1134,7 +1134,8 @@ namespace ProjectTracking.Controllers
             var options = await GetDepartmentOptionsAsync();
             departmentId = ValidateDepartmentId(departmentId, options);
             var now = DateTime.UtcNow.AddHours(7);
-            var projectsQuery = _context.Projects.AsNoTracking().Include(p => p.Coop).AsQueryable();
+            var projectsQuery = _context.Projects.AsNoTracking().Include(p => p.Coop).Include(p => p.BA)
+                .Include(p => p.TeamMembers).ThenInclude(member => member.Employee).AsQueryable();
             if (departmentId.HasValue)
                 projectsQuery = projectsQuery.Where(p => p.DepartmentLinks.Any(l => l.DepartmentId == departmentId.Value)
                     || (!p.DepartmentLinks.Any() && p.DepartmentId == departmentId.Value));
@@ -1220,7 +1221,7 @@ namespace ProjectTracking.Controllers
                 {
                     var project = projectsById[group.Key];
                     return new ExecutiveProjectSummaryRow(cooperativeNames[group.Key],
-                        project.ProjectName.Trim(), project.StartDate, project.EndDate, group.Count());
+                        project.ProjectName.Trim(), project.StartDate, project.EndDate, group.Count(), project.BusinessAnalystNames);
                 })
                 .OrderBy(row => row.CooperativeName, thaiComparer)
                 .ThenBy(row => row.ProjectName, thaiComparer)

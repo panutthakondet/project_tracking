@@ -71,7 +71,7 @@ namespace ProjectTracking.ViewModels
     public sealed record ExecutiveEmployeeProjectSummary(string OwnerName, List<ExecutiveProjectSummaryRow> Projects);
 
     public sealed record ExecutiveProjectSummaryRow(string CooperativeName, string ProjectName,
-        DateTime? StartDate, DateTime? EndDate, int WorkCount);
+        DateTime? StartDate, DateTime? EndDate, int WorkCount, string BusinessAnalystNames);
 
     public class ExecutiveKpiViewModel
     {
