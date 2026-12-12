@@ -20,28 +20,28 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
     private const int AlertThreshold = 3;
     private const int MaxConcurrentHosts = 6;
     private const int HostBackoffThreshold = 2;
-    public const string FullRoundMinutesKey = "WEBSITE_MONITOR_FULL_ROUND_MINUTES";
-    public const string RetryMinutesKey = "WEBSITE_MONITOR_RETRY_MINUTES";
-    public const int MaxIntervalMinutes = 1440;
+    public const string FullRoundSecondsKey = "WEBSITE_MONITOR_FULL_ROUND_SECONDS";
+    public const string RetrySecondsKey = "WEBSITE_MONITOR_RETRY_SECONDS";
+    public const int MaxIntervalSeconds = 86400;
     private static readonly TimeSpan DelayBetweenHostChecks = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan HostBackoffDelay = TimeSpan.FromSeconds(8);
 
     public static bool IsIntervalKey(string? key) =>
-        string.Equals(key, FullRoundMinutesKey, StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(key, RetryMinutesKey, StringComparison.OrdinalIgnoreCase);
+        string.Equals(key, FullRoundSecondsKey, StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(key, RetrySecondsKey, StringComparison.OrdinalIgnoreCase);
 
-    public static bool TryParseInterval(string? value, out int minutes) =>
-        int.TryParse(value, out minutes) && minutes is >= 1 and <= MaxIntervalMinutes;
+    public static bool TryParseInterval(string? value, out int seconds) =>
+        int.TryParse(value, out seconds) && seconds is >= 1 and <= MaxIntervalSeconds;
 
     public static async Task<(TimeSpan FullRound, TimeSpan Retry)> LoadIntervalsAsync(AppDbContext db, CancellationToken ct)
     {
         var settings = await db.SystemConfigs.AsNoTracking()
-            .Where(config => config.ConfigKey == FullRoundMinutesKey || config.ConfigKey == RetryMinutesKey)
+            .Where(config => config.ConfigKey == FullRoundSecondsKey || config.ConfigKey == RetrySecondsKey)
             .ToDictionaryAsync(config => config.ConfigKey!, config => config.ConfigValue, StringComparer.OrdinalIgnoreCase, ct);
-        int MinutesFor(string key, int fallback) =>
-            TryParseInterval(settings.GetValueOrDefault(key), out var minutes) ? minutes : fallback;
-        return (TimeSpan.FromMinutes(MinutesFor(FullRoundMinutesKey, 5)),
-            TimeSpan.FromMinutes(MinutesFor(RetryMinutesKey, 1)));
+        int SecondsFor(string key, int fallback) =>
+            TryParseInterval(settings.GetValueOrDefault(key), out var seconds) ? seconds : fallback;
+        return (TimeSpan.FromSeconds(SecondsFor(FullRoundSecondsKey, 300)),
+            TimeSpan.FromSeconds(SecondsFor(RetrySecondsKey, 60)));
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)

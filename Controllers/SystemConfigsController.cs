@@ -33,7 +33,9 @@ namespace ProjectTracking.Controllers
             {
                 Items = configs
                     .Where(x => !string.IsNullOrWhiteSpace(x.ConfigKey)
-                        && !x.ConfigKey.Trim().StartsWith("LINE_NOTIFICATION_", StringComparison.OrdinalIgnoreCase))
+                        && !x.ConfigKey.Trim().StartsWith("LINE_NOTIFICATION_", StringComparison.OrdinalIgnoreCase)
+                        && !string.Equals(x.ConfigKey.Trim(), "WEBSITE_MONITOR_FULL_ROUND_MINUTES", StringComparison.OrdinalIgnoreCase)
+                        && !string.Equals(x.ConfigKey.Trim(), "WEBSITE_MONITOR_RETRY_MINUTES", StringComparison.OrdinalIgnoreCase))
                     .Select(x => new SystemConfigItemViewModel
                     {
                         ConfigKey = x.ConfigKey!.Trim(),
@@ -86,7 +88,7 @@ namespace ProjectTracking.Controllers
             if (postedItems.Any(item => SecurityUptimeWorker.IsIntervalKey(item.ConfigKey) &&
                 !SecurityUptimeWorker.TryParseInterval(item.ConfigValue, out _)))
             {
-                TempData["Error"] = $"กรุณาระบุรอบตรวจ Website Monitor เป็นเลขจำนวนเต็มตั้งแต่ 1 ถึง {SecurityUptimeWorker.MaxIntervalMinutes} นาที";
+                TempData["Error"] = $"กรุณาระบุรอบตรวจ Website Monitor เป็นเลขจำนวนเต็มตั้งแต่ 1 ถึง {SecurityUptimeWorker.MaxIntervalSeconds} วินาที";
                 return RedirectToAction(nameof(Index));
             }
 

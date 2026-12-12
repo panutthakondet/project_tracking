@@ -96,8 +96,8 @@
             "WEB_NOTIFICATION_ENABLED" => "การแจ้งเตือนบนเว็บและ Push",
             "MEETING_NOTIFICATION_RUN_AT" => "เวลาส่งแจ้งเตือนประชุม",
             MeetingNotificationService.LeadDaysConfigKey => "จำนวนวันแจ้งเตือนประชุมล่วงหน้า",
-            SecurityUptimeWorker.FullRoundMinutesKey => "พักหลังตรวจครบทุก URL (นาที)",
-            SecurityUptimeWorker.RetryMinutesKey => "ตรวจซ้ำเฉพาะ URL ที่มีปัญหา (นาที)",
+            SecurityUptimeWorker.FullRoundSecondsKey => "พักหลังตรวจครบทุก URL (วินาที)",
+            SecurityUptimeWorker.RetrySecondsKey => "ตรวจซ้ำเฉพาะ URL ที่มีปัญหา (วินาที)",
             MeetingReminderBackgroundService.LastAutoRunDateConfigKey => "วันที่รันแจ้งเตือนประชุมล่าสุด",
             "OVERDUE_NOTIFICATION_RISK_DAYS" => "จำนวนวันก่อนครบกำหนดที่ถือว่าเสี่ยงล่าช้า",
             "OVERDUE_NOTIFICATION_RUN_AT" => "เวลาส่งแจ้งเตือนงานล่าช้า",
@@ -1138,7 +1138,7 @@
                                                            name="Items[@index].ConfigValue"
                                                            type="@(isNumeric ? "number" : "text")"
                                                            min="@(isNumeric ? (isMonitorInterval ? 1 : 0) : (int?)null)"
-                                                           max="@(isNumeric ? (isMonitorInterval ? SecurityUptimeWorker.MaxIntervalMinutes : MeetingNotificationService.MaxLeadDays) : (int?)null)"
+                                                           max="@(isNumeric ? (isMonitorInterval ? SecurityUptimeWorker.MaxIntervalSeconds : MeetingNotificationService.MaxLeadDays) : (int?)null)"
                                                            step="@(isNumeric ? 1 : (int?)null)"
                                                            required="@isNumeric"
                                                            value="@item.ConfigValue"
