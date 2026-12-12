@@ -5,18 +5,31 @@
         const list = activeChecks.querySelector("[data-active-list]");
         const progress = activeChecks.querySelector("[data-active-progress]");
         const placeholder = progress.textContent;
+        let countdown = null;
         const retryStatuses = {
             Unknown: { label: "ยังยืนยันไม่ได้", tone: "secondary" },
             Down: { label: "ใช้งานไม่ได้", tone: "danger" },
             Slow: { label: "ตอบช้า", tone: "warning" }
         };
 
+        function showWaitingMessage() {
+            if (!countdown) return;
+            if (document.querySelector('[data-monitor-enabled="false"]')) {
+                message.textContent = "ปิดการตรวจทั้งหมดอยู่";
+                return;
+            }
+            const remaining = Math.max(0, Math.ceil((countdown.endsAt - performance.now()) / 1000));
+            message.textContent = remaining > 0
+                ? `กำลังรอรอบตรวจ · ${countdown.total} / ${remaining} วินาที`
+                : "กำลังเข้าคิวตรวจ";
+        }
+
         async function refreshActiveChecks() {
             if (!document.hidden) {
                 try {
                     const response = await fetch(activeChecks.dataset.activeUrl, { cache: "no-store" });
                     if (!response.ok || response.redirected) throw new Error();
-                    const { total, checked, checks } = await response.json();
+                    const { total, checked, checks, waitSeconds, remainingSeconds } = await response.json();
                     progress.textContent = `จำนวนเว็บไซต์ (${total}) / ตรวจสอบแล้ว (${checked})`;
                     list.replaceChildren(...checks.map(check => {
                         const item = document.createElement("li");
@@ -32,9 +45,14 @@
                     }));
                     list.hidden = checks.length === 0;
                     message.hidden = checks.length > 0;
+                    countdown = checks.length === 0 && Number.isFinite(waitSeconds) && Number.isFinite(remainingSeconds)
+                        ? { total: waitSeconds, endsAt: performance.now() + remainingSeconds * 1000 }
+                        : null;
                     message.textContent = document.querySelector('[data-monitor-enabled="false"]')
                         ? "ปิดการตรวจทั้งหมดอยู่" : "กำลังรอรอบตรวจ";
+                    showWaitingMessage();
                 } catch {
+                    countdown = null;
                     list.hidden = true;
                     progress.textContent = placeholder;
                     message.hidden = false;
@@ -45,6 +63,7 @@
         }
 
         refreshActiveChecks();
+        setInterval(showWaitingMessage, 1000);
     }
 
     const panel = document.getElementById("monitor-status");

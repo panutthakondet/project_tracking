@@ -9,21 +9,28 @@ namespace ProjectTracking.Services.Security;
 public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<SecurityUptimeWorker> logger) : BackgroundService
 {
     public sealed record ActiveCheck(string Host, string Url, string CoopName, string? RetryStatus);
-    public sealed record ActiveCheckStatus(int Total, int Checked, ActiveCheck[] Checks);
+    public sealed record ActiveCheckStatus(int Total, int Checked, ActiveCheck[] Checks, int? WaitSeconds, int? RemainingSeconds);
     private sealed record ScheduledSite(SecurityMonitorSite Site, string CoopName);
     private sealed record HostSchedule(DateTime? LastFullRoundCompletedAt, DateTime AvailableAt);
+    private sealed record CheckDeadline(DateTime At, TimeSpan Interval);
 
     private readonly ConcurrentDictionary<int, ActiveCheck> activeChecks = new();
     private readonly ConcurrentDictionary<int, byte> checkedInFullRound = new();
+    private readonly ConcurrentDictionary<string, CheckDeadline> hostWaits = new(StringComparer.OrdinalIgnoreCase);
+    private CheckDeadline? nextScheduledCheck;
     private int[] monitoredSiteIds = [];
 
     public ActiveCheckStatus GetActiveChecks()
     {
         var siteIds = Volatile.Read(ref monitoredSiteIds);
+        var next = hostWaits.Values.Append(Volatile.Read(ref nextScheduledCheck))
+            .OfType<CheckDeadline>().MinBy(deadline => deadline.At);
         return new ActiveCheckStatus(
             siteIds.Length,
             siteIds.Count(checkedInFullRound.ContainsKey),
-            activeChecks.Values.OrderBy(check => check.Host, StringComparer.OrdinalIgnoreCase).ToArray());
+            activeChecks.Values.OrderBy(check => check.Host, StringComparer.OrdinalIgnoreCase).ToArray(),
+            next is null ? null : (int)Math.Ceiling(next.Interval.TotalSeconds),
+            next is null ? null : (int)Math.Ceiling(Math.Max(0, (next.At - DateTime.UtcNow).TotalSeconds)));
     }
 
     private const int AlertThreshold = 3;
@@ -70,13 +77,18 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
                     var activeHosts = hostRounds.Where(host => !host.Value.IsCompleted)
                         .Select(host => host.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
                     var availableSlots = MaxConcurrentHosts - activeHosts.Count;
-                    if (availableSlots <= 0) continue;
+                    if (availableSlots <= 0)
+                    {
+                        Volatile.Write(ref nextScheduledCheck, null);
+                        continue;
+                    }
 
                     using var scope = scopes.CreateScope();
                     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
                     if (!await IsMonitoringEnabledAsync(db, stoppingToken))
                     {
                         Volatile.Write(ref monitoredSiteIds, []);
+                        Volatile.Write(ref nextScheduledCheck, null);
                         continue;
                     }
                     var sites = await db.SecurityMonitorSites.AsNoTracking()
@@ -95,11 +107,13 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
 
                     var (fullRoundInterval, retryInterval) = await LoadIntervalsAsync(db, stoppingToken);
                     var now = DateTime.UtcNow;
-                    var ready = hostGroups
+                    var idleHosts = hostGroups
                         .Where(host => !activeHosts.Contains(host.Key))
                         .Select(host => (host.Key, Sites: host.Value, Round: hostRounds.GetValueOrDefault(host.Key)))
-                        .Where(host => host.Round == null ||
-                            (host.Round.IsCompletedSuccessfully && host.Round.Result.AvailableAt <= now))
+                        .Where(host => host.Round == null || host.Round.IsCompletedSuccessfully)
+                        .ToArray();
+                    var ready = idleHosts
+                        .Where(host => host.Round == null || host.Round.Result.AvailableAt <= now)
                         .Select(host =>
                         {
                             var lastFullRound = host.Round?.Result.LastFullRoundCompletedAt;
@@ -117,7 +131,24 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
                         .ToArray();
 
                     foreach (var host in ready)
-                        hostRounds[host.Key] = CheckHostAsync(host.Sites, host.FullRound, host.LastFullRound, retryInterval, stoppingToken);
+                        hostRounds[host.Key] = CheckHostAsync(host.Key, host.Sites, host.FullRound, host.LastFullRound, retryInterval, stoppingToken);
+
+                    var startedHosts = ready.Select(host => host.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    var next = idleHosts.Where(host => !startedHosts.Contains(host.Key))
+                        .Select(host =>
+                        {
+                            var schedule = host.Round?.Result;
+                            var fullDue = schedule?.LastFullRoundCompletedAt + fullRoundInterval ?? now;
+                            var retryDue = host.Sites.Where(item => NeedsRetry(item.Site))
+                                .Select(item => (DateTime?)NextAllowedCheck(item.Site, retryInterval)).Min();
+                            var due = retryDue is DateTime retryAt && retryAt < fullDue
+                                ? new CheckDeadline(retryAt, retryInterval)
+                                : new CheckDeadline(fullDue, fullRoundInterval);
+                            return schedule != null && schedule.AvailableAt > due.At
+                                ? new CheckDeadline(schedule.AvailableAt, retryInterval)
+                                : due;
+                        }).MinBy(deadline => deadline.At);
+                    Volatile.Write(ref nextScheduledCheck, next);
                 }
                 catch (MySqlException ex) when (ex.Number == 1146)
                 {
@@ -136,7 +167,7 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
     }
 
     private async Task<HostSchedule> CheckHostAsync(
-        ScheduledSite[] sites, bool fullRound, DateTime? lastFullRound, TimeSpan retryInterval, CancellationToken ct)
+        string hostKey, ScheduledSite[] sites, bool fullRound, DateTime? lastFullRound, TimeSpan retryInterval, CancellationToken ct)
     {
         var connectionFailures = 0;
         if (fullRound)
@@ -165,7 +196,7 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
                     var nextCheck = queue.Where(candidate => pending.Contains(candidate.Site.Id) || NeedsRetry(candidate.Site))
                         .Min(candidate => NextAllowedCheck(candidate.Site, retryInterval));
                     var wait = nextCheck - now;
-                    if (wait > TimeSpan.Zero) await Task.Delay(wait, ct);
+                    if (wait > TimeSpan.Zero) await WaitForHostAsync(hostKey, wait, retryInterval, ct);
                     continue;
                 }
 
@@ -178,8 +209,11 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
                 if (fullRound && countsTowardsRound && saved) checkedInFullRound.TryAdd(item.Site.Id, 0);
                 if (!fullRound || !saved) queue.Remove(item);
 
-                await Task.Delay(connectionFailures >= HostBackoffThreshold
-                    ? HostBackoffDelay : DelayBetweenHostChecks, ct);
+                var spacing = connectionFailures >= HostBackoffThreshold ? HostBackoffDelay : DelayBetweenHostChecks;
+                if (pending.Count > 0)
+                    await WaitForHostAsync(hostKey, spacing, spacing, ct);
+                else
+                    await Task.Delay(spacing, ct);
             }
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
@@ -190,6 +224,13 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
 
         var completedAt = DateTime.UtcNow;
         return new HostSchedule(fullRound ? completedAt : lastFullRound, completedAt);
+    }
+
+    private async Task WaitForHostAsync(string hostKey, TimeSpan delay, TimeSpan interval, CancellationToken ct)
+    {
+        hostWaits[hostKey] = new CheckDeadline(DateTime.UtcNow + delay, interval);
+        try { await Task.Delay(delay, ct); }
+        finally { hostWaits.TryRemove(hostKey, out _); }
     }
 
     private static bool NeedsRetry(SecurityMonitorSite site) => site.Status is "Unknown" or "Down" or "Slow";
