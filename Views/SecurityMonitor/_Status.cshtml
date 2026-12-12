@@ -34,13 +34,13 @@
         {
             <form asp-action="SetMonitoring" method="post">
                 <input type="hidden" name="enabled" value="@(!monitorEnabled ? "true" : "false")" />
-                <button type="submit" class="monitor-badge monitor-toggle monitor-tone-@monitoringTone"
+                <button type="submit" class="monitor-status-text monitor-toggle monitor-tone-@monitoringTone"
                         title="@monitoringAction" aria-label="@($"{monitoringLabel} · {monitoringAction}")">@monitoringLabel</button>
             </form>
         }
         else
         {
-            <span class="monitor-badge monitor-tone-@monitoringTone">@monitoringLabel</span>
+            <span class="monitor-status-text monitor-tone-@monitoringTone">@monitoringLabel</span>
         }
     </div>
     <div id="monitor-host-tabs" class="monitor-host-tabs" role="group" aria-label="เลือก Host" hidden></div>

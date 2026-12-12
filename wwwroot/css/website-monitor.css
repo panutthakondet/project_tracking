@@ -154,8 +154,8 @@
 .monitor-panel-heading { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; padding:.85rem 1rem; }
 .monitor-panel-heading h2 { margin:0; font-size:16px; }
 .monitor-panel-heading form { margin:0; }
-.monitor-toggle { color:var(--monitor-text); cursor:pointer; }
-.monitor-toggle:hover { border-color:var(--monitor-tone); }
+.monitor-toggle { padding:0; border:0; background:none; cursor:pointer; }
+.monitor-toggle:hover { text-decoration:underline; }
 .monitor-toggle:focus-visible { outline:2px solid var(--monitor-tone); outline-offset:2px; }
 .monitor-empty { margin:0; padding:1rem; color:var(--monitor-muted); }
 .monitor-table { width:100%; min-width:48rem; border-collapse:collapse; }
