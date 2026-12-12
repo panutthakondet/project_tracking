@@ -99,13 +99,13 @@
                             @if (site != null)
                             {
                                 <span class="monitor-detail">
-                                    ตรวจ URL: <span class="monitor-badge monitor-tone-@(site.MonitoringEnabled ? "success" : "danger")">@(site.MonitoringEnabled ? "เปิด" : "ปิด")</span>
+                                    ตรวจ URL: <span class="monitor-status-text monitor-tone-@(site.MonitoringEnabled ? "success" : "danger")">@(site.MonitoringEnabled ? "เปิด" : "ปิด")</span>
                                 </span>
                             }
                         </th>
                         <td role="cell">
                             <span class="monitor-compact-label" aria-hidden="true">สถานะ</span>
-                            <span class="monitor-badge monitor-tone-@summary.Item3">@(site == null ? "ยังไม่ได้ตั้งค่า" : summary.Item2)</span>
+                            <span class="monitor-status-text monitor-tone-@summary.Item3">@(site == null ? "ยังไม่ได้ตั้งค่า" : summary.Item2)</span>
                             @if (status != "Paused" && site?.CheckedAtUtc is DateTime lastCheck && now - lastCheck > (status == "Up" ? fullRoundStaleAfter : retryStaleAfter))
                             {
                                 <span class="monitor-detail">ผลตรวจเดิม · รอตรวจใหม่</span>
