@@ -4,10 +4,10 @@
         const message = activeChecks.querySelector("[data-active-message]");
         const list = activeChecks.querySelector("[data-active-list]");
         const progress = activeChecks.querySelector("[data-active-progress]");
-        const retryLabels = {
-            Unknown: "ยังยืนยันไม่ได้",
-            Down: "ใช้งานไม่ได้",
-            Slow: "ตอบช้า"
+        const retryStatuses = {
+            Unknown: { label: "ยังยืนยันไม่ได้", tone: "secondary" },
+            Down: { label: "ใช้งานไม่ได้", tone: "danger" },
+            Slow: { label: "ตอบช้า", tone: "warning" }
         };
 
         async function refreshActiveChecks() {
@@ -24,9 +24,9 @@
                         name.textContent = check.coopName;
                         const mode = document.createElement("span");
                         mode.className = "monitor-active-mode";
-                        mode.textContent = check.retryStatus
-                            ? `ตรวจซ้ำ · ${retryLabels[check.retryStatus] ?? check.retryStatus}`
-                            : "ตรวจตามรอบ";
+                        const retry = retryStatuses[check.retryStatus];
+                        if (retry) mode.classList.add("monitor-badge", `monitor-tone-${retry.tone}`);
+                        mode.textContent = retry ? `ตรวจซ้ำ · ${retry.label}` : "ตรวจตามรอบ";
                         item.append(mode, name, ` · ${check.host} · ${check.url}`);
                         return item;
                     }));
