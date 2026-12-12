@@ -56,8 +56,6 @@
                         <th scope="col" class="monitor-order text-center text-nowrap">ลำดับ</th>
                         <th scope="col" class="monitor-coop-heading">สหกรณ์ / Web Info</th>
                         <th scope="col">สถานะ</th>
-                        <th scope="col">เวลาตอบกลับ</th>
-                        <th scope="col">ตรวจล่าสุด</th>
                         <th scope="col">ประวัติล่มล่าสุด</th>
                         <th scope="col">จัดการ</th>
                     </tr>
@@ -114,21 +112,21 @@
                             {
                                 <span class="monitor-detail">ล่มมาแล้ว @((int)(now - downSince).TotalMinutes) นาที</span>
                             }
-                        </td>
-                        <td role="cell" class="monitor-number">
-                            <span class="monitor-compact-label" aria-hidden="true">เวลาตอบกลับ</span>
-                            @(site?.ResponseMilliseconds is int ms ? $"{ms:N0} ms" : "—")
-                        </td>
-                        <td role="cell" class="monitor-checked">
-                            <span class="monitor-compact-label" aria-hidden="true">ตรวจล่าสุด</span>
-                            @if (site?.CheckedAtUtc is DateTime checkedAt)
+                            <span class="monitor-detail">เวลาตอบกลับ : @(site?.ResponseMilliseconds is int ms ? $"{ms:N0} ms" : "—")</span>
+                            <span class="monitor-detail">
+                                ตรวจล่าสุด :
+                                @if (site?.CheckedAtUtc is DateTime checkedAt)
+                                {
+                                    <time datetime="@checkedAt.ToString("yyyy-MM-ddTHH:mm:ss'Z'")">@checkedAt.AddHours(7).ToString("dd/MM HH:mm:ss")</time>
+                                }
+                                else
+                                {
+                                    <text>—</text>
+                                }
+                            </span>
+                            @if (!string.IsNullOrWhiteSpace(site?.Detail))
                             {
-                                <time datetime="@checkedAt.ToString("yyyy-MM-ddTHH:mm:ss'Z'")">@checkedAt.AddHours(7).ToString("dd/MM HH:mm:ss")</time>
                                 <span class="monitor-detail">@site.Detail</span>
-                            }
-                            else
-                            {
-                                <span>—</span>
                             }
                         </td>
                         <td role="cell" class="monitor-http-error">
