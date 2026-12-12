@@ -1,5 +1,6 @@
 @using Microsoft.AspNetCore.Http
 @using ProjectTracking.Services
+@using ProjectTracking.Services.Security
 @model ProjectTracking.ViewModels.SystemConfigPageViewModel
 @{
     ViewData["Title"] = "ตั้งค่าระบบ";
@@ -95,6 +96,8 @@
             "WEB_NOTIFICATION_ENABLED" => "การแจ้งเตือนบนเว็บและ Push",
             "MEETING_NOTIFICATION_RUN_AT" => "เวลาส่งแจ้งเตือนประชุม",
             MeetingNotificationService.LeadDaysConfigKey => "จำนวนวันแจ้งเตือนประชุมล่วงหน้า",
+            SecurityUptimeWorker.FullRoundMinutesKey => "พักหลังตรวจครบทุก URL (นาที)",
+            SecurityUptimeWorker.RetryMinutesKey => "ตรวจซ้ำเฉพาะ URL ที่มีปัญหา (นาที)",
             MeetingReminderBackgroundService.LastAutoRunDateConfigKey => "วันที่รันแจ้งเตือนประชุมล่าสุด",
             "OVERDUE_NOTIFICATION_RISK_DAYS" => "จำนวนวันก่อนครบกำหนดที่ถือว่าเสี่ยงล่าช้า",
             "OVERDUE_NOTIFICATION_RUN_AT" => "เวลาส่งแจ้งเตือนงานล่าช้า",
@@ -1090,6 +1093,8 @@
                                         var displayName = ConfigDisplayName(item.ConfigKey);
                                         var displayDescription = ConfigDisplayDescription(item.ConfigKey, item.Description);
                                         var isMeetingLeadDays = item.ConfigKey == MeetingNotificationService.LeadDaysConfigKey;
+                                        var isMonitorInterval = SecurityUptimeWorker.IsIntervalKey(item.ConfigKey);
+                                        var isNumeric = isMeetingLeadDays || isMonitorInterval;
                                         var isReadOnly = item.ConfigKey == MeetingReminderBackgroundService.LastAutoRunDateConfigKey;
                                         var isStatusSetting = bool.TryParse(item.ConfigValue, out bool isEnabled);
                                         <div class="system-config-row"
@@ -1131,11 +1136,11 @@
                                                     <input id="config_value_@index"
                                                            class="system-config-input"
                                                            name="Items[@index].ConfigValue"
-                                                           type="@(isMeetingLeadDays ? "number" : "text")"
-                                                           min="@(isMeetingLeadDays ? 0 : (int?)null)"
-                                                           max="@(isMeetingLeadDays ? MeetingNotificationService.MaxLeadDays : (int?)null)"
-                                                           step="@(isMeetingLeadDays ? 1 : (int?)null)"
-                                                           required="@isMeetingLeadDays"
+                                                           type="@(isNumeric ? "number" : "text")"
+                                                           min="@(isNumeric ? (isMonitorInterval ? 1 : 0) : (int?)null)"
+                                                           max="@(isNumeric ? (isMonitorInterval ? SecurityUptimeWorker.MaxIntervalMinutes : MeetingNotificationService.MaxLeadDays) : (int?)null)"
+                                                           step="@(isNumeric ? 1 : (int?)null)"
+                                                           required="@isNumeric"
                                                            value="@item.ConfigValue"
                                                            autocomplete="off" />
                                                 }

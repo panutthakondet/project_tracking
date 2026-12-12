@@ -2059,6 +2059,8 @@ static async Task EnsureSystemConfigTableAsync(IServiceProvider services)
               ('WEB_NOTIFICATION_ENABLED', 'true', 'เปิดการแจ้งเตือนบนเว็บและเข้าคิว Push สำหรับรายการใหม่', NOW()),
               ('MEETING_NOTIFICATION_RUN_AT', '06:00', 'Meeting Auto - เวลาส่งแจ้งเตือนประชุมอัตโนมัติ เวลาไทย', NOW()),
               ('MEETING_NOTIFICATION_LEAD_DAYS', '3', 'Meeting Auto - จำนวนวันแจ้งเตือนประชุมล่วงหน้า', NOW()),
+              ('WEBSITE_MONITOR_FULL_ROUND_MINUTES', '5', 'ระยะพักหลังตรวจครบทุก URL ใน Host (นาที)', NOW()),
+              ('WEBSITE_MONITOR_RETRY_MINUTES', '1', 'ระยะห่างระหว่างการตรวจซ้ำ URL ที่มีปัญหา (นาที)', NOW()),
               ('ATTENDANCE_WORK_START_TIME', '09:00', 'Attendance - เวลาเริ่มงานปกติ', NOW()),
               ('ATTENDANCE_LATE_GRACE_MINUTES', '0', 'Attendance - นาทีผ่อนผันก่อนนับว่ามาสาย (0 = ไม่เกินเวลาเริ่มงาน)', NOW()),
               ('ATTENDANCE_TARGET_PERCENT', '95', 'Attendance - เป้าหมายอัตราเข้างานรายเดือน (เปอร์เซ็นต์)', NOW()),

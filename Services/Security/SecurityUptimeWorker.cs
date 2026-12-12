@@ -10,7 +10,7 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
 {
     public sealed record ActiveCheck(string Host, string Url, string CoopName);
     private sealed record ScheduledSite(SecurityMonitorSite Site, string CoopName);
-    private sealed record HostSchedule(DateTime FullRoundDue, DateTime AvailableAt);
+    private sealed record HostSchedule(DateTime? LastFullRoundCompletedAt, DateTime AvailableAt);
 
     private readonly ConcurrentDictionary<int, ActiveCheck> activeChecks = new();
 
@@ -20,10 +20,29 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
     private const int AlertThreshold = 3;
     private const int MaxConcurrentHosts = 6;
     private const int HostBackoffThreshold = 2;
-    private static readonly TimeSpan FullRoundInterval = TimeSpan.FromMinutes(5);
-    private static readonly TimeSpan RetryInterval = TimeSpan.FromMinutes(1);
+    public const string FullRoundMinutesKey = "WEBSITE_MONITOR_FULL_ROUND_MINUTES";
+    public const string RetryMinutesKey = "WEBSITE_MONITOR_RETRY_MINUTES";
+    public const int MaxIntervalMinutes = 1440;
     private static readonly TimeSpan DelayBetweenHostChecks = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan HostBackoffDelay = TimeSpan.FromSeconds(8);
+
+    public static bool IsIntervalKey(string? key) =>
+        string.Equals(key, FullRoundMinutesKey, StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(key, RetryMinutesKey, StringComparison.OrdinalIgnoreCase);
+
+    public static bool TryParseInterval(string? value, out int minutes) =>
+        int.TryParse(value, out minutes) && minutes is >= 1 and <= MaxIntervalMinutes;
+
+    public static async Task<(TimeSpan FullRound, TimeSpan Retry)> LoadIntervalsAsync(AppDbContext db, CancellationToken ct)
+    {
+        var settings = await db.SystemConfigs.AsNoTracking()
+            .Where(config => config.ConfigKey == FullRoundMinutesKey || config.ConfigKey == RetryMinutesKey)
+            .ToDictionaryAsync(config => config.ConfigKey!, config => config.ConfigValue, StringComparer.OrdinalIgnoreCase, ct);
+        int MinutesFor(string key, int fallback) =>
+            TryParseInterval(settings.GetValueOrDefault(key), out var minutes) ? minutes : fallback;
+        return (TimeSpan.FromMinutes(MinutesFor(FullRoundMinutesKey, 5)),
+            TimeSpan.FromMinutes(MinutesFor(RetryMinutesKey, 1)));
+    }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -51,19 +70,20 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
                         hostRounds.Remove(key);
 
                     var now = DateTime.UtcNow;
+                    var (fullRoundInterval, retryInterval) = await LoadIntervalsAsync(db, stoppingToken);
                     var ready = hostGroups
                         .Select(host => (host.Key, Sites: host.Value, Round: hostRounds.GetValueOrDefault(host.Key)))
                         .Where(host => host.Round == null ||
                             (host.Round.IsCompletedSuccessfully && host.Round.Result.AvailableAt <= now))
                         .Select(host =>
                         {
-                            var fullRoundDue = host.Round?.Result.FullRoundDue ?? DateTime.MinValue;
-                            var fullRound = fullRoundDue <= now;
+                            var lastFullRound = host.Round?.Result.LastFullRoundCompletedAt;
+                            var fullRound = lastFullRound == null || lastFullRound <= now - fullRoundInterval;
                             var candidates = fullRound ? host.Sites : host.Sites
                                 .Where(item => NeedsRetry(item.Site) &&
-                                    (item.Site.CheckedAtUtc == null || item.Site.CheckedAtUtc <= now - RetryInterval))
+                                    (item.Site.CheckedAtUtc == null || item.Site.CheckedAtUtc <= now - retryInterval))
                                 .ToArray();
-                            return (host.Key, Sites: candidates, FullRound: fullRound, FullRoundDue: fullRoundDue);
+                            return (host.Key, Sites: candidates, FullRound: fullRound, LastFullRound: lastFullRound);
                         })
                         .Where(host => host.Sites.Length > 0)
                         .OrderBy(host => host.Sites.Min(item => item.Site.CheckedAtUtc))
@@ -72,7 +92,7 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
                         .ToArray();
 
                     foreach (var host in ready)
-                        hostRounds[host.Key] = CheckHostAsync(host.Sites, host.FullRound, host.FullRoundDue, stoppingToken);
+                        hostRounds[host.Key] = CheckHostAsync(host.Sites, host.FullRound, host.LastFullRound, retryInterval, stoppingToken);
                 }
                 catch (MySqlException ex) when (ex.Number == 1146)
                 {
@@ -91,7 +111,7 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
     }
 
     private async Task<HostSchedule> CheckHostAsync(
-        ScheduledSite[] sites, bool fullRound, DateTime fullRoundDue, CancellationToken ct)
+        ScheduledSite[] sites, bool fullRound, DateTime? lastFullRound, TimeSpan retryInterval, CancellationToken ct)
     {
         var connectionFailures = 0;
         try
@@ -99,11 +119,6 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
             foreach (var item in sites.OrderBy(item => CheckPriority(item.Site))
                          .ThenBy(item => item.Site.CheckedAtUtc).ThenBy(item => item.Site.Id))
             {
-                if (NeedsRetry(item.Site) && item.Site.CheckedAtUtc is DateTime lastCheck)
-                {
-                    var remaining = lastCheck + RetryInterval - DateTime.UtcNow;
-                    if (remaining > TimeSpan.Zero) await Task.Delay(remaining, ct);
-                }
                 if (await CheckSiteAsync(item.Site, item.CoopName, ct))
                     connectionFailures++;
 
@@ -114,11 +129,11 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Website uptime host round failed");
-            return new HostSchedule(fullRoundDue, DateTime.UtcNow + RetryInterval);
+            return new HostSchedule(lastFullRound, DateTime.UtcNow + retryInterval);
         }
 
         var completedAt = DateTime.UtcNow;
-        return new HostSchedule(fullRound ? completedAt + FullRoundInterval : fullRoundDue, completedAt);
+        return new HostSchedule(fullRound ? completedAt : lastFullRound, completedAt);
     }
 
     private static bool NeedsRetry(SecurityMonitorSite site) => site.Status is "Unknown" or "Down" or "Slow";

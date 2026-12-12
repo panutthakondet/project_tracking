@@ -2,6 +2,8 @@
 @{
     var sites = Model.SelectMany(coop => coop.Sites).Where(site => site.Kind == SecurityMonitorSite.WebInfoKind && site.Url != null).ToList();
     var now = DateTime.UtcNow;
+    var fullRoundStaleAfter = (ViewData["MonitorFullRoundInterval"] as TimeSpan? ?? TimeSpan.FromMinutes(5)) + TimeSpan.FromMinutes(1);
+    var retryStaleAfter = (ViewData["MonitorRetryInterval"] as TimeSpan? ?? TimeSpan.FromMinutes(1)) + TimeSpan.FromMinutes(2);
     var rowNumber = 0;
     var latestOutages = ViewData["LatestOutages"] as IReadOnlyDictionary<int, SecurityMonitorOutage>;
     string Status(ProjectTracking.Models.SecurityMonitorSite site) =>
@@ -79,7 +81,7 @@
                         <td role="cell">
                             <span class="monitor-compact-label" aria-hidden="true">สถานะ</span>
                             <span class="monitor-badge monitor-tone-@summary.Item3">@(site == null ? "ยังไม่ได้ตั้งค่า" : summary.Item2)</span>
-                            @if (site?.CheckedAtUtc is DateTime lastCheck && now - lastCheck > TimeSpan.FromMinutes(status == "Up" ? 6 : 3))
+                            @if (site?.CheckedAtUtc is DateTime lastCheck && now - lastCheck > (status == "Up" ? fullRoundStaleAfter : retryStaleAfter))
                             {
                                 <span class="monitor-detail">ผลตรวจเดิม · รอตรวจใหม่</span>
                             }

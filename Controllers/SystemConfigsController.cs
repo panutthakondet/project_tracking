@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using ProjectTracking.Services.Security;
 using Microsoft.EntityFrameworkCore;
 using ProjectTracking.Data;
 using ProjectTracking.Middleware;
@@ -79,6 +80,13 @@ namespace ProjectTracking.Controllers
             if (meetingLeadDays != null && !MeetingNotificationService.TryParseLeadDays(meetingLeadDays.ConfigValue, out _))
             {
                 TempData["Error"] = $"กรุณาระบุจำนวนวันแจ้งเตือนประชุมล่วงหน้าเป็นเลขจำนวนเต็มตั้งแต่ 0 ถึง {MeetingNotificationService.MaxLeadDays}";
+                return RedirectToAction(nameof(Index));
+            }
+
+            if (postedItems.Any(item => SecurityUptimeWorker.IsIntervalKey(item.ConfigKey) &&
+                !SecurityUptimeWorker.TryParseInterval(item.ConfigValue, out _)))
+            {
+                TempData["Error"] = $"กรุณาระบุรอบตรวจ Website Monitor เป็นเลขจำนวนเต็มตั้งแต่ 1 ถึง {SecurityUptimeWorker.MaxIntervalMinutes} นาที";
                 return RedirectToAction(nameof(Index));
             }
 
@@ -863,6 +871,8 @@ namespace ProjectTracking.Controllers
                 return "การแจ้งเตือน Telegram";
             if (key.StartsWith("MEETING_NOTIFICATION_", StringComparison.Ordinal))
                 return "แจ้งเตือนประชุมอัตโนมัติ";
+            if (SecurityUptimeWorker.IsIntervalKey(key))
+                return "Website Monitor";
             if (key.StartsWith("OVERDUE_NOTIFICATION_", StringComparison.Ordinal))
                 return "แจ้งเตือนงานล่าช้าอัตโนมัติ";
             if (key.StartsWith("WFH_", StringComparison.Ordinal)
@@ -882,6 +892,7 @@ namespace ProjectTracking.Controllers
                 "การแจ้งเตือนอีเมล" => 35,
                 "การแจ้งเตือน Telegram" => 40,
                 "การลงเวลา" => 50,
+                "Website Monitor" => 60,
                 "ค่าระบบทั่วไป" => 90,
                 _ => 999
             };

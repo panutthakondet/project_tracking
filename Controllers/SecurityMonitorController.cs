@@ -44,6 +44,9 @@ public sealed class SecurityMonitorController(AppDbContext db) : BaseController
 
     private async Task<List<SecurityMonitorCoop>> LoadMonitorAsync(CancellationToken ct)
     {
+        var (fullRound, retry) = await SecurityUptimeWorker.LoadIntervalsAsync(db, ct);
+        ViewData["MonitorFullRoundInterval"] = fullRound;
+        ViewData["MonitorRetryInterval"] = retry;
         var coops = await db.SecurityMonitorCoops.AsNoTracking().Include(coop => coop.Sites)
             .OrderBy(coop => coop.Name).ToListAsync(ct);
         var siteIds = coops.SelectMany(coop => coop.Sites)
