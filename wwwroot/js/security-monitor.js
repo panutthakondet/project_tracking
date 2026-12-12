@@ -73,7 +73,7 @@
             const buttons = [[null, "ทั้งหมด"], ...entries].map(([key, label]) => {
                 const button = document.createElement("button");
                 button.type = "button";
-                button.className = "btn btn-sm";
+                button.className = "monitor-host-tab";
                 button.textContent = label;
                 button.setAttribute("aria-controls", panel.id);
                 button.setAttribute("aria-pressed", String(key === selectedHost));
