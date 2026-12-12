@@ -86,6 +86,7 @@
 .monitor-active-checks h2 { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; margin:0 0 .35rem; font-size:1rem; }
 .monitor-check-progress { color:var(--monitor-muted); font-size:.8rem; font-weight:500; font-variant-numeric:tabular-nums; }
 .monitor-active-checks h2 .spinner-border { flex:none; color:var(--monitor-accent); }
+.monitor-active-results { block-size:4.5rem; overflow:auto; scrollbar-gutter:stable; }
 .monitor-active-checks ul { padding-inline-start:1.25rem; overflow-wrap:anywhere; }
 .monitor-active-checks li + li { margin-top:.2rem; }
 .monitor-active-mode {
@@ -206,6 +207,7 @@
 }
 
 @container website-monitor (max-width: 34rem) {
+    .monitor-check-progress { flex-basis:100%; }
     .monitor-filters { grid-template-columns:minmax(0, 1fr); }
     .monitor-metrics { grid-template-columns:repeat(2, minmax(0, 1fr)); }
     .monitor-metric { padding:.6rem; }

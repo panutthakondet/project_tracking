@@ -4,6 +4,7 @@
         const message = activeChecks.querySelector("[data-active-message]");
         const list = activeChecks.querySelector("[data-active-list]");
         const progress = activeChecks.querySelector("[data-active-progress]");
+        const placeholder = progress.textContent;
         const retryStatuses = {
             Unknown: { label: "ยังยืนยันไม่ได้", tone: "secondary" },
             Down: { label: "ใช้งานไม่ได้", tone: "danger" },
@@ -17,7 +18,6 @@
                     if (!response.ok || response.redirected) throw new Error();
                     const { total, checked, checks } = await response.json();
                     progress.textContent = `จำนวนเว็บไซต์ (${total}) / ตรวจสอบแล้ว (${checked})`;
-                    progress.hidden = false;
                     list.replaceChildren(...checks.map(check => {
                         const item = document.createElement("li");
                         const name = document.createElement("strong");
@@ -36,7 +36,7 @@
                         ? "ปิดการตรวจทั้งหมดอยู่" : "กำลังรอรอบตรวจ";
                 } catch {
                     list.hidden = true;
-                    progress.hidden = true;
+                    progress.textContent = placeholder;
                     message.hidden = false;
                     message.textContent = "โหลดสถานะการตรวจไม่ได้";
                 }
