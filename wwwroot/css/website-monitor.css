@@ -167,7 +167,6 @@
 .monitor-table thead,
 .monitor-history-table thead { font-size:13px; }
 .monitor-table .monitor-coop-heading { width:34%; }
-.monitor-coop-status { margin-block:.15rem; }
 .monitor-table .monitor-order { width:4.5rem; font-variant-numeric:tabular-nums; }
 .monitor-detail { display:block; font-weight:400; color:var(--monitor-muted); font-size:12px; }
 .monitor-detail.monitor-web-link { color:#1764ad; }
@@ -209,7 +208,6 @@
     .monitor-table tbody th,
     .monitor-table .monitor-manage { grid-column:1 / -1; width:auto; }
     .monitor-table tbody th { overflow-wrap:anywhere; border-bottom:1px solid var(--monitor-border); }
-    .monitor-table .monitor-http-error { grid-column:1 / -1; }
     .monitor-table .monitor-http-error time { white-space:normal; }
     .monitor-table .monitor-manage:has(a, button) { border-top:1px solid var(--monitor-border); }
     .monitor-table .monitor-manage:not(:has(a, button)) { display:none; }

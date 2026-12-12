@@ -55,6 +55,7 @@
                     <tr>
                         <th scope="col" class="monitor-order text-center text-nowrap">ลำดับ</th>
                         <th scope="col" class="monitor-coop-heading">สหกรณ์ / Web Info</th>
+                        <th scope="col">สถานะ</th>
                         <th scope="col">เวลาตอบกลับ</th>
                         <th scope="col">ตรวจล่าสุด</th>
                         <th scope="col">ประวัติล่มล่าสุด</th>
@@ -79,17 +80,6 @@
                         <th scope="row" role="rowheader">
                             <span class="monitor-compact-order">#<span data-monitor-order>@rowNumber</span></span>
                             @coop.Name
-                            <div class="monitor-coop-status">
-                                <span class="monitor-status-text monitor-tone-@summary.Item3">@(site == null ? "ยังไม่ได้ตั้งค่า" : summary.Item2)</span>
-                                @if (status != "Paused" && site?.CheckedAtUtc is DateTime lastCheck && now - lastCheck > (status == "Up" ? fullRoundStaleAfter : retryStaleAfter))
-                                {
-                                    <span class="monitor-detail">ผลตรวจเดิม · รอตรวจใหม่</span>
-                                }
-                                @if (status == "Down" && site?.DownSinceUtc is DateTime downSince)
-                                {
-                                    <span class="monitor-detail">ล่มมาแล้ว @((int)(now - downSince).TotalMinutes) นาที</span>
-                                }
-                            </div>
                             @if (site != null)
                             {
                                 if (ProjectTracking.Services.Security.SecurityUptimeProbe.TryGetUrl(site.Url, out var webUrl))
@@ -113,6 +103,18 @@
                                 </span>
                             }
                         </th>
+                        <td role="cell">
+                            <span class="monitor-compact-label" aria-hidden="true">สถานะ</span>
+                            <span class="monitor-status-text monitor-tone-@summary.Item3">@(site == null ? "ยังไม่ได้ตั้งค่า" : summary.Item2)</span>
+                            @if (status != "Paused" && site?.CheckedAtUtc is DateTime lastCheck && now - lastCheck > (status == "Up" ? fullRoundStaleAfter : retryStaleAfter))
+                            {
+                                <span class="monitor-detail">ผลตรวจเดิม · รอตรวจใหม่</span>
+                            }
+                            @if (status == "Down" && site?.DownSinceUtc is DateTime downSince)
+                            {
+                                <span class="monitor-detail">ล่มมาแล้ว @((int)(now - downSince).TotalMinutes) นาที</span>
+                            }
+                        </td>
                         <td role="cell" class="monitor-number">
                             <span class="monitor-compact-label" aria-hidden="true">เวลาตอบกลับ</span>
                             @(site?.ResponseMilliseconds is int ms ? $"{ms:N0} ms" : "—")
