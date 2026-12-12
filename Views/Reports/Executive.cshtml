@@ -349,13 +349,14 @@
         }
     }
     @{
-        var projectSummaries = Model.ProjectSummaryOnly && Model.EmployeeProjectSummaries.Count > 0
-            ? Model.EmployeeProjectSummaries
-            : new List<ProjectTracking.ViewModels.ExecutiveEmployeeProjectSummary> { new("สรุปสหกรณ์ / โครงการ", Model.ProjectSummary) };
+        var overallSummary = new ProjectTracking.ViewModels.ExecutiveEmployeeProjectSummary("สรุปสหกรณ์ / โครงการ", Model.ProjectSummary);
+        var projectSummaries = Model.EmployeeProjectSummaries
+            .Select(summary => (Summary: summary, IsEmployee: true))
+            .Append((Summary: overallSummary, IsEmployee: false));
     }
-    @foreach (var summary in projectSummaries)
+    @foreach (var (summary, isEmployee) in projectSummaries)
     {
-        var noQueue = Model.ProjectSummaryOnly && summary.Projects.Count == 0;
+        var noQueue = isEmployee && summary.Projects.Count == 0;
         <section class="section project-summary">
             <div class="section-head">
                 <div><h2>@summary.OwnerName</h2><div class="period">@(noQueue ? "ไม่มีคิวงาน" : "งานที่กำลังดำเนินการทั้งหมด")</div></div>

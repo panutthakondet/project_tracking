@@ -1228,6 +1228,7 @@ namespace ProjectTracking.Controllers
                 .ToList();
 
             report.ProjectSummaryOnly = projectSummaryOnly;
+            report.ProjectSummary = SummarizeProjects(report.AllWork);
             if (projectSummaryOnly)
             {
                 var workByEmployee = report.AllWork.ToLookup(item => item.EmpId);
@@ -1241,10 +1242,6 @@ namespace ProjectTracking.Controllers
                     .ThenBy(e => e.EmpId)
                     .Select(e => new ExecutiveEmployeeProjectSummary(e.EmpName, SummarizeProjects(workByEmployee[e.EmpId])))
                     .ToList();
-            }
-            else
-            {
-                report.ProjectSummary = SummarizeProjects(report.AllWork);
             }
             return report;
         }
