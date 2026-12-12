@@ -3,13 +3,16 @@
     if (activeChecks) {
         const message = activeChecks.querySelector("[data-active-message]");
         const list = activeChecks.querySelector("[data-active-list]");
+        const progress = activeChecks.querySelector("[data-active-progress]");
 
         async function refreshActiveChecks() {
             if (!document.hidden) {
                 try {
                     const response = await fetch(activeChecks.dataset.activeUrl, { cache: "no-store" });
                     if (!response.ok || response.redirected) throw new Error();
-                    const checks = await response.json();
+                    const { total, checked, checks } = await response.json();
+                    progress.textContent = `จำนวนเว็บไซต์ (${total}) / ตรวจสอบแล้ว (${checked})`;
+                    progress.hidden = false;
                     list.replaceChildren(...checks.map(check => {
                         const item = document.createElement("li");
                         const name = document.createElement("strong");
@@ -22,6 +25,7 @@
                     message.textContent = "กำลังรอรอบตรวจ";
                 } catch {
                     list.hidden = true;
+                    progress.hidden = true;
                     message.hidden = false;
                     message.textContent = "โหลดสถานะการตรวจไม่ได้";
                 }
