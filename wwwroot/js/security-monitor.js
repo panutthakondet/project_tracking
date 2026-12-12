@@ -4,6 +4,11 @@
         const message = activeChecks.querySelector("[data-active-message]");
         const list = activeChecks.querySelector("[data-active-list]");
         const progress = activeChecks.querySelector("[data-active-progress]");
+        const retryLabels = {
+            Unknown: "ยังยืนยันไม่ได้",
+            Down: "ใช้งานไม่ได้",
+            Slow: "ตอบช้า"
+        };
 
         async function refreshActiveChecks() {
             if (!document.hidden) {
@@ -17,7 +22,12 @@
                         const item = document.createElement("li");
                         const name = document.createElement("strong");
                         name.textContent = check.coopName;
-                        item.append(name, ` · ${check.host} · ${check.url}`);
+                        const mode = document.createElement("span");
+                        mode.className = "monitor-active-mode";
+                        mode.textContent = check.retryStatus
+                            ? `ตรวจซ้ำ · ${retryLabels[check.retryStatus] ?? check.retryStatus}`
+                            : "ตรวจตามรอบ";
+                        item.append(mode, name, ` · ${check.host} · ${check.url}`);
                         return item;
                     }));
                     list.hidden = checks.length === 0;

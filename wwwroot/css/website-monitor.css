@@ -88,6 +88,15 @@
 .monitor-active-checks h2 .spinner-border { flex:none; color:var(--monitor-accent); }
 .monitor-active-checks ul { padding-inline-start:1.25rem; overflow-wrap:anywhere; }
 .monitor-active-checks li + li { margin-top:.2rem; }
+.monitor-active-mode {
+    display:inline-block;
+    margin-inline-end:.45rem;
+    padding:.1rem .4rem;
+    border-radius:.4rem;
+    color:var(--monitor-text);
+    background:var(--pt-accent-soft, #e1f0ec);
+    font-size:.8rem;
+}
 .monitor-filters {
     display:grid;
     grid-template-columns:minmax(0, 22rem) minmax(10rem, 13rem);

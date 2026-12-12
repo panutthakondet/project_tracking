@@ -8,7 +8,7 @@ namespace ProjectTracking.Services.Security;
 
 public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<SecurityUptimeWorker> logger) : BackgroundService
 {
-    public sealed record ActiveCheck(string Host, string Url, string CoopName);
+    public sealed record ActiveCheck(string Host, string Url, string CoopName, string? RetryStatus);
     public sealed record ActiveCheckStatus(int Total, int Checked, ActiveCheck[] Checks);
     private sealed record ScheduledSite(SecurityMonitorSite Site, string CoopName);
     private sealed record HostSchedule(DateTime? LastFullRoundCompletedAt, DateTime AvailableAt);
@@ -137,7 +137,7 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
             foreach (var item in sites.OrderBy(item => CheckPriority(item.Site))
                          .ThenBy(item => item.Site.CheckedAtUtc).ThenBy(item => item.Site.Id))
             {
-                if (await CheckSiteAsync(item.Site, item.CoopName, ct))
+                if (await CheckSiteAsync(item.Site, item.CoopName, fullRound ? null : item.Site.Status, ct))
                     connectionFailures++;
                 if (fullRound) checkedInFullRound.TryAdd(item.Site.Id, 0);
 
@@ -172,12 +172,12 @@ public sealed class SecurityUptimeWorker(IServiceScopeFactory scopes, ILogger<Se
         return SecurityUptimeProbe.TryGetUrl(site.Url, out var url) ? url!.IdnHost : site.Url!;
     }
 
-    private async Task<bool> CheckSiteAsync(SecurityMonitorSite site, string coopName, CancellationToken ct)
+    private async Task<bool> CheckSiteAsync(SecurityMonitorSite site, string coopName, string? retryStatus, CancellationToken ct)
     {
         using var probeScope = scopes.CreateScope();
         var probeDb = probeScope.ServiceProvider.GetRequiredService<AppDbContext>();
         SecurityUptimeResult result;
-        activeChecks[site.Id] = new ActiveCheck(GetHostKey(site), site.Url!, coopName);
+        activeChecks[site.Id] = new ActiveCheck(GetHostKey(site), site.Url!, coopName, retryStatus);
         try
         {
             result = await SecurityUptimeProbe.CheckAsync(site.Url!, ct);
