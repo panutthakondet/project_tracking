@@ -29,6 +29,10 @@
             <input asp-for="Host" class="form-control" placeholder="example.com" maxlength="1000" />
             <span asp-validation-for="Host" class="text-danger"></span>
         </div>
+        <div class="form-check form-switch mb-3">
+            <input asp-for="MonitoringEnabled" class="form-check-input" role="switch" />
+            <label asp-for="MonitoringEnabled" class="form-check-label">เปิดการตรวจ URL นี้</label>
+        </div>
         <div class="d-flex gap-2">
             <button type="submit" class="btn btn-primary">บันทึก</button>
             <a asp-action="Index" class="btn btn-outline-secondary">กลับหน้ามอนิเตอร์</a>

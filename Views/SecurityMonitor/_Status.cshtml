@@ -96,6 +96,12 @@
                             {
                                 <span class="monitor-detail text-break">Host: @webInfo.Host</span>
                             }
+                            @if (site != null)
+                            {
+                                <span class="monitor-detail">
+                                    ตรวจ URL: <span class="monitor-badge monitor-tone-@(site.MonitoringEnabled ? "success" : "secondary")">@(site.MonitoringEnabled ? "เปิด" : "ปิด")</span>
+                                </span>
+                            }
                         </th>
                         <td role="cell">
                             <span class="monitor-compact-label" aria-hidden="true">สถานะ</span>
@@ -146,13 +152,6 @@
                                 }
                                 @if (ViewData["CanEditMonitor"] is true)
                                 {
-                                    @if (site != null)
-                                    {
-                                        <form asp-action="SetSiteMonitoring" asp-route-id="@site.Id" method="post">
-                                            <input type="hidden" name="enabled" value="@(!site.MonitoringEnabled ? "true" : "false")" />
-                                            <button type="submit" class="btn btn-sm btn-outline-secondary">@(site.MonitoringEnabled ? "ปิดตรวจ URL" : "เปิดตรวจ URL")</button>
-                                        </form>
-                                    }
                                     <a asp-action="Edit" asp-route-id="@coop.Id" class="btn btn-sm btn-outline-primary">แก้ไข</a>
                                     <form asp-action="Delete" asp-route-id="@coop.Id" method="post"
                                           data-coop-name="@coop.Name"

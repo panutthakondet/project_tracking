@@ -79,15 +79,6 @@ public sealed class SecurityMonitorController(AppDbContext db) : BaseController
         return RedirectToAction(nameof(Index));
     }
 
-    [HttpPost, ValidateAntiForgeryToken, RequireMenu("SecurityMonitor.Edit")]
-    public async Task<IActionResult> SetSiteMonitoring(int id, bool enabled, CancellationToken ct)
-    {
-        var changed = await db.SecurityMonitorSites
-            .Where(site => site.Id == id && site.Kind == SecurityMonitorSite.WebInfoKind && site.Url != null)
-            .ExecuteUpdateAsync(update => update.SetProperty(site => site.MonitoringEnabled, enabled), ct);
-        if (changed == 0) return NotFound();
-        return RedirectToAction(nameof(Index));
-    }
 
     [HttpGet]
     public async Task<IActionResult> History(int id, DateOnly? fromDate, DateOnly? toDate, CancellationToken ct)
@@ -132,7 +123,8 @@ public sealed class SecurityMonitorController(AppDbContext db) : BaseController
         {
             Name = coop.Name,
             WebInfo = site?.Url,
-            Host = site?.Host
+            Host = site?.Host,
+            MonitoringEnabled = site?.MonitoringEnabled ?? true
         });
     }
 
@@ -158,6 +150,7 @@ public sealed class SecurityMonitorController(AppDbContext db) : BaseController
         }
 
         site.Host = string.IsNullOrWhiteSpace(form.Host) ? null : form.Host.Trim();
+        site.MonitoringEnabled = form.MonitoringEnabled;
         if (site.Url != url)
         {
             if (site.DownSinceUtc is DateTime outageStart)

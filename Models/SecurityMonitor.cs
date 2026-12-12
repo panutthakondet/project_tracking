@@ -49,6 +49,7 @@ public sealed class SecurityMonitorOutage
 
 public sealed class SecurityMonitorForm
 {
+    public bool MonitoringEnabled { get; set; } = true;
     [Required, StringLength(200)] public string Name { get; set; } = "";
     [StringLength(1000)] public string? WebInfo { get; set; }
     [StringLength(1000)] public string? Host { get; set; }
