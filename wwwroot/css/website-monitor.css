@@ -117,7 +117,7 @@
     padding:.35rem .7rem;
     border:1px solid transparent;
     border-radius:0;
-    background:transparent;
+    background:var(--pt-accent-soft, #e1f0ec);
     color:var(--monitor-text);
     font:inherit;
     font-size:.82rem;
@@ -128,7 +128,7 @@
 }
 .monitor-host-tab:hover {
     border-color:var(--monitor-border);
-    background:var(--pt-accent-soft, #e1f0ec);
+    background:color-mix(in srgb, var(--pt-accent-soft, #e1f0ec) 90%, var(--monitor-accent));
 }
 .monitor-host-tab[aria-pressed="true"] {
     border-color:var(--pt-accent-dark, #115e59);
